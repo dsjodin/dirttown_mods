@@ -176,18 +176,22 @@ end
 -- Konstanttryck (0 och J). Spelet ger skarkraften i newton: tyngre an malet lyfter
 -- bladet, lattare sanker det. Forhallandet mellan kraft och djup varierar med marken,
 -- darfor regleras pa felet i procent av malet och med lag fart i cylindern.
-local LOAD_GAIN, LOAD_BAND = 0.25, 0.05
-local LOAD_MIN, LOAD_MAX = 0.5, 99                      -- kN, spelet ger ofta bara nagra fa kN
+-- I spelet kommer kraften i stotar (topparna ar ungefar dubbla medelvardet) och ligger
+-- pa 3-5 kN nar hela eggen skar. Hogre forstarkning ger bara mer pumpande.
+local LOAD_GAIN, LOAD_BAND = 0.18, 0.15
+local LOAD_DROP = -0.25                                 -- sankning nar bladet tappat marken
+local LOAD_MIN, LOAD_MAX = 1, 99                        -- kN, under 1 slapar bara ett horn
 local LOAD_DEEP = -0.12                                 -- m under hjulens plan: ga inte djupare
 local LOAD_HOLLOW = -0.20                               -- samma, nar hojden over marken ar kand
-local LOAD_DIG = 0.05                                   -- m djupare i marken an nar malet lastes
+local LOAD_DIG = 0.06                                   -- m djupare i marken an nar malet lastes
+local cross = { age = 0, last = 0 }
 local load = { age = 0, last = 0 }
 local bladeLow
 local function neat(f) return f < 9.95 and math.floor(f * 10 + 0.5) / 10 or math.floor(f + 0.5) end
 local function kn(f) return string.format(f < 9.95 and "%.1f KN" or "%d KN", f) end
 local function loadOff(text)
     say(text)
-    load.target, load.force, load.wait, load.time = nil, nil, nil, nil
+    load.target, load.force, load.wait, load.time, load.above = nil, nil, nil, nil, nil
     auto = nil
 end
 local function readLoad(v, dt)
@@ -197,6 +201,7 @@ local function readLoad(v, dt)
     if pcall then ok, f = pcall(function() return machine.cut_force() end) end
     if not ok or not finite(f) then return false end
     f = math.abs(f) / 1000
+    load.raw = f
     load.force = load.force and load.force + (f - load.force) * math.min(1, dt / 0.1) or f
     load.shown = load.shown and load.shown + (f - load.shown) * math.min(1, dt / 0.6) or f
     return true
@@ -212,35 +217,22 @@ end
 local function tooDeep()
     local low = bladeLow()
     if not low then return true end
-    local h = load.ground and overGround()
+    local h = load.ground and load.above
     if not h then return low < LOAD_DEEP end
     return h < load.ground - LOAD_DIG or low < LOAD_HOLLOW
 end
--- Felsokning: nar trycket inte ar last visas ravardena varannan sekund under korning, for i lost grus
--- ger skarkraften nastan inget. K = kraft i N (medel/storst), M = bladets hojd over
--- marken och D = eggens lagsta ande under hjulen i cm, L = motorlast i procent.
-local probe = { age = 0, sum = 0, count = 0, top = 0 }
-local function reading(get)
-    local ok, x
-    if pcall then ok, x = pcall(get) end
-    return ok and finite(x) and x or nil
-end
-local function measure(v, dt)
-    if v < 0.15 then
-        probe.age, probe.sum, probe.count, probe.top = 0, 0, 0, 0
-        return
-    end
-    local f = math.abs(reading(function() return machine.cut_force() end) or 0)
-    probe.age, probe.sum, probe.count, probe.top = probe.age + dt, probe.sum + f, probe.count + 1, math.max(probe.top, f)
-    if probe.age < 2 then return end
-    local function text(x, k) return x and string.format("%.0f", x * k) or "?" end
-    say("K " .. text(probe.sum / probe.count, 1) .. "/" .. text(probe.top, 1)
-        .. "  M " .. text(reading(function() return machine.body("moldboard"):height() end), 100)
-        .. "  D " .. text(bladeLow(), 100)
-        .. "  L " .. text(reading(function() return machine.load() end), 100))
-    probe.age, probe.sum, probe.count, probe.top = 0, 0, 0, 0
-end
 -- J valjer hojdautomatik, J i extralaget konstanttryck. De delar cylindrar, sa bara en ar pa.
+-- Trycket haller aven tvarfallet: hanger bladet pa ett horn blir kraften nastan noll.
+local function chooseCross()
+    if machine.pressed("slope_auto") then cross.on, cross.mine = not cross.on, nil end
+    if auto == "load" and not load.paired then
+        load.paired = true
+        if not cross.on then cross.on, cross.mine = true, true end
+    elseif auto ~= "load" then
+        load.paired = nil
+        if cross.mine then cross.on, cross.mine = nil, nil end
+    end
+end
 local function chooseLift()
     if not machine.pressed("height_auto") then return end
     if extra then
@@ -250,13 +242,18 @@ local function chooseLift()
         auto = not auto and "height" or nil
     end
 end
+-- Hojden over marken hoppar flera cm i grovt grus, darfor utjamnad.
+local function readGround(dt)
+    local h = overGround()
+    load.above = h and (load.above and load.above + (h - load.above) * math.min(1, dt / 0.5) or h)
+end
 -- Sant sa lange konstanttrycket styr lyften.
 local function loadHold(dt)
     local v = machine.forward_speed()
     if not finite(v) then v = 0 end
     if auto ~= "load" then
         if load.target or load.wait then say("TRYCK AV") end
-        load.target, load.wait, load.time = nil, nil, nil
+        load.target, load.wait, load.time, load.above = nil, nil, nil, nil
         if v >= 0.1 then
             readLoad(v, dt)                             -- sa att malet kan lasas direkt
         else
@@ -278,24 +275,24 @@ local function loadHold(dt)
         loadOff("TRYCK AV: flytlage")
         return false
     end
+    readGround(dt)
     -- Malet ar alltid en uppmatt kraft. Tills bladet skar kors lyften for hand.
     local by = not extra and not blocked.blade_height and lever("blade_height") or 0
     if load.wait then
-        load.time = v >= 0.15 and (load.shown or 0) >= LOAD_MIN and by == 0 and (load.time or 0) + dt or 0
-        if load.time < 0.5 then
-            load.sum, load.count = 0, 0
-        else
-            load.sum, load.count = load.sum + load.force, load.count + 1
-        end
-        if load.time < 1.5 then
+        -- Medelkraften over 2,5 s: kraften kommer och gar aven nar bladet skar.
+        if v < 0.15 or by ~= 0 or not load.time then load.time, load.sum = 0, 0 end
+        load.time, load.sum = load.time + dt, load.sum + (load.raw or 0) * dt
+        local mean = load.sum / load.time
+        if load.time >= 2.5 and mean < LOAD_MIN then load.time, load.sum = 0, 0 end
+        if load.time < 2.5 then
             load.moving, load.deep = false, false
             machine.ram("mid_raise"):ask(by, 1)
             return true
         end
         load.wait, load.time = nil, nil
-        load.target = neat(math.min(LOAD_MAX, load.sum / load.count))
+        load.target = neat(math.min(LOAD_MAX, mean))
         load.last = 0
-        load.ground = overGround()
+        load.ground = load.above
         say("KONSTANTTRYCK " .. kn(load.target))
     end
     -- Kort tryck andrar malet. Halls lyften inne tar foraren over bladet.
@@ -317,7 +314,7 @@ local function loadHold(dt)
     local u = 0
     if load.moving and load.force then
         local e = load.force / load.target - 1
-        if math.abs(e) > LOAD_BAND then u = math.max(-LOAD_GAIN, math.min(0.35, LOAD_GAIN * e)) end
+        if math.abs(e) > LOAD_BAND then u = load.shown < 0.3 * load.target and LOAD_DROP or math.min(0.35, LOAD_GAIN * e) end
         load.deep = u < 0 and tooDeep()
         if load.deep then u = 0 end
     else
@@ -369,7 +366,6 @@ end
 local CROSS_FULL = math.rad(3.3)            -- rate_deg i bank_drive
 local CROSS_STEP, CROSS_MAX = 0.005, 0.08
 local tilt = tracker("crossfall", 1, 0.004)
-local cross = { age = 0, last = 0 }
 
 local function across(left, fwd)
     local n = math.sqrt(fwd.x * fwd.x + fwd.z * fwd.z)
@@ -429,10 +425,10 @@ end
 local function crossHold(dt)
     local now, frame = slopeNow()
     cross.now = now
-    if machine.lever("slope_auto") > 0.5 then
+    if cross.on then
         if not now then
             crossOff("TVARFALLSAUTO AV: ingen signal")
-            machine.release("slope_auto")
+            cross.on, cross.mine = nil, nil
             return
         end
         if not cross.target then
@@ -663,8 +659,7 @@ function step(dt)
         auto = nil
         load.target, load.force, load.shown, load.wait, load.time = nil, nil, nil, nil, nil
         level.y, level.error, path.x = nil, nil, nil
-        if machine.lever("slope_auto") > 0.5 then machine.release("slope_auto") end
-        cross.target = nil
+        cross.on, cross.mine, cross.target, load.paired = nil, nil, nil, nil
         gssClear()
         for _, id in ipairs({ "gss_raise", "gss_swing", "gss_travel" }) do machine.ram(id):ask(0, 1) end
         forget(lift)
@@ -677,6 +672,7 @@ function step(dt)
         return
     end
     chooseLift()
+    chooseCross()
     layer()
     travel()
     if machine.pressed("frame_centre") then start("bend") end
@@ -688,7 +684,7 @@ function step(dt)
     home("bend", dt)
     home("mid_slide", dt)
     busy.mid_swivel = home("mid_swivel", dt)
-    busy.bank_drive = machine.lever("slope_auto") > 0.5
+    busy.bank_drive = cross.on == true
     busy.mid_raise = auto ~= nil
     for _, row in ipairs(shared) do
         local u = lever(row[1])
@@ -716,7 +712,5 @@ function step(dt)
         machine.ram("gss_swing"):ask(lever("gss_angle"), 1)
         machine.ram("gss_travel"):ask(lever("gss_shift"), 1)
     end
-    local v = machine.forward_speed()
-    measure(finite(v) and not load.target and v or 0, dt)
     display(true)
 end

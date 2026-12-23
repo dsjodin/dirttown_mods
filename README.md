@@ -1,6 +1,6 @@
 # Dirt Town-mods
 
-## Veekmas FG 2428 6WD (alfa 15)
+## Veekmas FG 2428 6WD (alfa 16)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -36,7 +36,7 @@ Linjen är rak. Där vägen byter lutning trycker man J igen. Lämnar marken lin
 
 Håller samma skärkraft: bladet lyfts där det går tungt och sänks där det går lätt.
 
-1. Tryck 0 och sedan J. Extraläget slås av igen av sig självt. Displayen visar VÄNTAR och lyften körs för hand tills bladet har skurit i en och en halv sekund. Då låses den uppmätta medelkraften som MÅL. Håll in Upp eller Ner i en halv sekund för att ta över bladet, då kopplas trycket ur. När trycket inte är låst visas råvärden varannan sekund under körning: K = skärkraft i N (medel/störst), M = bladets höjd över marken i cm, D = eggens lägsta ände mot hjulens plan i cm, L = motorlast i procent. Ett frågetecken betyder att spelet inte lämnar värdet.
+1. Tryck 0 och sedan J. Extraläget slås av igen av sig självt. Displayen visar VÄNTAR och lyften körs för hand tills medelkraften över två och en halv sekund är minst 1 kN. Den låses då som MÅL. Håll in Upp eller Ner i en halv sekund för att ta över bladet, då kopplas trycket ur. Trycket slår på tvärfallsautomatiken om den är av, och stänger den igen när trycket stängs.
 2. Ner ger mer tryck, Upp mindre.
 3. Tryck J, eller N för flytläge, för att koppla ur.
 
@@ -66,7 +66,7 @@ Tre enheter på höger stolpe:
 
 - **Mittblad:** HÖJD med läge, MÅL (ändring i cm sedan J trycktes) och FEL i mm (minus = bladet är för lågt). FALL med läge, MÅL och ÄR i procent. Pilen pekar mot den lägre sidan.
 - **Maskin:** fart, FLYT och EXTRA när de är på, och en tryckstapel där åtta gröna rutor är målet och gula är överlast.
-- **Tryck och spridare:** TRYCK med läge, MÅL och ÄR i kN. ÄR visas även när automatiken är av. VÄNTAR betyder att maskinen står still eller att målet inte är mätt än, MAXDJUP att bladet nått djupgränsen utan att målet nåtts. Gränsen är 5 cm djupare i marken än när målet låstes, och aldrig mer än 20 cm under hjulen. GSS är UPPE eller NERE i auto, annars HAND. Pilen vid VINK visar vilken ände som är längst bak, pilen vid SIDA åt vilket håll bladet är förskjutet.
+- **Tryck och spridare:** TRYCK med läge, MÅL och ÄR i kN. ÄR visas även när automatiken är av. VÄNTAR betyder att maskinen står still eller att målet inte är mätt än, MAXDJUP att bladet nått djupgränsen utan att målet nåtts. Gränsen är cirka 8 cm djupare i marken än när målet låstes, och aldrig mer än 20 cm under hjulen. GSS är UPPE eller NERE i auto, annars HAND. Pilen vid VINK visar vilken ände som är längst bak, pilen vid SIDA åt vilket håll bladet är förskjutet.
 
 Alla funktioner har även knappar för två joysticks.
 

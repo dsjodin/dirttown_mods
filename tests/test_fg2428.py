@@ -118,15 +118,16 @@ class Levers(dict):
     lua = None
     AUTO = {"height_auto": "height", "load_auto": "load"}
     def __setitem__(s, k, v):
+        if k == "slope_auto": return s.lua.cross_set(bool(v))
         if k in s.AUTO:
             if v or s.lua.auto_get() == s.AUTO[k]: s.lua.auto_set(s.AUTO[k] if v else None)
         else: dict.__setitem__(s, k, v)
     def update(s, **kw):
         for k, v in kw.items(): s[k] = v
-    def __contains__(s, k): return s.lua.auto_get() == s.AUTO[k] if k in s.AUTO else dict.__contains__(s, k)
-    def __getitem__(s, k): return float(k in s) if k in s.AUTO else dict.__getitem__(s, k)
-    def clear(s): dict.clear(s); s.lua.auto_set(None)
-    def __bool__(s): return len(s) > 0 or s.lua.auto_get() is not None
+    def __contains__(s, k): return s.lua.cross_get() if k == "slope_auto" else s.lua.auto_get() == s.AUTO[k] if k in s.AUTO else dict.__contains__(s, k)
+    def __getitem__(s, k): return float(k in s) if k in s.AUTO or k == "slope_auto" else dict.__getitem__(s, k)
+    def clear(s): dict.clear(s); s.lua.auto_set(None); s.lua.cross_set(False)
+    def __bool__(s): return len(s) > 0 or s.lua.auto_get() is not None or s.lua.cross_get()
 
 def spec_pose(q):
     """framramen star still, alla andra kroppar stalls genom lederna i spec.py"""
@@ -145,7 +146,7 @@ def test_script():
     lua = LuaRuntime(attribute_filter=None); R = {r["name"]: Ram() for r in doc["ram"]}; lev, pr = Levers(), set(); occ = [True]
     G = {"on": False, "e": 0.0, "lock": False, "c": 0.0}; J = dict.fromkeys(("height", "crossfall", "turntable", "swing", *(j["name"] for j in doc["joint"])), 0.0); P = {}; Y = {}; said = []; speed = [0.0]; F = [0.0]; J.update(height=12.0, rear_lift=18.0)
     vec = lambda v: lua.table_from(dict(zip("xyz", map(float, v))))
-    H = [None]; raw = []
+    H = [None]
     def body(n): return lua.table_from({"height": lambda _: H[0], "position": lambda _: vec(Y[n]), "up": lambda _: vec(P[n] @ (0, 1, 0)), "forward": lambda _: vec(P[n] @ (0, 0, 1))})
     def grade(n):
         assert n in [g["name"] for g in doc["grade_hold"]]
@@ -154,8 +155,8 @@ def test_script():
     ctl = {c["name"] for c in doc["control"]}
     def lever(n): assert n in ctl, n; return lev.get(n, 0.0)
     def pressed(n): assert n in ctl, n; return n in pr
-    lua.globals().machine = lua.table_from({"ram": ram, "lever": lever, "forward_speed": lambda: speed[0], "cut_force": lambda: F[0], "pressed": pressed, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: occ[0], "toast": lambda t: (raw if t.startswith("K ") else said).append(t), "body": body, "grade": grade, "joint": lambda n: J[n]})
-    lua.execute(open(os.path.join(D, "work.luau")).read() + "\nfunction auto_get() return auto end\nfunction auto_set(m) auto = m end"); Levers.lua = lua.globals(); step = lua.globals().step
+    lua.globals().machine = lua.table_from({"ram": ram, "lever": lever, "forward_speed": lambda: speed[0], "cut_force": lambda: F[0], "pressed": pressed, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: occ[0], "toast": said.append, "body": body, "grade": grade, "joint": lambda n: J[n]})
+    lua.execute(open(os.path.join(D, "work.luau")).read() + "\nfunction cross_get() return cross.on == true end\nfunction cross_set(m) cross.on = m end\nfunction load_get() return load.target end\nfunction auto_get() return auto end\nfunction auto_set(m) auto = m end"); Levers.lua = lua.globals(); step = lua.globals().step
     def go(n=1):
         for _ in range(n):
             step(1 / 60)
@@ -255,13 +256,13 @@ def test_script():
     run[0] = False; assert not screen()[0], "displayen ska slackna med motorn"; run[0] = True; lev.clear(); go(3)
     assert {n for n in names if n.startswith("hud_")} == {n for n in turn if n.startswith("hud_")}, "alla tecken ska styras"
     # konstanttryck: kraften vaxer med djupet, marken gungar och har ojamn hardhet, matvardet brusar
-    def press(bite, lag, target=30, seconds=25, hard=lambda s_: 1.0, start=.0, wave=.01, ground=None):
+    def press(bite, lag, target=30, seconds=25, hard=lambda s_: 1.0, start=.0, wave=.01, ground=None, bursts=None):
         """bite: skardjup i m som ger malkraften. Returnerar kraften i kN och djupet"""
-        rng = np.random.default_rng(1); lev.clear(); go(3); J["height"] = 0.0; speed[0] = 1.5; F[0] = 1000.0 * target; H[0] = ground and .34 - min(bite, .02); go(240); lev["load_auto"] = 1; go(100); assert num_target() == target, said
+        rng = np.random.default_rng(1); q = bursts(int(seconds * 60), rng) if bursts else None; lev.clear(); go(3); J["height"] = 0.0; speed[0] = 1.5; F[0] = 1000.0 * target; H[0] = ground and .34 - min(bite, .02); go(240); lev["load_auto"] = 1; go(170); assert num_target() == target, said
         depth, vel, out = start, 0.0, []
         for i in range(int(seconds * 60)):
             s_ = 1.5 * i / 60; under = depth + wave * math.sin(2 * math.pi * s_ / 8) - (ground(s_) if ground else 0); H[0] = ground and .34 - under
-            F[0] = 1000 * target * hard(s_) * max(0, under) / bite * (1 + .15 * rng.standard_normal())
+            F[0] = 1000 * target * hard(s_) * max(0, under) / bite * (q[i] if bursts else 1 + .15 * rng.standard_normal())
             J["height"] = -math.degrees(depth / arm); go(); vel += (R["mid_raise"].u * k - vel) / 60 / lag; depth -= vel / 60; out.append((1e-3 * 1000 * target * hard(s_) * max(0, under) / bite, depth))
         return np.array(out)
     def num_target(): return float(re.search(r"KONSTANTTRYCK ([\d.]+) KN", [t for t in said if t.endswith("KN")][-1])[1])
@@ -272,8 +273,15 @@ def test_script():
     o = press(.03, .1, hard=lambda s_: 1.0 if s_ < 20 else 2.0); assert abs(o[-300:, 0].mean() / 30 - 1) < .12 and o[-300:, 1].mean() < .7 * o[600:780, 1].mean(), "hardare mark: bladet ska ga grundare"
     o = press(9.0, .1); assert .1 < o[-1, 1] < .16, ("los mark: djupet ska begransas", o[-1])
     flat = lambda s_: 0.0
-    o = press(9.0, .1, ground=flat); assert .05 < o[-1, 1] < .10, ("los mark: hogst 5 cm djupare an nar malet lastes", o[-1])
+    o = press(9.0, .1, ground=flat); assert .05 < o[-1, 1] < .12, ("los mark: cirka 8 cm djupare an nar malet lastes", o[-1])
     dip = lambda s_: .16 * min(1, max(0, s_ - 12) / 4)
+    # spelets matvarden: kraften kommer i stotar, i medel 3 kN och toppar pa dubbla
+    def bursts(n, rng):
+        x = [0.0]; a = math.exp(-1 / 7.2)
+        for _ in range(n): x.append(a * x[-1] + math.sqrt(1 - a * a) * rng.standard_normal())
+        return np.exp(.42 * np.array(x) - .088)
+    o = press(.03, .1, target=3, bursts=bursts); r = o[600:, 0] / 3; print("   konstanttryck, 3 kN i stotar: %.1f-%.1f kN" % tuple(3 * np.percentile(r, (2.5, 97.5)))); assert .3 < np.percentile(r, 2.5) and np.percentile(r, 97.5) < 1.9 and abs(r.mean() - 1) < .15
+    lev.clear(); go(3); assert "slope_auto" not in lev
     o = press(.02, .1, ground=dip); assert abs(o[-300:, 0].mean() / 30 - 1) < .2, ("bladet ska folja marken ner i en svacka", o[-1])
     o = press(.02, .1, ground=lambda s_: 1.0 if s_ > 12 else 0.0); assert .17 < o[-1, 1] < .24, ("over ett stup: sank inte hur langt som helst", o[-1]); H[0] = None
     o = press(.03, .1, start=-.15, seconds=20); assert abs(o[-120:, 0].mean() / 30 - 1) < .2, "bladet ska sanka sig till marken"
@@ -287,10 +295,10 @@ def test_script():
     key(); assert off(), "J kopplar ur trycket"; key(); assert lev["height_auto"] == 1; key(True); assert "load_auto" in lev and "extra" not in lev, "0 + J byter till konstanttryck"
     key(True); assert off(); key(True); assert "load_auto" in lev
     lev["blade_float"] = 1; go(); assert "load_auto" not in lev and R["mid_raise"].f
-    lev.clear(); go(2); speed[0] = 1.5; F[0] = 41200.0; go(240); lev["load_auto"] = 1; said.clear(); go(100); assert num_target() == 41, said
-    lev.clear(); go(2); speed[0] = 0.0; F[0] = 0.0; go(3); raw.clear(); lev["load_auto"] = 1; go(90); assert not raw; speed[0] = 1.5; F[0] = 100.0; H[0] = .31; go(130); assert re.fullmatch(r"K 100/100  M 31  D -?\d+  L \?", raw[-1]), raw; H[0] = None; go(130); assert "M ?" in raw[-1]; speed[0] = 0.0; F[0] = 0.0; go(); assert R["mid_raise"].u == 0, "utan matning ror sig inte bladet"
+    lev.clear(); go(2); speed[0] = 1.5; F[0] = 41200.0; go(240); lev["load_auto"] = 1; said.clear(); go(170); assert num_target() == 41, said
+    lev.clear(); go(2); speed[0] = 0.0; F[0] = 0.0; go(3); lev["load_auto"] = 1; go(90); assert "slope_auto" in lev, "trycket haller tvarfallet"; speed[0] = 1.5; F[0] = 100.0; go(400); assert not lev.lua.load_get(), "ett slapande horn far inte lasas"; speed[0] = 0.0; F[0] = 0.0; go(); assert R["mid_raise"].u == 0, "utan matning ror sig inte bladet"
     lev["blade_height"] = -1.0; speed[0] = 1.5; go(5); assert R["mid_raise"].u == -1, "lyften gar for hand tills bladet skar"; lev["blade_height"] = 0.0; F[0] = 2600.0; go(240); assert num_target() == 2.6, said
-    lev["blade_height"] = -1.0; go(2); lev["blade_height"] = 0.0; go(); assert num_target() == 2.8; lev["blade_height"] = 1.0; speed[0] = 0.0; go(40); assert off_() and R["mid_raise"].u == 1, "inhallen lyft ska ta over bladet, aven stillastaende"; lev["blade_height"] = 0.0; go(); assert R["mid_raise"].u == 0; speed[0] = 1.5; F[0] = 2800.0; go(240); lev["load_auto"] = 1; go(100); assert num_target() == 2.8; F[0] = 5000.0; go(60); assert R["mid_raise"].u > 0; F[0] = 1000.0; go(60); assert R["mid_raise"].u < 0
+    lev["blade_height"] = -1.0; go(2); lev["blade_height"] = 0.0; go(); assert num_target() == 2.8; lev["blade_height"] = 1.0; speed[0] = 0.0; go(40); assert off_() and R["mid_raise"].u == 1, "inhallen lyft ska ta over bladet, aven stillastaende"; lev["blade_height"] = 0.0; go(); assert R["mid_raise"].u == 0; speed[0] = 1.5; F[0] = 2800.0; go(240); lev["load_auto"] = 1; go(170); assert num_target() == 2.8; F[0] = 5000.0; go(60); assert R["mid_raise"].u > 0; F[0] = 1000.0; go(60); assert R["mid_raise"].u < 0
     G.update(on=True, e=.1); go(); assert not G["on"] and "konstanttryck" in said[-1]
     F[0] = float("nan"); go(); assert "load_auto" not in lev and "ingen signal" in said[-1]; F[0] = 0.0; speed[0] = -1.0; J["height"] = 12.0; lev.clear(); go(5); speed[0] = 0.0; go(2)      # backning tommer spridarens minne
     # spridaren foljer mittbladet. Lederna ror sig med ramarna, strangen mats i ramens led
