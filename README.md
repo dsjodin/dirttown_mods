@@ -1,6 +1,6 @@
 # Dirt Town-mods
 
-## Veekmas FG 2428 6WD (alfa 10)
+## Veekmas FG 2428 6WD (alfa 11)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -32,6 +32,16 @@ Håller mittbladets egg på en tänkt linje, som med laser eller GPS.
 
 Linjen är rak. Där vägen byter lutning trycker man J igen. Lämnar marken linjen med mer än 35 cm kopplas automatiken ur.
 
+### Konstanttryck
+
+Håller samma skärkraft: bladet lyfts där det går tungt och sänks där det går lätt.
+
+1. Kör framåt med bladet i lagom ingrepp och tryck 0 och sedan J. Extraläget slås av igen av sig självt. Kraften låses som mål i kN. Står maskinen still gäller senaste målet, från början 20 kN.
+2. Ner ger mer tryck, Upp mindre.
+3. Tryck J, eller N för flytläge, för att koppla ur.
+
+Står maskinen still hålls bladet kvar. Bladet går som djupast 12 cm under hjulens plan.
+
 ### Tvärfallsautomatik
 
 Håller vägens lutning i sidled, även när bladet är snedställt.
@@ -50,14 +60,18 @@ Spridaren följer mittbladet från start. Den sänks i flytläge när mittbladet
 - I/K eller M tar över för hand. L slår på eller av automatiken.
 - Bombering och vingar körs för hand.
 
-### Display i hytten
+### Displayer i hytten
 
-Sitter vid högra stolpen och visar mittbladets automatik.
+**Höger, mittbladet:**
 
-- **Överst:** spridaren (GSS UPPE, NERE eller HAND).
 - **Höjd:** läge, MÅL (ändring i cm sedan J trycktes) och FEL i mm (minus = bladet är för lågt).
 - **Tvärfall:** läge, MÅL och ÄR i procent. Pilen pekar mot den lägre sidan.
 - **FLYT** och **EXTRA** lyser när de är på.
+
+**Vänster, tryck och spridare:**
+
+- **Tryck:** läge, MÅL och ÄR i kN. ÄR visas även när automatiken är av. VÄNTAR betyder att maskinen står still.
+- **Spridare:** UPPE eller NERE i auto, annars HAND. Pilen vid VINKEL visar vilken ände som är längst bak, pilen vid SIDA åt vilket håll bladet är förskjutet.
 
 Alla funktioner har även knappar för två joysticks.
 

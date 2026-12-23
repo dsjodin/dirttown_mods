@@ -9,7 +9,7 @@ VIEWS = {  # oga, mal (spelkoordinater), brannvidd
     "fram": ((6.8, 3.0, 13.5), (0, 1.15, 3.3), 42), "bak": ((-7.2, 3.6, -7.6), (0, 1.2, 1.6), 38), "bakv": ((6.6, 3.2, -7.4), (0, 1.1, 1.0), 38),
     "sida": ((-26, 2.2, 2.4), (0, 1.55, 2.4), 78), "topp": ((0.01, 26, 2.4), (0, 0, 2.4), 78), "rakfram": ((0, 1.7, 26), (0, 1.6, 3), 110),
     "hytt": ((0, 2.62, 1.36), (0, 1.75, 3.2), 17), "hytt2": ((.30, 2.72, 1.10), (-.35, 1.7, 2.3), 17), "hytt3": ((-.05, 2.55, 2.30), (.05, 1.9, 1.1), 16),
-    "ring": ((4.6, 2.5, 6.4), (0, .75, 3.8), 45), "nos": ((3.4, 2.2, 9.9), (0, .9, 7.6), 42), "gss": ((3.6, 2.1, -6.8), (0, .55, -3.3), 38), "spel": ((0, 2.62, 1.42), (0, 2.12, 2.42), 7.7), "skarm": ((0, 2.62, 1.42), (-.50, 2.21, 1.86), 48), "motor": ((-4.2, 2.6, -3.4), (-.3, 1.4, -.2), 34)}
+    "ring": ((4.6, 2.5, 6.4), (0, .75, 3.8), 45), "nos": ((3.4, 2.2, 9.9), (0, .9, 7.6), 42), "gss": ((3.6, 2.1, -6.8), (0, .55, -3.3), 38), "spel": ((0, 2.62, 1.42), (0, 2.12, 2.42), 7.7), "skarm": ((0, 2.62, 1.42), (-.50, 2.21, 1.86), 48), "skarm2": ((0, 2.62, 1.42), (.50, 2.21, 1.86), 48), "motor": ((-4.2, 2.6, -3.4), (-.3, 1.4, -.2), 34)}
 
 def load(path):
     d = open(path, "rb").read(); magic, ver, np_, nr, nv, ni = struct.unpack_from("<4s5I", d); assert magic == b"DIGM"
@@ -44,7 +44,7 @@ def hud(show):
     """slackta delar enligt modens eget cab.luau. show = givarnas vinklar"""
     from lupa import LuaRuntime
     lua = LuaRuntime(); turn = {}
-    lua.globals().machine = lua.table_from({"running": lambda: True, "forward_speed": lambda: 0.0, "joint": lambda n: show.get(n[5:], 9.0), "part": lambda n: lua.table_from({"turn": lambda _, d: turn.__setitem__(n, d)})})
+    lua.globals().machine = lua.table_from({"running": lambda: True, "forward_speed": lambda: 0.0, "joint": lambda n: show.get(n[5:], 9.0) if n.startswith("show_") else {"rear_turn": 16.5, "rear_slide": -.12}.get(n, 9.0), "part": lambda n: lua.table_from({"turn": lambda _, d: turn.__setitem__(n, d)})})
     lua.execute(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "cab.luau")).read()); lua.globals().cab(1 / 60, True)
     return {n for n, d in turn.items() if n.startswith("hud_") and d == 180}
 
@@ -56,9 +56,9 @@ def main():
     show = None
     for x in a[3:]:
         k, v = x.split("=")
-        if k == "hud": show = dict(zip(("mode", "moved", "dev", "want", "now", "gss"), map(float, v.split(","))))
+        if k == "hud": show = dict(zip(("mode", "moved", "dev", "want", "now", "gss", "aim", "bite"), map(float, v.split(","))))
         else: q[k] = float(v)
-    dark = hud(show or dict.fromkeys(("mode", "moved", "dev", "want", "now", "gss"), 0.0))
+    dark = hud(show or dict(mode=0.0, moved=0.0, dev=0.0, want=0.0, now=0.0, gss=4.0, aim=0.0, bite=0.0))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     parts, rng, d, vo, idx = load(path); T = poses(q); W = Matrix.Rotation(math.pi / 2, 4, "X"); names = [p[0] for p in parts]
     piv = []

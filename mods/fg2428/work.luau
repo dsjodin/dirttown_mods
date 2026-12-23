@@ -1,4 +1,4 @@
--- FG 2428: manuell hydraulik, flytlage, hojd- och tvarfallsautomatik pa mittbladet,
+-- FG 2428: manuell hydraulik, flytlage, hojd-, tryck- och tvarfallsautomatik pa mittbladet,
 -- och en spridare som foljer mittbladet.
 -- Extralaget (tangent 0) later samma reglage kora fler cylindrar.
 --                 vanligt lage     extralage
@@ -95,6 +95,7 @@ local lift = tracker("height", ARM, 0.02)
 -- alltsa en tankt linje som laser eller GPS ger. Foljer korstrackan, aven i kurva.
 local GRADE_STEP, HEIGHT_STEP = 0.005, 0.01
 local AWAY = 0.35                           -- m: sa langt far marken lamna referensen
+local auto                                  -- "height", "load" eller av
 local level = { age = 0, last = 0 }
 local path = {}
 
@@ -122,22 +123,27 @@ end
 local function levelOff(text)
     if level.y then say(text) end
     level.y = nil
-    machine.release("height_auto")
+    auto = nil
+end
+-- Ett steg per tryck, upprepas nar reglaget halls kvar.
+local function tap(t, u, dt)
+    local dir = u > 0.3 and 1 or u < -0.3 and -1 or 0
+    t.age = dir == t.last and t.age + dt or 0
+    local hit = dir ~= 0 and (dir ~= t.last or t.age > 0.3)
+    if hit then t.age = 0 end
+    t.last = dir
+    return hit and dir or 0
 end
 -- Upp/Ner flyttar referensen 1 cm per tryck.
 local function levelStep(u, dt)
-    local dir = u > 0.3 and 1 or u < -0.3 and -1 or 0
-    level.age = dir == level.last and level.age + dt or 0
-    if dir ~= 0 and (dir ~= level.last or level.age > 0.3) then
-        level.age = 0
-        level.y, level.moved = level.y + dir * HEIGHT_STEP, level.moved + dir
-        say(string.format("HOJDAUTO %+d CM", level.moved))
-    end
-    level.last = dir
+    local dir = tap(level, u, dt)
+    if dir == 0 then return end
+    level.y, level.moved = level.y + dir * HEIGHT_STEP, level.moved + dir
+    say(string.format("HOJDAUTO %+d CM", level.moved))
 end
 -- Ger hojdfelet mot den egna referensen, eller nil nar automatiken ar av.
 local function levelError(dt)
-    if machine.lever("height_auto") <= 0.5 then
+    if auto ~= "height" then
         if level.y then say("HOJDAUTO AV") end
         level.y = nil
         return nil
@@ -167,12 +173,99 @@ local function levelError(dt)
     return level.y - path.edge
 end
 
+-- Konstanttryck (0 och J). Spelet ger skarkraften i newton: tyngre an malet lyfter
+-- bladet, lattare sanker det. Forhallandet mellan kraft och djup varierar med marken,
+-- darfor regleras pa felet i procent av malet och med lag fart i cylindern.
+local LOAD_GAIN, LOAD_BAND = 0.25, 0.05
+local LOAD_MIN, LOAD_MAX, LOAD_START = 2, 99, 20       -- kN
+local LOAD_DEEP = -0.12                                 -- m under hjulens plan: ga inte djupare
+local load = { age = 0, last = 0 }
+local bladeLow
+local function loadOff(text)
+    if load.target then say(text) end
+    load.target, load.force = nil, nil
+    auto = nil
+end
+local function readLoad(v, dt)
+    -- Stillastaende blad ger inget anvandbart varde.
+    if v < 0.1 then return true end
+    local ok, f
+    if pcall then ok, f = pcall(function() return machine.cut_force() end) end
+    if not ok or not finite(f) then return false end
+    f = math.abs(f) / 1000
+    load.force = load.force and load.force + (f - load.force) * math.min(1, dt / 0.1) or f
+    load.shown = load.shown and load.shown + (f - load.shown) * math.min(1, dt / 0.6) or f
+    return true
+end
+-- J valjer hojdautomatik, J i extralaget konstanttryck. De delar cylindrar, sa bara en ar pa.
+local function chooseLift()
+    if not machine.pressed("height_auto") then return end
+    if extra then
+        auto = auto ~= "load" and "load" or nil
+        machine.release("extra")                        -- sa att Upp/Ner genast justerar malet
+    else
+        auto = not auto and "height" or nil
+    end
+end
+-- Sant sa lange konstanttrycket styr lyften.
+local function loadHold(dt)
+    local v = machine.forward_speed()
+    if not finite(v) then v = 0 end
+    if auto ~= "load" then
+        if load.target then say("TRYCK AV") end
+        load.target = nil
+        if v >= 0.1 then
+            readLoad(v, dt)                             -- sa att malet kan lasas direkt
+        else
+            load.force, load.shown = nil, nil
+        end
+        return false
+    end
+    if not readLoad(v, dt) then
+        load.target = load.target or 0
+        loadOff("TRYCK AV: ingen signal")
+        return false
+    end
+    if not load.target then
+        if machine.lever("blade_float") > 0.5 then machine.release("blade_float") end
+        local f = load.shown
+        load.target = f and f >= LOAD_MIN and math.min(LOAD_MAX, math.floor(f + 0.5)) or load.kept or LOAD_START
+        load.last, load.age = 0, 0
+        blocked.blade_height = lever("blade_height") ~= 0 or nil
+        say(string.format("KONSTANTTRYCK %d KN", load.target))
+    elseif machine.lever("blade_float") > 0.5 then
+        loadOff("TRYCK AV: flytlage")
+        return false
+    end
+    -- Ner = hardare mot marken, som nar man kor bladet for hand.
+    local dir = not extra and not blocked.blade_height and tap(load, lever("blade_height"), dt) or 0
+    if dir ~= 0 then
+        load.target = math.max(LOAD_MIN, math.min(LOAD_MAX, load.target - dir * (load.target >= 20 and 2 or 1)))
+        say(string.format("KONSTANTTRYCK %d KN", load.target))
+    end
+    load.kept = load.target
+    load.moving = v >= 0.15
+    local u = 0
+    if load.moving and load.force then
+        local e = load.force / load.target - 1
+        if math.abs(e) > LOAD_BAND then u = math.max(-LOAD_GAIN, math.min(0.35, LOAD_GAIN * e)) end
+        local low = bladeLow()
+        load.deep = u < 0 and (not low or low < LOAD_DEEP)
+        if load.deep then u = 0 end
+    end
+    machine.ram("mid_raise"):ask(u, 1)
+    return true
+end
+
 local function gradeHold(manual, dt)
+    local pressing = loadHold(dt)
     local own = levelError(dt)
     local hold = machine.grade("survey")
     local on = hold ~= nil and hold:engaged()
     local why = nil
-    if on and own then
+    if on and pressing then
+        why = "MARKPINNAR AV: konstanttryck"
+    elseif on and own then
         why = "MARKPINNAR AV: egen hojdreferens"
     elseif on and manual then
         why = "MARKPINNAR AV: handkorning"
@@ -183,15 +276,16 @@ local function gradeHold(manual, dt)
     if on and not why and not finite(e) then why = "MARKPINNAR AV: ingen referens" end
     if why then
         hold:let_go()
-        on = false
+        say(why)
+        on, holding = false, false
     end
     if on ~= holding then
         holding = on
-        say(on and "FOLJER MARKPINNAR" or why or "MARKPINNAR AV")
+        say(on and "FOLJER MARKPINNAR" or "MARKPINNAR AV")
     end
     e = own or (on and e) or nil
     level.error, level.pins = e, on
-    if not e then
+    if pressing or not e then
         forget(lift)
         return
     end
@@ -353,6 +447,16 @@ local function bladeEnd(j, sign)
     local y = 0.93 + math.sin(b) * x - math.cos(b) * 0.93 - 0.95
     return x, 0.95 + math.cos(h) * y - math.sin(h) * z, math.deg(a)
 end
+bladeLow = function()
+    local j = {}
+    for _, n in ipairs({ "swing", "crossfall", "height", "turntable", "traverse" }) do
+        j[n] = machine.joint(n)
+        if not finite(j[n]) then return nil end
+    end
+    local _, a = bladeEnd(j, 1)
+    local _, b = bladeEnd(j, -1)
+    return math.min(a, b)
+end
 local function gssTarget(ref, j)
     local turn = clamp(-ref.angle * G.ratio + gss.trimA, G.turn)
     local b, a = math.rad(j.frame_pin), math.rad(turn + j.frame_pin)
@@ -457,6 +561,7 @@ local function round(v) return math.floor(v + 0.5) end
 local function display(live)
     local h, s = 0, 0
     if live and level.error then h = level.pins and 2 or 1 end
+    local p = live and load.target and (load.moving and 1 or 2) or 0        -- 2: vantar pa fart
     if live and cross.target then
         s = cross.frame and 2 or 1
     elseif live and h == 2 and machine.grade("survey"):locked() then
@@ -464,7 +569,9 @@ local function display(live)
     end
     local float = live and machine.lever("blade_float") > 0.5 and 1 or 0
     send("mode", 2 * (h + 3 * s + 12 * float + 24 * (live and extra and 1 or 0)))
-    send("gss", gss.auto and (gss.down and 8 or 4) or 0)
+    send("gss", (gss.auto and (gss.down and 8 or 4) or 0) + 12 * p)
+    send("aim", p > 0 and load.target or 0)
+    send("bite", live and round(load.shown or 0) or 0)
     send("moved", h == 1 and 2 * level.moved or 0)
     send("dev", h > 0 and 0.8 * round(-1000 * level.error) or 0)
     send("want", (s == 1 or s == 2) and round(1000 * cross.target) or 0)
@@ -478,7 +585,8 @@ function step(dt)
         busy.mid_swivel = false
         holding = false
         busy.bank_drive, busy.mid_raise = false, false
-        if machine.lever("height_auto") > 0.5 then machine.release("height_auto") end
+        auto = nil
+        load.target, load.force, load.shown = nil, nil, nil
         level.y, level.error, path.x = nil, nil, nil
         if machine.lever("slope_auto") > 0.5 then machine.release("slope_auto") end
         cross.target = nil
@@ -493,6 +601,7 @@ function step(dt)
         display(false)
         return
     end
+    chooseLift()
     layer()
     travel()
     if machine.pressed("frame_centre") then start("bend") end
@@ -505,7 +614,7 @@ function step(dt)
     home("mid_slide", dt)
     busy.mid_swivel = home("mid_swivel", dt)
     busy.bank_drive = machine.lever("slope_auto") > 0.5
-    busy.mid_raise = machine.lever("height_auto") > 0.5
+    busy.mid_raise = auto ~= nil
     for _, row in ipairs(shared) do
         local u = lever(row[1])
         if blocked[row[1]] then

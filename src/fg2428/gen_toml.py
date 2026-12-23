@@ -69,7 +69,7 @@ C("crown", "GSS crown (extra: GSS wings)", "axis", "7 / 8", ("Flat", "Crown"), N
 C("gss_auto", "Automatic GSS on/off", "press", "L", None, None, "right button 6")
 C("gss_float", "GSS float", "toggle", "M", None, "LS click", "left button 3")
 C("blade_float", "Moldboard float", "toggle", "N", None, "B", "right button 4")
-C("height_auto", "Automatic blade height", "toggle", "J", None, None, "left button 9")
+C("height_auto", "Automatic blade height (extra: pressure)", "press", "J", None, None, "left button 9")
 C("slope_auto", "Automatic cross slope", "toggle", "9", None, None, "left button 4")
 C("service_brake", "Service brake", "hold", "Space", None, "RT", "left button 2")
 C("frame_bend", "Frame articulation", "axis", "T / R", ("Rear left", "Rear right"), "RB + RS x", "left button 6 / left button 5")
@@ -124,5 +124,5 @@ for p, s, a in (("tandem_l", 1, 1), ("tandem_r", -1, 0)): table("[beam]", part=q
 FRAMES = {"front": 0, "rear": 1}            # samma ordning som [model] frames: rear skrivs som nr 1
 for c in CYLS: table("[cylinder]", base=q(c[0] + "_base"), end=q(c[0] + "_end"), barrel=q(c[0] + "_barrel"), shaft=q(c[0] + "_rod"), barrel_length_m=float(c[5]), pin_axis=c[10])
 open(os.path.join(OUT, "fg2428_rig.toml"), "w").write("\n".join(o).replace("frame = @", "frame = %d" % FRAMES["rear"]) + "\n")
-open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Alfa 10"\nversion = 10\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
+open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Alfa 11"\nversion = 11\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
 for x in ("work.luau", "render.luau", "cab.luau"): shutil.copy(os.path.join(ROOT, "src", "fg2428", x), OUT)

@@ -1,12 +1,12 @@
--- Forardisplayen. Hyttens inre delar (inside i fg2428.toml) nas bara av det har skriptet.
+-- Forardisplayerna: hoger visar mittbladet, vanster tryck och spridare. Hyttens inre delar (inside i fg2428.toml) nas bara av det har skriptet.
 -- Slackta tecken vrids 180 grader kring en punkt langt fran skarmen och hamnar under golvet eller i motorhuven.
 local SEGMENTS = {
     [0] = "abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcfgd",
 }
-local DIGITS = { "ma", "mb", "da", "db", "wa", "wb", "na", "nb" }
+local DIGITS = { "ma", "mb", "da", "db", "wa", "wb", "na", "nb", "ta", "tb", "fa", "fb", "aa", "ab", "xa", "xb" }
 local WORDS = {
-    "face", "hoff", "hauto", "hpins", "soff", "sauto", "sframe", "spins",
-    "float", "extra", "gman", "gup", "gdown", "m_minus", "m_plus", "d_minus", "d_plus", "w_left", "w_right", "n_left", "n_right", "w_dot", "n_dot",
+    "face", "face2", "poff", "pauto", "pwait", "hoff", "hauto", "hpins", "soff", "sauto", "sframe", "spins",
+    "float", "extra", "gman", "gup", "gdown", "m_minus", "m_plus", "d_minus", "d_plus", "w_left", "w_right", "n_left", "n_right", "w_dot", "n_dot", "a_left", "a_right", "x_left", "x_right",
 }
 local parts = {}
 for _, w in ipairs(WORDS) do parts[#parts + 1] = w end
@@ -18,16 +18,20 @@ local wait = 0
 
 -- Ett varde galler forst nar givaren star still, annars syns mellanlagen.
 local seen = {}
-local function read(name)
+local function read(name, dt)
     local v = machine.joint("show_" .. name)
     if type(v) ~= "number" or v ~= v then return nil end
     local s = seen[name]
     if not s then
-        s = { raw = v, value = v }
+        s = { raw = v, value = v, still = 0 }
         seen[name] = s
     end
-    if math.abs(v - s.raw) < 0.6 then s.value = v end
-    s.raw = v
+    if math.abs(v - s.raw) > 0.3 then
+        s.raw, s.still = v, 0
+    else
+        s.still = s.still + (dt or 0)
+        if s.still >= 0.08 then s.value = v end
+    end
     return s.value
 end
 local function round(v) return math.floor(v + 0.5) end
@@ -51,13 +55,23 @@ local function slope(name, a, b, v)
     if v ~= 0 then on[name .. (v > 0 and "_right" or "_left")] = true end
 end
 
+-- Plus = at vanster.
+local function sideways(name, a, b, v)
+    if type(v) ~= "number" or v ~= v then return end
+    v = round(v)
+    pair(a, b, v, true)
+    if v ~= 0 then on[name .. (v > 0 and "_left" or "_right")] = true end
+end
+
 local function draw()
     on = {}
     local ok, running = pcall(function() return machine.running() end)
     if ok and running == false then return end
     local mode, moved, dev = read("mode"), read("moved"), read("dev")
     local want, now, gss = read("want"), read("now"), read("gss")
-    if not (gss and mode and moved and dev and want and now) then return end
+    local aim, bite = read("aim"), read("bite")
+    if not (gss and mode and moved and dev and want and now and aim and bite) then return end
+    -- mittbladet
     on.face = true
     local code = math.max(0, round(mode / 2))
     local h, s = code % 3, math.floor(code / 3) % 4
@@ -66,22 +80,26 @@ local function draw()
     on.extra = math.floor(code / 24) % 2 == 1
     on[h == 0 and "hoff" or h == 1 and "hauto" or "hpins"] = true
     on[s == 0 and "soff" or s == 1 and "sauto" or s == 2 and "sframe" or "spins"] = true
-    local g = round(gss / 4)
-    on[g == 0 and "gman" or g == 1 and "gup" or "gdown"] = true
     if h == 1 then signed("m", "ma", "mb", round(moved / 2)) end
-    if h > 0 then
-        signed("d", "da", "db", dev)
-    end
+    if h > 0 then signed("d", "da", "db", dev) end
     slope("n", "na", "nb", now)
-    if s == 1 or s == 2 then
-        slope("w", "wa", "wb", want)
-    end
+    if s == 1 or s == 2 then slope("w", "wa", "wb", want) end
+    -- tryck och spridare
+    on.face2 = true
+    local both = math.max(0, round(gss / 4))
+    local g, p = both % 3, math.floor(both / 3)
+    on[p == 0 and "poff" or p == 1 and "pauto" or "pwait"] = true
+    on[g == 0 and "gman" or g == 1 and "gup" or "gdown"] = true
+    if p > 0 then pair("ta", "tb", round(aim), true) end
+    pair("fa", "fb", round(bite), true)
+    sideways("a", "aa", "ab", machine.joint("rear_turn"))
+    sideways("x", "xa", "xb", 100 * machine.joint("rear_slide"))
 end
 
 function cab(dt, fresh)
     if fresh then seen, wait = {}, 0 end
     if not dt or dt <= 0 then return end
-    for name in pairs(seen) do read(name) end
+    for name in pairs(seen) do read(name, dt) end
     wait = wait - dt
     if wait <= 0 then
         wait = 0.15

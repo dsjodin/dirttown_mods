@@ -49,7 +49,7 @@ def test_keys():
     """spelets egna tangenter lases ur listan i spelet (F1) och far inte ateranvandas"""
     own = [k for c in doc["control"] for k in str(c.get("key", "")).split(" / ") if k]
     assert len(own) == len(set(own)), "tva reglage pa samma tangent"
-    assert not set(own) & {"B", "H", "F", "-", ",", ".", "Backspace", "F1", *"123456"}, own
+    assert not set(own) & {"B", "H", "F", "C", "V", "Tab", "-", ",", ".", "Backspace", "F1", *"123456"}, own
 
 def test_display():
     """slackta tecken ska hamna utom synhall for alla tre vridaxlarna"""
@@ -60,6 +60,8 @@ def test_display():
         pi, slot, a, n, v0 = struct.unpack_from("<5I", d, o + 20 * i); name = names[pi]
         if not name.startswith("hud_"): continue
         seen.add(name); ix = struct.unpack_from("<%dI" % n, d, o + 20 * nr + 28 * nv + 4 * a)
+        flat = [struct.unpack_from("<3f", d, o + 20 * nr + 28 * (v0 + k) + 12) for k in ix]; side = 1 if at[name][0] > 0 else -1
+        assert all(-side * f[0] > .4 and f[1] > .3 for f in flat), (name, "ytan ska vara vand mot foraren")
         for v in {v0 + k for k in ix}:
             r = struct.unpack_from("<3f", d, o + 20 * nr + 28 * v); lit = [at[name][k] + r[k] for k in range(3)]; assert lit[1] > 1.85 and lit[2] > 1.5, (name, lit)
             for ax in range(3):
@@ -111,6 +113,21 @@ class Ram:
 import numpy as np
 import spec
 
+class Levers(dict):
+    """reglagen. height_auto och load_auto ar lagen i skriptet, inte reglage som star kvar"""
+    lua = None
+    AUTO = {"height_auto": "height", "load_auto": "load"}
+    def __setitem__(s, k, v):
+        if k in s.AUTO:
+            if v or s.lua.auto_get() == s.AUTO[k]: s.lua.auto_set(s.AUTO[k] if v else None)
+        else: dict.__setitem__(s, k, v)
+    def update(s, **kw):
+        for k, v in kw.items(): s[k] = v
+    def __contains__(s, k): return s.lua.auto_get() == s.AUTO[k] if k in s.AUTO else dict.__contains__(s, k)
+    def __getitem__(s, k): return float(k in s) if k in s.AUTO else dict.__getitem__(s, k)
+    def clear(s): dict.clear(s); s.lua.auto_set(None)
+    def __bool__(s): return len(s) > 0 or s.lua.auto_get() is not None
+
 def spec_pose(q):
     """framramen star still, alla andra kroppar stalls genom lederna i spec.py"""
     T = {"front": np.eye(4)}
@@ -125,8 +142,8 @@ def spec_pose(q):
 
 def test_script():
     from lupa import LuaRuntime
-    lua = LuaRuntime(attribute_filter=None); R = {r["name"]: Ram() for r in doc["ram"]}; lev, pr = {}, set(); occ = [True]
-    G = {"on": False, "e": 0.0, "lock": False, "c": 0.0}; J = dict.fromkeys(("height", "crossfall", "turntable", "swing", *(j["name"] for j in doc["joint"])), 0.0); P = {}; Y = {}; said = []; speed = [0.0]; J.update(height=12.0, rear_lift=18.0)
+    lua = LuaRuntime(attribute_filter=None); R = {r["name"]: Ram() for r in doc["ram"]}; lev, pr = Levers(), set(); occ = [True]
+    G = {"on": False, "e": 0.0, "lock": False, "c": 0.0}; J = dict.fromkeys(("height", "crossfall", "turntable", "swing", *(j["name"] for j in doc["joint"])), 0.0); P = {}; Y = {}; said = []; speed = [0.0]; F = [0.0]; J.update(height=12.0, rear_lift=18.0)
     vec = lambda v: lua.table_from(dict(zip("xyz", map(float, v))))
     def body(n): return lua.table_from({"position": lambda _: vec(Y[n]), "up": lambda _: vec(P[n] @ (0, 1, 0)), "forward": lambda _: vec(P[n] @ (0, 0, 1))})
     def grade(n):
@@ -136,8 +153,8 @@ def test_script():
     ctl = {c["name"] for c in doc["control"]}
     def lever(n): assert n in ctl, n; return lev.get(n, 0.0)
     def pressed(n): assert n in ctl, n; return n in pr
-    lua.globals().machine = lua.table_from({"ram": ram, "lever": lever, "forward_speed": lambda: speed[0], "pressed": pressed, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: occ[0], "toast": said.append, "body": body, "grade": grade, "joint": lambda n: J[n]})
-    lua.execute(open(os.path.join(D, "work.luau")).read()); step = lua.globals().step
+    lua.globals().machine = lua.table_from({"ram": ram, "lever": lever, "forward_speed": lambda: speed[0], "cut_force": lambda: F[0], "pressed": pressed, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: occ[0], "toast": said.append, "body": body, "grade": grade, "joint": lambda n: J[n]})
+    lua.execute(open(os.path.join(D, "work.luau")).read() + "\nfunction auto_get() return auto end\nfunction auto_set(m) auto = m end"); Levers.lua = lua.globals(); step = lua.globals().step
     def go(n=1):
         for _ in range(n):
             step(1 / 60)
@@ -214,20 +231,56 @@ def test_script():
     eye.execute(open(os.path.join(D, "cab.luau")).read())
     SEG = dict(zip(("abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg", ""), "0123456789 "))
     def shown():
-        for _ in range(60): go(); eye.globals().cab(1 / 60, False)
+        for _ in range(90): go(); eye.globals().cab(1 / 60, False)
         lit = {n[4:] for n, a in turn.items() if n.startswith("hud_") and a == 0}
         num = lambda d_: SEG["".join(sorted(k[3:] for k in lit if k.startswith(d_ + "_")))]
         return lit, num
-    def screen(): lit, num = shown(); return {k for k in lit if "_" not in k}, [num(a) + num(b) for a, b in (("ma", "mb"), ("da", "db"), ("wa", "wb"), ("na", "nb"))], {k for k in lit if k.split("_")[-1] in ("minus", "plus", "left", "right")}
+    def screen(): lit, num = shown(); return {k for k in lit if "_" not in k}, [num(a) + num(b) for a, b in (("ma", "mb"), ("da", "db"), ("wa", "wb"), ("na", "nb"))], {k for k in lit if k.split("_")[-1] in ("minus", "plus", "left", "right") and k[0] not in "ax"}
+    def left(): lit, num = shown(); return {k for k in lit if "_" not in k}, [num(a) + num(b) for a, b in (("ta", "tb"), ("fa", "fb"), ("aa", "ab"), ("xa", "xb"))], {k for k in lit if k[0] in "ax"} & {"a_left", "a_right", "x_left", "x_right"}
     assert "gman" in screen()[0], "M kopplade ur spridarautomatiken"; pr.add("gss_auto"); go(); pr.clear()
     lev.clear(); P["front"] = np.eye(3); P["moldboard"] = rot("z", math.degrees(math.atan(.027))); Y.update(front=(0, 0, 0), moldboard=(0, .2, 0))
-    w, d_, m = screen(); assert w == {"face", "hoff", "soff", "gup"} and d_ == ["  ", "  ", "  ", "27"] and m == {"n_right"}, (w, d_, m)
+    w, d_, m = screen(); assert w == {"face", "face2", "poff", "hoff", "soff", "gup"} and d_ == ["  ", "  ", "  ", "27"] and m == {"n_right"}, (w, d_, m)
     lev["slope_auto"] = lev["height_auto"] = 1; go(); Y["moldboard"] = (0, .188, 0); lev["slope"] = -1; go(5); lev["slope"] = 0; lev["blade_height"] = 1; go(3); lev["blade_height"] = 0
-    w, d_, m = screen(); assert w == {"face", "hauto", "sauto", "gup"} and d_ == [" 1", "22", "20", "27"] and m == {"m_minus", "m_plus", "d_minus", "w_right", "n_right"}, (w, d_, m)
+    w, d_, m = screen(); assert w == {"face", "face2", "poff", "hauto", "sauto", "gup"} and d_ == [" 1", "22", "20", "27"] and m == {"m_minus", "m_plus", "d_minus", "w_right", "n_right"}, (w, d_, m)
     P["moldboard"] = rot("z", -math.degrees(math.atan(.052))); Y["moldboard"] = (0, .235, 0); w, d_, m = screen(); assert d_ == [" 1", "25", "20", "52"] and {"d_plus", "n_left"} <= m, (w, d_, m)
+    lev["load_auto"] = 1; J.update(rear_turn=16.4, rear_slide=-.12); go(); w, d_, m = left(); assert {"face2", "pwait", "gup", "hoff"} <= w and d_[1:] == [" 0", "16", "12"] and d_[0] == "20" and m == {"a_left", "x_right"}, (w, d_, m)
+    speed[0] = 1.5; F[0] = 34000.0; J.update(height=0.0, rear_lift=1.0); go(200); w, d_, m = left(); assert {"pauto", "gdown"} <= w and d_[:2] == ["20", "34"], (w, d_, m)
+    lev["load_auto"] = 0; w, d_, m = left(); assert "poff" in w and d_[:2] == ["  ", "34"], ("trycket ska synas aven nar automatiken ar av", w, d_); speed[0] = -1.0; J.update(height=12.0, rear_lift=18.0); go(5); speed[0] = 0.0; F[0] = 0.0
     lev["height_auto"] = 0; go(); lev["blade_float"] = 1; lev["extra"] = 1; w, d_, m = screen(); assert {"float", "extra", "hoff", "sauto"} <= w, w
     run[0] = False; assert not screen()[0], "displayen ska slackna med motorn"; run[0] = True; lev.clear(); go(3)
     assert {n for n in names if n.startswith("hud_")} == {n for n in turn if n.startswith("hud_")}, "alla tecken ska styras"
+    # konstanttryck: kraften vaxer med djupet, marken gungar och har ojamn hardhet, matvardet brusar
+    def press(bite, lag, target=30, seconds=25, hard=lambda s_: 1.0, start=.0, wave=.01):
+        """bite: skardjup i m som ger malkraften. Returnerar kraften i kN och djupet"""
+        rng = np.random.default_rng(1); lev.clear(); speed[0] = 0.0; go(3); lev["load_auto"] = 1; go(); depth, vel, out = start, 0.0, []
+        lev["blade_height"] = 0.0
+        while num_target() != target: lev["blade_height"] = 1.0 if num_target() > target else -1.0; go(); lev["blade_height"] = 0.0; go()
+        speed[0] = 1.5
+        for i in range(int(seconds * 60)):
+            s_ = 1.5 * i / 60; under = depth + wave * math.sin(2 * math.pi * s_ / 8)
+            F[0] = 1000 * target * hard(s_) * max(0, under) / bite * (1 + .15 * rng.standard_normal())
+            J["height"] = -math.degrees(depth / arm); go(); vel += (R["mid_raise"].u * k - vel) / 60 / lag; depth -= vel / 60; out.append((1e-3 * 1000 * target * hard(s_) * max(0, under) / bite, depth))
+        return np.array(out)
+    def num_target(): return int(re.search(r"KONSTANTTRYCK (\d+) KN", [t for t in said if "KONSTANTTRYCK" in t][-1])[1])
+    for bite, wave in ((.004, .0), (.015, .01), (.03, .01), (.06, .01)):
+        for lag in (.05, .2):
+            o = press(bite, lag, wave=wave); r = o[600:, 0] / 30; print("   konstanttryck, mal 30 kN vid %2.0f mm djup, hydraulik %.2f s: %2.0f-%2.0f kN" % (1000 * bite, lag, *(30 * np.percentile(r, (2.5, 97.5)))))
+            assert .55 < np.percentile(r, 2.5) and np.percentile(r, 97.5) < 1.55, (bite, lag); assert abs(r.mean() - 1) < .12
+    o = press(.03, .1, hard=lambda s_: 1.0 if s_ < 20 else 2.0); assert abs(o[-300:, 0].mean() / 30 - 1) < .12 and o[-300:, 1].mean() < .7 * o[600:780, 1].mean(), "hardare mark: bladet ska ga grundare"
+    o = press(9.0, .1); assert .1 < o[-1, 1] < .16, ("los mark: djupet ska begransas", o[-1])
+    o = press(.03, .1, start=-.15, seconds=20); assert abs(o[-120:, 0].mean() / 30 - 1) < .2, "bladet ska sanka sig till marken"
+    speed[0] = 0.0; go(3); assert R["mid_raise"].u == 0 and lev["load_auto"] == 1, "haller still nar maskinen star"
+    J["height"] = 0.0; Y.update(front=(0, 0, 0), moldboard=(0, .2, 0))
+    def key(with_extra=False):
+        if with_extra: lev["extra"] = 1.0; go()
+        pr.add("height_auto"); go(); pr.clear(); go(2)
+    off = lambda: lev.lua.auto_get() is None
+    key(); assert off(), "J kopplar ur trycket"; key(); assert lev["height_auto"] == 1; key(True); assert "load_auto" in lev and "extra" not in lev, "0 + J byter till konstanttryck"
+    key(True); assert off(); key(True); assert "load_auto" in lev
+    lev["blade_float"] = 1; go(); assert "load_auto" not in lev and R["mid_raise"].f
+    lev.clear(); go(2); speed[0] = 1.5; F[0] = 41200.0; go(240); lev["load_auto"] = 1; said.clear(); go(); assert num_target() == 41, said
+    G.update(on=True, e=.1); go(); assert not G["on"] and "konstanttryck" in said[-1]
+    F[0] = float("nan"); go(); assert "load_auto" not in lev and "ingen signal" in said[-1]; F[0] = 0.0; speed[0] = -1.0; J["height"] = 12.0; lev.clear(); go(5); speed[0] = 0.0; go(2)      # backning tommer spridarens minne
     # spridaren foljer mittbladet. Lederna ror sig med ramarna, strangen mats i ramens led
     lev.clear(); go(3); J.update(height=12.0, turntable=-28.0, crossfall=0.0, swing=0.0, traverse=0.0, rear_lift=18.0, rear_turn=16.0, rear_slide=0.0)
     def roll(metres, v=2.0):
