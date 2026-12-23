@@ -44,6 +44,22 @@ def test_shapes():
             if "cut" in b and "box" in h: assert min(h["box"]) >= .02 - 1e-9, ("skarande kropp: varje halvmatt minst 0,02 m", b["name"], h["box"])
             assert min(h.get("box", [1])) > 0
 
+def test_stability():
+    import check_stability as c
+    for joint, limit in c.LIMIT.items(): assert c.rate(doc, joint) < limit, joint + ": redskapet kan borja skaka"
+
+def test_cylinder_direction():
+    """roret och stangen ska ligga langs +z i sin egen del, annars sticker de ut at fel hall i spelet"""
+    from spec import CYLS
+    o = 24 + 64 * np_; vo = o + 20 * nr
+    for c in CYLS:
+        for part, reach in ((c[0] + "_barrel", c[5]), (c[0] + "_rod", c[6])):
+            P = []
+            for i in range(nr):
+                pi, slot, a, n, v0 = struct.unpack_from("<5I", d, o + 20 * i)
+                if names[pi] == part: P += [struct.unpack_from("<3f", d, vo + 28 * (v0 + k)) for k in struct.unpack_from("<%dI" % n, d, vo + 28 * nv + 4 * a)]
+            assert abs(max(p[2] for p in P) - reach) < .02 and max(abs(p[0]) + abs(p[1]) for p in P) < .2, part
+
 def test_names():
     units = [r["name"] for k in ("seat", "engine", "control", "pump", "ram", "steer", "wheel_drive") for r in doc[k]]
     assert len(units) == len(set(units)) and len(doc["control"]) <= 33

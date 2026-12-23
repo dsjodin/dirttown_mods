@@ -44,9 +44,9 @@ roll_mass = 15500
 name = "lift"
 part = "lift"
 origin = [0, 0.95, 6]
-mass = 260
+mass = 370
 center_of_mass = [0, 0.93, 4.9]
-inertia_box = [0.45, 0.13, 1.2]
+inertia_box = [0.9, 0.4, 1.3]
 solver = { velocity_steps = 16, position_steps = 6 }
 shape = [{ box = [0.1, 0.06, 0.12], at = [0, 0.95, 5.76], ground = false }]
 
@@ -54,9 +54,9 @@ shape = [{ box = [0.1, 0.06, 0.12], at = [0, 0.95, 5.76], ground = false }]
 name = "sway"
 part = "sway"
 origin = [0, 0.95, 6]
-mass = 260
+mass = 370
 center_of_mass = [0, 0.93, 4.6]
-inertia_box = [0.6, 0.13, 1.2]
+inertia_box = [0.9, 0.4, 1.3]
 solver = { velocity_steps = 16, position_steps = 6 }
 shape = [{ box = [0.3, 0.08, 0.8], at = [0, 0.945, 4.9], ground = false }]
 
@@ -66,7 +66,7 @@ part = "bank"
 origin = [0, 0.93, 3.85]
 mass = 260
 center_of_mass = [0, 0.93, 3.85]
-inertia_box = [0.8, 0.15, 0.8]
+inertia_box = [1, 0.4, 1]
 solver = { velocity_steps = 16, position_steps = 6 }
 shape = [{ box = [0.72, 0.06, 0.6], at = [0, 0.95, 3.85], ground = false }]
 
@@ -76,7 +76,7 @@ part = "circle"
 origin = [0, 0.8, 3.85]
 mass = 330
 center_of_mass = [0, 0.66, 3.85]
-inertia_box = [0.8, 0.25, 0.8]
+inertia_box = [1, 0.4, 1]
 solver = { velocity_steps = 16, position_steps = 6 }
 shape = [{ box = [0.72, 0.045, 0.7], at = [0, 0.84, 3.85], ground = false }, { box = [0.68, 0.1, 0.05], at = [0, 0.45, 3.47], ground = false }]
 
@@ -86,7 +86,7 @@ part = "slide"
 origin = [0, 0.4, 3.6]
 mass = 150
 center_of_mass = [0, 0.4, 3.6]
-inertia_box = [0.9, 0.2, 0.2]
+inertia_box = [1.3, 0.35, 0.4]
 solver = { velocity_steps = 16, position_steps = 6 }
 shape = [{ box = [1.3, 0.12, 0.04], at = [0, 0.4, 3.6], ground = false }]
 
@@ -94,7 +94,7 @@ shape = [{ box = [1.3, 0.12, 0.04], at = [0, 0.4, 3.6], ground = false }]
 name = "moldboard"
 part = "moldboard"
 origin = [0, 0.3, 3.7]
-mass = 740
+mass = 520
 center_of_mass = [0, 0.33, 3.76]
 inertia_box = [1.83, 0.33, 0.18]
 shape = [{ profile = [[0, 0], [0.1133, -0.1169], [0.17, -0.1514], [0.2267, -0.1727], [0.2833, -0.1811], [0.34, -0.1772], [0.3967, -0.1621], [0.4533, -0.1374], [0.51, -0.1047], [0.5667, -0.0662], [0.6233, -0.0239], [0.68, 0.02]], width = 3.658, thickness = 0.05, at = [0, 0, 3.95], grains = true }]
@@ -134,9 +134,9 @@ cut = { sharpness = 0.029 }
 name = "gss_swivel"
 part = "gss_swivel"
 origin = [0, 0.88, -2.52]
-mass = 90
+mass = 170
 center_of_mass = [0, 0.87, -2.6]
-inertia_box = [0.25, 0.3, 0.15]
+inertia_box = [1, 0.4, 1]
 solver = { velocity_steps = 16, position_steps = 6 }
 shape = [{ box = [0.13, 0.28, 0.09], at = [0, 0.87, -2.6], ground = false }]
 
@@ -144,9 +144,9 @@ shape = [{ box = [0.13, 0.28, 0.09], at = [0, 0.87, -2.6], ground = false }]
 name = "gss_arm"
 part = "gss_arm"
 origin = [0, 0.72, -2.74]
-mass = 130
+mass = 170
 center_of_mass = [0, 0.62, -3.4]
-inertia_box = [0.5, 0.25, 0.5]
+inertia_box = [0.9, 0.4, 1]
 solver = { velocity_steps = 16, position_steps = 6 }
 shape = [{ box = [0.36, 0.06, 0.5], at = [0, 0.62, -3.28], ground = false }]
 
@@ -154,9 +154,9 @@ shape = [{ box = [0.36, 0.06, 0.5], at = [0, 0.62, -3.28], ground = false }]
 name = "gss_rail"
 part = "gss_rail"
 origin = [0, 0.42, -3.82]
-mass = 80
+mass = 90
 center_of_mass = [0, 0.42, -3.82]
-inertia_box = [0.9, 0.15, 0.2]
+inertia_box = [1, 0.4, 0.6]
 solver = { velocity_steps = 16, position_steps = 6 }
 shape = [{ box = [0.95, 0.06, 0.04], at = [0, 0.45, -3.84], ground = false }]
 
@@ -164,40 +164,40 @@ shape = [{ box = [0.95, 0.06, 0.04], at = [0, 0.45, -3.84], ground = false }]
 name = "gss_r"
 part = "gss_r"
 origin = [0, 0.42, -3.82]
-mass = 110
+mass = 65
 center_of_mass = [-0.7, 0.25, -3.87]
-inertia_box = [0.7, 0.22, 0.27]
-shape = [{ box = [0.6863, 0.21, 0.025], at = [-0.6863, 0.21, -3.77], grains = true }, { box = [0.034, 0.18, 0.11], at = [-1.08, 0.185, -4.37] }]
+inertia_box = [0.8, 0.4, 0.4]
+shape = [{ box = [0.6823, 0.21, 0.025], at = [-0.6863, 0.21, -3.77], grains = true }, { box = [0.034, 0.18, 0.11], at = [-1.08, 0.185, -4.37] }]
 cut = { sharpness = 0.045 }
 
 [[body]]
 name = "gss_l"
 part = "gss_l"
 origin = [0, 0.42, -3.82]
-mass = 110
+mass = 65
 center_of_mass = [0.7, 0.25, -3.87]
-inertia_box = [0.7, 0.22, 0.27]
-shape = [{ box = [0.6863, 0.21, 0.025], at = [0.6863, 0.21, -3.77], grains = true }, { box = [0.034, 0.18, 0.11], at = [1.08, 0.185, -4.37] }]
+inertia_box = [0.8, 0.4, 0.4]
+shape = [{ box = [0.6823, 0.21, 0.025], at = [0.6863, 0.21, -3.77], grains = true }, { box = [0.034, 0.18, 0.11], at = [1.08, 0.185, -4.37] }]
 cut = { sharpness = 0.045 }
 
 [[body]]
 name = "gss_wing_r"
 part = "gss_wing_r"
 origin = [-1.3725, 0.2, -3.72]
-mass = 50
+mass = 30
 center_of_mass = [-1.6323, 0.22, -3.57]
-inertia_box = [0.3, 0.2, 0.2]
-shape = [{ box = [0.305, 0.21, 0.025], at = [-1.6616, 0.21, -3.6108], rot_deg = [0, 30, 0], grains = true }]
+inertia_box = [0.4, 0.3, 0.4]
+shape = [{ box = [0.2825, 0.21, 0.025], at = [-1.6811, 0.21, -3.5996], rot_deg = [0, 30, 0], grains = true }]
 cut = { sharpness = 0.045 }
 
 [[body]]
 name = "gss_wing_l"
 part = "gss_wing_l"
 origin = [1.3725, 0.2, -3.72]
-mass = 50
+mass = 30
 center_of_mass = [1.6323, 0.22, -3.57]
-inertia_box = [0.3, 0.2, 0.2]
-shape = [{ box = [0.305, 0.21, 0.025], at = [1.6616, 0.21, -3.6108], rot_deg = [0, -30, 0], grains = true }]
+inertia_box = [0.4, 0.3, 0.4]
+shape = [{ box = [0.2825, 0.21, 0.025], at = [1.6811, 0.21, -3.5996], rot_deg = [0, -30, 0], grains = true }]
 cut = { sharpness = 0.045 }
 
 [[joint]]

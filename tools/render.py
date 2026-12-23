@@ -58,8 +58,8 @@ def main():
         return names[i]
     cyl = {}
     for c in spec.CYLS:
-        A, B = T[c[1]] @ V(c[2]), T[c[3]] @ V(c[4]); r = (V(c[4]) - V(c[2])).rotation_difference(B - A).to_matrix().to_4x4()
-        cyl[c[0] + "_barrel"] = Matrix.Translation(A) @ r @ Matrix.Translation(-V(c[2])); cyl[c[0] + "_rod"] = Matrix.Translation(B) @ r @ Matrix.Translation(-V(c[4]))
+        A, B = T[c[1]] @ V(c[2]), T[c[3]] @ V(c[4]); pin = T[c[1]].to_3x3() @ V(c[10]); r = lambda ax: Matrix(spec.aim(ax, pin)).transposed().to_4x4()
+        cyl[c[0] + "_barrel"] = Matrix.Translation(A) @ r(B - A) @ Matrix.Translation(-V(c[2])); cyl[c[0] + "_rod"] = Matrix.Translation(B) @ r(A - B) @ Matrix.Translation(-V(c[4]))
     for pi, slot, i0, ic, v0 in rng:
         if slot == 5: continue
         tr = idx[i0:i0 + ic]; nv = max(tr) + 1; vs, no = [], []

@@ -35,22 +35,24 @@ BODIES = [
     ("front", (0, 0, 0), 3600, (0, 1.55, 4.85), (0.55, 0.75, 2.2)),
     ("guide_carrier", (0, R, FRONT_Z), 1900, (0, R, FRONT_Z), (1.05, 0.25, 0.46)),
     ("rear", PIN, 14400, (0, 1.20, 0.33), (0.95, 0.95, 1.9)),
-    ("lift", DRAW, 260, (0, .93, 4.9), (0.45, 0.13, 1.2)),
-    ("sway", DRAW, 260, (0, .93, 4.6), (0.6, 0.13, 1.2)),
-    ("bank", (0, .93, RING_Z), 260, (0, .93, RING_Z), (0.8, 0.15, 0.8)),
-    ("circle", (0, .80, RING_Z), 330, (0, .66, RING_Z), (0.8, 0.25, 0.8)),
-    ("slide", (0, .40, 3.60), 150, (0, .40, 3.60), (0.9, 0.2, 0.2)),
-    ("moldboard", (0, .30, 3.70), 740, (0, .33, 3.76), (1.83, 0.33, 0.18)),
+    ("lift", DRAW, 370, (0, .93, 4.9), (0.9, 0.4, 1.3)),
+    ("sway", DRAW, 370, (0, .93, 4.6), (0.9, 0.4, 1.3)),
+    ("bank", (0, .93, RING_Z), 260, (0, .93, RING_Z), (1.0, 0.4, 1.0)),
+    ("circle", (0, .80, RING_Z), 330, (0, .66, RING_Z), (1.0, 0.4, 1.0)),
+    ("slide", (0, .40, 3.60), 150, (0, .40, 3.60), (1.3, 0.35, 0.4)),
+    ("moldboard", (0, .30, 3.70), 520, (0, .33, 3.76), (1.83, 0.33, 0.18)),
     ("fb_lift", FB, 420, (0, .75, 7.60), (0.45, 0.45, 0.35)),
     ("fb_lean", FBL, 260, (0, .65, 7.85), (0.5, 0.4, 0.3)),
     ("front_blade", FBT, 980, (0, .45, 8.27), (1.37, 0.5, 0.35)),
-    ("gss_swivel", GS, 90, (0, .87, -2.60), (0.25, 0.3, 0.15)),
-    ("gss_arm", GA, 130, (0, .62, -3.40), (0.5, 0.25, 0.5)),
-    ("gss_rail", (0, .42, GZ - .1), 80, (0, .42, GZ - .1), (0.9, 0.15, 0.2)),
-    ("gss_r", (0, .42, GZ - .1), 110, (-.7, .25, GZ - .15), (0.7, 0.22, 0.27)),
-    ("gss_l", (0, .42, GZ - .1), 110, (.7, .25, GZ - .15), (0.7, 0.22, 0.27)),
-    ("gss_wing_r", (-G_HALF, .20, GZ), 50, wing(-1, .3, .22, 0), (0.3, 0.2, 0.2)),
-    ("gss_wing_l", (G_HALF, .20, GZ), 50, wing(1, .3, .22, 0), (0.3, 0.2, 0.2)),
+    # Spridaren ar 620 kg. Vikt och troghet ligger medvetet mot faste och arm: med latta delar
+    # narmast maskinen vaggade den i sidled i spelet (se check_stability.py).
+    ("gss_swivel", GS, 170, (0, .87, -2.60), (1.0, 0.4, 1.0)),
+    ("gss_arm", GA, 170, (0, .62, -3.40), (0.9, 0.4, 1.0)),
+    ("gss_rail", (0, .42, GZ - .1), 90, (0, .42, GZ - .1), (1.0, 0.4, 0.6)),
+    ("gss_r", (0, .42, GZ - .1), 65, (-.7, .25, GZ - .15), (0.8, 0.4, 0.4)),
+    ("gss_l", (0, .42, GZ - .1), 65, (.7, .25, GZ - .15), (0.8, 0.4, 0.4)),
+    ("gss_wing_r", (-G_HALF, .20, GZ), 30, wing(-1, .3, .22, 0), (0.4, 0.3, 0.4)),
+    ("gss_wing_l", (G_HALF, .20, GZ), 30, wing(1, .3, .22, 0), (0.4, 0.3, 0.4)),
 ]
 ORIGIN = {b[0]: b[1] for b in BODIES}
 
@@ -99,3 +101,10 @@ CYLS = [
     ("gwing_r", "gss_r", (-.80, .34, -4.00), "gss_wing_r", wing(-1, .16, .34, -.26), .50, .50, 0, .035, .022, (0, 1, 0)),
     ("gwing_l", "gss_l", (.80, .34, -4.00), "gss_wing_l", wing(1, .16, .34, -.26), .50, .50, 0, .035, .022, (0, 1, 0)),
 ]
+
+
+def aim(axis, pin):
+    """Spelets riktning for cylinderdelar: roret star med +z mot stangen, stangen med +z mot roret, stiftet langs x.
+    Uppmatt ur skarmbilder fran spelet. Ger kolumnerna x, y, z."""
+    z = axis.normalized(); x = (pin - z * pin.dot(z)).normalized()
+    return x, z.cross(x), z

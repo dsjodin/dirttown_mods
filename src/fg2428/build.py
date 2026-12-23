@@ -573,6 +573,9 @@ for nm, ba, pa, bb, pb, tube_, rod, backw, r1, r2, ax in CYLS:
     a, b = V(pa), V(pb); d = (b - a).normalized()
     ba2, en, br, sh = (nm + k for k in ("_base", "_end", "_barrel", "_rod"))
     sub(ba2, ba, pa); sub(en, bb, pb); sub(br, ba2, pa); sub(sh, en, pb)
+    def laid(p, axis):                       # rita i spelets grundriktning, se spec.aim
+        return Matrix.Translation(p) @ Matrix(aim(axis, V(ax))).to_4x4() @ Matrix.Translation(-p)
+    m.xf = laid(a, d)
     cm = "mred" if nm == "glink" else "black" if nm.startswith("g") else "grey"
     m.cyl(br, cm, a - d * backw, a + d * tube_, r1, n=24, bevel=.004); m.cyl(br, "dark", a + d * (tube_ - .05), a + d * (tube_ + .006), r1 * 1.10, n=24, bevel=.004)
     if backw > .2: m.lathe(br, "grey", [(-.05, r1 * .9), (-.05, r1 * 1.28), (.05, r1 * 1.28), (.05, r1 * .9)], a, d, 24)
@@ -580,12 +583,14 @@ for nm, ba, pa, bb, pb, tube_, rod, backw, r1, r2, ax in CYLS:
     u, q = frame(d); side_ = q if abs(q.y) > abs(u.y) else u
     e0, e1 = (-backw + .06 if backw > .2 else .06), tube_ - .03
     m.tube(br, "steel", [a + d * e0 + side_ * r1, a + d * (e0 + .02) + side_ * (r1 + .022), a + d * (e1 - .02) + side_ * (r1 + .022), a + d * e1 + side_ * r1], .008, 6)
+    m.xf = laid(b, -d)
     m.cyl(sh, "mred" if nm == "glink" else "chrome", b - d * rod, b, r2, n=20); m.lathe(sh, "grey", [(-r1 * .55, 0), (-r1 * .55, r1 * .85), (r1 * .55, r1 * .85), (r1 * .55, 0)], b, ax, 20, ring=False); m.cyl(sh, "steel", b - ax * r1 * .95, b + ax * r1 * .95, r1 * .40, n=14)
     if nm == "glift":                        # dubbla fjadrar ovanpa lyftcylindern: fjadrande arbetslage
         for e in S:
             o_ = b + ax * e * .045; m.cyl(sh, "mred", o_, o_ + d * .33, .013, n=12); m.cyl(sh, "steel", o_ + d * .33, o_ + d * .37, .020, n=6)
             m.tube(sh, "black", [o_ + d * (.05 + .27 * k / 72) + (u * math.cos(k * math.pi / 4) + q * math.sin(k * math.pi / 4)) * .026 for k in range(73)], .0045, 5)
         for h in (.045, .325): m.box(sh, "mred", b + d * h, (.080, .030, .006), (math.degrees(math.atan2(d.z, d.y)), 0, 0), .002)
+    m.xf = None
 
 if __name__ == "__main__":
     out = os.path.join(ROOT, "mods", "fg2428"); os.makedirs(out, exist_ok=True)
