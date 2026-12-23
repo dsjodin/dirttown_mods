@@ -1,0 +1,35 @@
+# Dirt Town-mods
+
+## Veekmas FG 2428 6WD (alfa 1, inte testad i spelet)
+
+Väghyvel med frontblad, mittblad och bakmonterad grussträngspridare. Gjord för spelets eget modformat (format 2), utan Mod Loader.
+
+**Installera:** kopiera mappen `mods/fg2428` till mappen som visas på spelets MODS-sida och tryck Reload.
+
+### Reglage
+
+| Funktion | Tangent | Med extraläge (0) |
+|---|---|---|
+| Köra, styra, broms, parkering | W/S, A/D, Space, J | |
+| Ramstyrning, centrera | T/R, Home | |
+| Mittblad lyft | Upp/Ner | Skärvinkel |
+| Mittblad tvärfall | Vänster/Höger | Ringens sidosväng |
+| Ringvridning | Q/E | Frontblad vridning |
+| Mittblad sidoförskjutning, centrera | Y/P, End | |
+| Frontblad lyft | PageUp/PageDown | Frontblad lutning |
+| Spridare lyft, sväng, sida | I/K, U/O, Z/X | |
+| Spridare bombering | 7/8 | Vinge |
+| Flytläge mittblad, spridare | N, M | |
+
+Alla funktioner har även knappar för två joysticks.
+
+### Bygga
+
+Kräver Python 3.13 med `bpy` (Blender) och `lupa`.
+
+    python src/fg2428/build.py            # modellen
+    python src/fg2428/gen_toml.py         # spelfil, rigg, skript
+    python tests/test_fg2428.py           # kontroll utan spelet
+    python tools/render.py mods/fg2428/fg2428.mesh bilder fram,hytt height=5
+
+Alla mått, massor, leder och cylindrar finns i `src/fg2428/spec.py`. Filerna i `mods/` är genererade.

@@ -1,0 +1,92 @@
+"""Kontrollerar modden utan spelet: python tests/test_fg2428.py
+Ersatter inte spelets egen kontroll, som alltid har sista ordet."""
+import math, os, re, struct, sys, tomllib
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D = os.path.join(ROOT, "mods", "fg2428")
+sys.path.insert(0, os.path.join(ROOT, "src", "fg2428"))
+T = lambda n: tomllib.load(open(os.path.join(D, n), "rb"))
+doc, rig, mod = T("fg2428.toml"), T("fg2428_rig.toml"), T("mod.toml")
+d = open(os.path.join(D, "fg2428.mesh"), "rb").read()
+magic, ver, np_, nr, nv, ni = struct.unpack_from("<4s5I", d)
+parts = [struct.unpack_from("<32si7f", d, 24 + 64 * i) for i in range(np_)]
+names = [p[0].split(b"\0")[0].decode() for p in parts]
+
+def test_mesh():
+    assert magic == b"DIGM" and len(set(names)) == np_ <= 1024 and nr <= 2048 and len(d) < 16 << 20
+    assert all(-1 <= p[1] < i for i, p in enumerate(parts)), "foralder maste ligga fore barnet"
+    o = 24 + 64 * np_; end = 0
+    for i in range(nr):
+        pi, slot, a, n, v0 = struct.unpack_from("<5I", d, o + 20 * i)
+        assert a == end and n % 3 == 0 and n and slot in (0, 5, 10, 11) and pi < np_; end = a + n
+        ix = struct.unpack_from("<%dI" % n, d, o + 20 * nr + 28 * nv + 4 * a); assert v0 + max(ix) < nv
+    assert end == ni
+    for k in range(0, nv, 7):
+        x = struct.unpack_from("<6f", d, o + 20 * nr + 28 * k)
+        assert all(map(math.isfinite, x)) and abs(math.hypot(*x[3:]) - 1) < .02
+    p = o + 20 * nr + 28 * nv + 4 * ni; ng = struct.unpack_from("<I", d, p)[0]
+    groups = {d[p + 4 + 32 * i:p + 36 + 32 * i].split(b"\0")[0].decode() for i in range(ng)}
+    assert groups == set(doc["model"]["paint"]) and len(d) == p + 4 + 32 * ng + 4 * nr
+
+def test_tree():
+    B = [b["name"] for b in doc["body"]]; hung = {B[0]}; assert "origin" not in doc["body"][0]
+    for j in doc["joint"]:
+        assert j["parent"] in hung and j["child"] in B and j["child"] not in hung, j["name"]; hung.add(j["child"])
+        if j["kind"] != "articulation":
+            lo, hi, st = (j.get(k + "_deg", j.get(k)) for k in ("min", "max", "start")); assert lo <= st <= hi and lo < hi
+    assert hung == set(B) and all(b["part"] in names for b in doc["body"])
+    assert sum(1 if j["kind"] != "articulation" else 2 for j in doc["joint"]) + 2 * len(doc["bogie"]) <= 32
+    assert {f["body"] for f in doc["model"]["frames"]} == set(B)
+    m = sum(b["mass"] for b in doc["body"]); tools = sum(b["mass"] for b in doc["body"] if b["name"].startswith(("fb_", "front_blade", "gss")))
+    assert abs(m - tools - 21900) < 1, m - tools
+
+def test_names():
+    units = [r["name"] for k in ("seat", "engine", "control", "pump", "ram", "steer", "wheel_drive") for r in doc[k]]
+    assert len(units) == len(set(units)) and len(doc["control"]) <= 33
+    for n in units + [x["name"] for k in ("body", "joint", "axle", "bogie") for x in doc[k]] + [mod["id"], mod["item"][0]["id"]]:
+        assert re.fullmatch(r"[a-z][a-z0-9_]{0,31}", n) and not re.search(r"_\d+$", n), n
+    J = {j["name"]: j for j in doc["joint"]}; C = {c["name"] for c in doc["control"]}
+    assert all(r["joint"] in J for r in doc["ram"]) and len({r["joint"] for r in doc["ram"]}) == len(doc["ram"]) == len(J) - 1
+    for k in ("ram", "steer"):
+        assert all(r["ask"].split(".")[0] in C for r in doc[k] if "ask" in r)
+    keys = [k for c in doc["control"] for k in c.get("key", "").split(" / ") if k]; assert len(keys) == len(set(keys)), keys
+    st = [s for c in doc["control"] for x in ([c["stick"]] if isinstance(c.get("stick"), str) else c.get("stick", [])) for s in x.split(" / ")]; assert len(st) == len(set(st)), st
+
+def test_rig():
+    for c in rig["cylinder"]: assert all(c[k] in names for k in ("base", "end", "barrel", "shaft"))
+    assert all(b["part"] in names for b in rig["beam"]) and all(w["part"] in names for w in rig["road_wheel"])
+    for k in ("lamp", "tell_tale"): assert all(r["part"] in names for r in doc[k])
+    import check_geometry; assert check_geometry.run(False) == 0
+
+class Ram:
+    def __init__(s): s.x, s.u, s.f = 0.0, 0.0, False
+    def ask(s, u, p): s.u, s.f = u, False
+    def float(s): s.f = True
+    def stroke(s): return s.x
+    def rate(s): return .15
+
+def test_script():
+    from lupa import LuaRuntime
+    lua = LuaRuntime(attribute_filter=None); R = {r["name"]: Ram() for r in doc["ram"]}; lev, pr = {}, set(); occ = [True]
+    def ram(n): r = R[n]; return lua.table_from({"ask": lambda _, u, p: r.ask(u, p), "float": lambda _: r.float(), "stroke": lambda _: r.x, "rate": lambda _: .15})
+    ctl = {c["name"] for c in doc["control"]}
+    def lever(n): assert n in ctl, n; return lev.get(n, 0.0)
+    def pressed(n): assert n in ctl, n; return n in pr
+    lua.globals().machine = lua.table_from({"ram": ram, "lever": lever, "pressed": pressed, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: occ[0], "toast": lambda t: None})
+    lua.execute(open(os.path.join(D, "work.luau")).read()); step = lua.globals().step
+    def go(n=1):
+        for _ in range(n):
+            step(1 / 60)
+            for r in R.values(): r.x += 0 if r.f else r.u * .15 / 60
+    lev["blade_height"] = 1; go(); assert R["mid_raise"].u == 1 and R["mid_tilt"].u == 0
+    lev["extra"] = 1; go(); assert R["mid_raise"].u == 0 == R["mid_tilt"].u, "hallet reglage ska sparras vid byte"
+    lev["blade_height"] = 0; go(); lev["blade_height"] = -1; go(); assert R["mid_tilt"].u == -1 and R["mid_raise"].u == 0
+    lev.clear(); go(2); lev["blade_float"] = 1; go(); assert R["mid_raise"].f
+    lev["blade_height"] = .5; go(); assert not R["mid_raise"].f and "blade_float" not in lev and R["mid_raise"].u == .5
+    lev.clear(); lev["gss_float"] = 1; go(); assert R["gss_raise"].f; lev.clear()
+    R["mid_swivel"].x = .3; R["mid_slide"].x = -.2; R["bend"].x = .1; pr |= {"blade_home", "frame_centre"}; go(); pr.clear(); go(400)
+    assert all(abs(R[k].x) < .006 for k in ("mid_swivel", "mid_slide", "bend")), [R[k].x for k in ("mid_swivel", "mid_slide", "bend")]
+    lev["slope"] = 1; go(); occ[0] = False; go(); assert R["bank_drive"].u == 0
+
+if __name__ == "__main__":
+    for n, t in list(globals().items()):
+        if n.startswith("test_"): t(); print("ok", n)
+    print("rorelser", len(doc["joint"]) + 1 + 2 * len(doc["bogie"]), "av 32, reglage", len(doc["control"]), "av 33")

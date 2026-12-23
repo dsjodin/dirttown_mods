@@ -1,0 +1,8 @@
+format = 2
+id = "fg2428_mod"
+name = "Veekmas FG 2428 - Alfa 1"
+version = 1
+
+[[item]]
+id = "fg2428"
+file = "fg2428.toml"

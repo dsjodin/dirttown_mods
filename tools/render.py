@@ -1,0 +1,82 @@
+"""Renderar en .mesh, lasad fran filen som spelet laser den (ensidiga trianglar).
+python tools/render.py <mesh> <utmapp> <vy>[,<vy>...] [led=varde ...] [--px 1400] [--spp 24]"""
+import math, os, struct, sys
+import bpy
+from mathutils import Matrix, Quaternion, Vector as V
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(HERE), "src", "fg2428"))
+import spec
+VIEWS = {  # oga, mal (spelkoordinater), brannvidd
+    "fram": ((6.8, 3.0, 13.5), (0, 1.15, 3.3), 42), "bak": ((-7.2, 3.6, -7.6), (0, 1.2, 1.6), 38), "bakv": ((6.6, 3.2, -7.4), (0, 1.1, 1.0), 38),
+    "sida": ((-26, 2.2, 2.4), (0, 1.55, 2.4), 78), "topp": ((0.01, 26, 2.4), (0, 0, 2.4), 78), "rakfram": ((0, 1.7, 26), (0, 1.6, 3), 110),
+    "hytt": ((0, 2.62, 1.36), (0, 1.75, 3.2), 17), "hytt2": ((.30, 2.72, 1.10), (-.35, 1.7, 2.3), 17), "hytt3": ((-.05, 2.55, 2.30), (.05, 1.9, 1.1), 16),
+    "ring": ((4.6, 2.5, 6.4), (0, .75, 3.8), 45), "nos": ((3.4, 2.2, 9.9), (0, .9, 7.6), 42), "gss": ((3.6, 2.1, -6.8), (0, .55, -3.3), 38), "motor": ((-4.2, 2.6, -3.4), (-.3, 1.4, -.2), 34)}
+
+def load(path):
+    d = open(path, "rb").read(); magic, ver, np_, nr, nv, ni = struct.unpack_from("<4s5I", d); assert magic == b"DIGM"
+    o = 24; parts = []
+    for i in range(np_):
+        n, par, *f = struct.unpack_from("<32si7f", d, o + 64 * i); parts.append((n.split(b"\0")[0].decode(), par, V(f[:3])))
+    o += 64 * np_; rng = [struct.unpack_from("<5I", d, o + 20 * i) for i in range(nr)]; o += 20 * nr; vo = o; o += 28 * nv
+    return parts, rng, d, vo, struct.unpack_from("<%dI" % ni, d, o)
+
+def material(slot, col):
+    name = f"{slot}_{col}"
+    if name in bpy.data.materials: return bpy.data.materials[name]
+    mt = bpy.data.materials.new(name); mt.use_nodes = True; nt = mt.node_tree; b = nt.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = [((c / 255 + .055) / 1.055) ** 2.4 if c > 10 else c / 255 / 12.92 for c in col[:3]] + [1]
+    bright = min(col[:3]) > 175
+    b.inputs["Roughness"].default_value = .28 if slot == 0 else .05 if slot == 11 else .5
+    b.inputs["Metallic"].default_value = 1 if slot == 11 else .6 if col[:3] in ((201, 205, 210), (163, 169, 174), (141, 146, 152)) else 0
+    if col[:3] == (244, 243, 230): b.inputs["Emission Color"].default_value = (1, .97, .85, 1); b.inputs["Emission Strength"].default_value = .8
+    if col[:3] == (21, 80, 106): b.inputs["Emission Color"].default_value = (.05, .3, .45, 1); b.inputs["Emission Strength"].default_value = .6
+    out = nt.nodes["Material Output"]; mix = nt.nodes.new("ShaderNodeMixShader"); tr = nt.nodes.new("ShaderNodeBsdfTransparent"); g = nt.nodes.new("ShaderNodeNewGeometry")
+    nt.links.new(g.outputs["Backfacing"], mix.inputs[0]); nt.links.new(b.outputs[0], mix.inputs[1]); nt.links.new(tr.outputs[0], mix.inputs[2]); nt.links.new(mix.outputs[0], out.inputs[0])
+    return mt
+
+def poses(q):
+    T = {"front": Matrix(), "guide_carrier": Matrix()}
+    T["guide_carrier"] = Matrix.Translation((0, spec.R, spec.FRONT_Z)) @ Matrix.Rotation(math.radians(q.get("steer", 0)), 4, "Y") @ Matrix.Translation((0, -spec.R, -spec.FRONT_Z))
+    for n, kind, p, c, at, ax, lo, hi, st in spec.JOINTS:
+        v = q.get(n, 0); a = Matrix.Translation(V(at)); T[c] = T[p] @ a @ (Matrix.Rotation(math.radians(v), 4, V(ax)) if kind == "hinge" else Matrix.Translation(V(ax) * v)) @ a.inverted()
+    return T
+
+def main():
+    a = sys.argv[1:]; px, spp = 1400, 24
+    for k in ("--px", "--spp"):
+        if k in a: i = a.index(k); v = int(a[i + 1]); del a[i:i + 2]; px, spp = (v, spp) if k == "--px" else (px, v)
+    path, out, views = a[0], a[1], a[2].split(","); q = {}
+    for x in a[3:]: k, v = x.split("="); q[k] = float(v)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    parts, rng, d, vo, idx = load(path); T = poses(q); W = Matrix.Rotation(math.pi / 2, 4, "X"); names = [p[0] for p in parts]
+    piv = []
+    for n, par, t in parts: piv.append(t + (piv[par] if par >= 0 else V((0, 0, 0))))
+    def body(i):
+        while names[i] not in T: 
+            if names[i] in ("wheel_fl", "wheel_fr") or names[i].startswith(("mudguard", "front_axle")): return "guide_carrier"
+            if names[i].startswith("wheel_"): return "rear"
+            i = parts[i][1]
+        return names[i]
+    cyl = {}
+    for c in spec.CYLS:
+        A, B = T[c[1]] @ V(c[2]), T[c[3]] @ V(c[4]); r = (V(c[4]) - V(c[2])).rotation_difference(B - A).to_matrix().to_4x4()
+        cyl[c[0] + "_barrel"] = Matrix.Translation(A) @ r @ Matrix.Translation(-V(c[2])); cyl[c[0] + "_rod"] = Matrix.Translation(B) @ r @ Matrix.Translation(-V(c[4]))
+    for pi, slot, i0, ic, v0 in rng:
+        if slot == 5: continue
+        tr = idx[i0:i0 + ic]; nv = max(tr) + 1; vs, no = [], []
+        for k in range(nv):
+            x, y, z, nx, ny, nz, r, g, b, al = struct.unpack_from("<6f4B", d, vo + 28 * (v0 + k)); vs.append(V((x, y, z)) + piv[pi]); no.append((nx, ny, nz))
+        me = bpy.data.meshes.new(names[pi]); me.from_pydata(vs, [], [tr[k:k + 3] for k in range(0, ic, 3)]); me.normals_split_custom_set_from_vertices(no)
+        ob = bpy.data.objects.new(names[pi], me); bpy.context.collection.objects.link(ob); me.materials.append(material(slot, (r, g, b)))
+        ob.matrix_world = W @ (cyl.get(names[pi]) or T[body(pi)])
+    sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.samples = spp; sc.cycles.use_denoising = True; sc.cycles.transparent_max_bounces = 12; sc.cycles.max_bounces = 4
+    sc.render.resolution_x, sc.render.resolution_y = px, int(px * .56); sc.view_settings.view_transform = "Standard"
+    w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.62, .72, .85, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .75
+    me = bpy.data.meshes.new("mark"); me.from_pydata([(-60, -60, 0), (60, -60, 0), (60, 60, 0), (-60, 60, 0)], [], [(0, 1, 2, 3)]); me.materials.append(material(10, (128, 120, 108))); bpy.context.collection.objects.link(bpy.data.objects.new("mark", me))
+    l = bpy.data.lights.new("sol", "SUN"); l.energy = 2.6; l.angle = .03; lo = bpy.data.objects.new("sol", l); lo.rotation_euler = (math.radians(48), 0, math.radians(38)); bpy.context.collection.objects.link(lo)
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); bpy.context.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = .02; cam.data.clip_end = 200
+    os.makedirs(out, exist_ok=True)
+    for v in views:
+        e, t, f = VIEWS[v]; b = lambda p: W @ (T["rear"] @ V(p) if v.startswith("hytt") else V(p)); e, t = b(e), b(t)
+        cam.data.lens = f; cam.matrix_world = Matrix.Translation(e) @ (t - e).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+        sc.render.filepath = os.path.abspath(os.path.join(out, v + ".jpg")); sc.render.image_settings.file_format = "JPEG"; bpy.ops.render.render(write_still=True)
+main()

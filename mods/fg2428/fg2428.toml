@@ -1,0 +1,928 @@
+# Veekmas FG 2428 6WD | frontblad, mittblad och grusstrangspridare
+# GENERERAD av src/fg2428/gen_toml.py. Andra i src, inte har.
+# x vanster, y upp, z framat. Marken mitt under boggin ar noll.
+name = "Veekmas FG 2428 6WD"
+
+[scripts]
+step = "work.luau"
+render = "render.luau"
+
+[[body]]
+name = "front"
+part = "front"
+mass = 3600
+center_of_mass = [0, 1.55, 4.85]
+inertia_box = [0.55, 0.75, 2.2]
+solver = { velocity_steps = 16, position_steps = 6 }
+shape = [{ box = [0.25, 0.28, 0.17], at = [0, 0.98, 2.86] }, { box = [0.17, 0.19, 0.52], at = [0, 1.7, 3.2], rot_deg = [-48.00, 0, 0] }, { box = [0.17, 0.2, 0.42], at = [0, 2.25, 3.95] }, { box = [0.17, 0.2, 0.95], at = [0, 1.98, 5.1], rot_deg = [18.40, 0, 0] }, { box = [0.25, 0.36, 0.6], at = [0, 1.24, 6.45] }, { box = [0.36, 0.38, 0.03], at = [0, 1.1, 7.11] }]
+hull = true
+
+[[body]]
+name = "guide_carrier"
+part = "guide_carrier"
+origin = [0, 0.675, 6.5]
+mass = 1900
+center_of_mass = [0, 0.675, 6.5]
+inertia_box = [1.05, 0.25, 0.46]
+solver = { velocity_steps = 16, position_steps = 6 }
+shape = [{ box = [0.71, 0.105, 0.13], at = [0, 0.675, 6.5] }]
+roll_mass = 6400
+
+[[body]]
+name = "rear"
+part = "rear"
+origin = [0, 1, 2.5]
+mass = 14400
+center_of_mass = [0, 1.2, 0.33]
+inertia_box = [0.95, 0.95, 1.9]
+solver = { velocity_steps = 16, position_steps = 6 }
+shape = [{ box = [0.36, 0.24, 1.7], at = [0, 0.86, -0.3] }, { box = [0.62, 0.52, 1.5], at = [0, 1.62, -0.55] }, { box = [0.72, 0.98, 0.72], at = [0, 2.3, 1.72] }, { box = [1.25, 0.05, 1.35], at = [0, 1.4, 0.02] }, { box = [0.56, 0.25, 0.08], at = [0, 0.93, -2.16] }]
+hull = true
+roll_mass = 15500
+
+[[body]]
+name = "lift"
+part = "lift"
+origin = [0, 0.95, 6]
+mass = 260
+center_of_mass = [0, 0.93, 4.9]
+inertia_box = [0.45, 0.13, 1.2]
+solver = { velocity_steps = 16, position_steps = 6 }
+shape = [{ box = [0.1, 0.06, 0.12], at = [0, 0.95, 5.76], ground = false }]
+
+[[body]]
+name = "sway"
+part = "sway"
+origin = [0, 0.95, 6]
+mass = 260
+center_of_mass = [0, 0.93, 4.6]
+inertia_box = [0.6, 0.13, 1.2]
+solver = { velocity_steps = 16, position_steps = 6 }
+shape = [{ box = [0.3, 0.08, 0.8], at = [0, 0.945, 4.9], ground = false }]
+
+[[body]]
+name = "bank"
+part = "bank"
+origin = [0, 0.93, 3.85]
+mass = 260
+center_of_mass = [0, 0.93, 3.85]
+inertia_box = [0.8, 0.15, 0.8]
+solver = { velocity_steps = 16, position_steps = 6 }
+shape = [{ box = [0.72, 0.06, 0.6], at = [0, 0.95, 3.85], ground = false }]
+
+[[body]]
+name = "circle"
+part = "circle"
+origin = [0, 0.8, 3.85]
+mass = 330
+center_of_mass = [0, 0.66, 3.85]
+inertia_box = [0.8, 0.25, 0.8]
+solver = { velocity_steps = 16, position_steps = 6 }
+shape = [{ box = [0.72, 0.045, 0.7], at = [0, 0.84, 3.85], ground = false }, { box = [0.68, 0.1, 0.05], at = [0, 0.45, 3.47], ground = false }]
+
+[[body]]
+name = "slide"
+part = "slide"
+origin = [0, 0.4, 3.6]
+mass = 150
+center_of_mass = [0, 0.4, 3.6]
+inertia_box = [0.9, 0.2, 0.2]
+solver = { velocity_steps = 16, position_steps = 6 }
+shape = [{ box = [1.3, 0.12, 0.04], at = [0, 0.4, 3.6], ground = false }]
+
+[[body]]
+name = "moldboard"
+part = "moldboard"
+origin = [0, 0.3, 3.7]
+mass = 740
+center_of_mass = [0, 0.33, 3.76]
+inertia_box = [1.83, 0.33, 0.18]
+shape = [{ profile = [[0, 0], [0.1133, -0.1169], [0.17, -0.1514], [0.2267, -0.1727], [0.2833, -0.1811], [0.34, -0.1772], [0.3967, -0.1621], [0.4533, -0.1374], [0.51, -0.1047], [0.5667, -0.0662], [0.6233, -0.0239], [0.68, 0.02]], width = 3.658, thickness = 0.05, at = [0, 0, 3.95], grains = true }]
+cut = { sharpness = 0.016, face = { width = 3.658, height = 0.68, thickness = 0.05, at = [0, 0, 3.95] } }
+
+[[body]]
+name = "fb_lift"
+part = "fb_lift"
+origin = [0, 0.72, 7.35]
+mass = 420
+center_of_mass = [0, 0.75, 7.6]
+inertia_box = [0.45, 0.45, 0.35]
+solver = { velocity_steps = 16, position_steps = 6 }
+shape = [{ box = [0.34, 0.34, 0.05], at = [0, 0.82, 7.73], ground = false }]
+
+[[body]]
+name = "fb_lean"
+part = "fb_lean"
+origin = [0, 0.72, 7.8]
+mass = 260
+center_of_mass = [0, 0.65, 7.85]
+inertia_box = [0.5, 0.4, 0.3]
+solver = { velocity_steps = 16, position_steps = 6 }
+shape = [{ box = [0.46, 0.24, 0.04], at = [0, 0.7, 7.82], ground = false }]
+
+[[body]]
+name = "front_blade"
+part = "front_blade"
+origin = [0, 0.6, 7.95]
+mass = 980
+center_of_mass = [0, 0.45, 8.27]
+inertia_box = [1.37, 0.5, 0.35]
+shape = [{ box = [1.372, 0.065, 0.013], at = [0, 0.06, 8.382], rot_deg = [-22.62, 0, 0], grains = true }, { box = [1.372, 0.0882, 0.013], at = [0, 0.1975, 8.3149], rot_deg = [-28.52, 0, 0], grains = true }, { box = [1.372, 0.0789, 0.013], at = [0, 0.3525, 8.258], rot_deg = [-10.81, 0, 0], grains = true }, { box = [1.372, 0.0779, 0.013], at = [0, 0.5075, 8.2513], rot_deg = [6.02, 0, 0], grains = true }, { box = [1.372, 0.0824, 0.013], at = [0, 0.6625, 8.2875], rot_deg = [19.86, 0, 0], grains = true }, { box = [1.372, 0.0882, 0.013], at = [0, 0.8175, 8.3575], rot_deg = [28.47, 0, 0], grains = true }, { box = [1.372, 0.0915, 0.013], at = [0, 0.9725, 8.4483], rot_deg = [32.15, 0, 0], grains = true }]
+cut = { sharpness = 0.029 }
+
+[[body]]
+name = "gss_arm"
+part = "gss_arm"
+origin = [0, 0.75, -2.35]
+mass = 130
+center_of_mass = [0, 0.72, -2.95]
+inertia_box = [0.5, 0.25, 0.7]
+solver = { velocity_steps = 16, position_steps = 6 }
+shape = [{ box = [0.36, 0.05, 0.6], at = [0, 0.72, -2.95], ground = false }]
+
+[[body]]
+name = "gss_swivel"
+part = "gss_swivel"
+origin = [0, 0.6, -3.65]
+mass = 80
+center_of_mass = [0, 0.58, -3.7]
+inertia_box = [0.6, 0.2, 0.25]
+solver = { velocity_steps = 16, position_steps = 6 }
+shape = [{ box = [0.66, 0.05, 0.06], at = [0, 0.5, -3.76], ground = false }]
+
+[[body]]
+name = "gss_rail"
+part = "gss_rail"
+origin = [0, 0.42, -3.82]
+mass = 80
+center_of_mass = [0, 0.42, -3.82]
+inertia_box = [0.9, 0.15, 0.2]
+solver = { velocity_steps = 16, position_steps = 6 }
+shape = [{ box = [0.95, 0.06, 0.04], at = [0, 0.45, -3.84], ground = false }]
+
+[[body]]
+name = "gss_r"
+part = "gss_r"
+origin = [0, 0.42, -3.82]
+mass = 120
+center_of_mass = [-0.8, 0.25, -3.87]
+inertia_box = [0.8, 0.22, 0.27]
+shape = [{ box = [0.8, 0.21, 0.02], at = [-0.8, 0.21, -3.77], grains = true }, { box = [0.04, 0.13, 0.08], at = [-1.125, 0.143, -4.16] }]
+cut = { sharpness = 0.045 }
+
+[[body]]
+name = "gss_l"
+part = "gss_l"
+origin = [0, 0.42, -3.82]
+mass = 120
+center_of_mass = [0.8, 0.25, -3.87]
+inertia_box = [0.8, 0.22, 0.27]
+shape = [{ box = [0.8, 0.21, 0.02], at = [0.8, 0.21, -3.77], grains = true }, { box = [0.04, 0.13, 0.08], at = [1.125, 0.143, -4.16] }]
+cut = { sharpness = 0.045 }
+
+[[body]]
+name = "gss_wing"
+part = "gss_wing"
+origin = [1.6, 0.2, -3.72]
+mass = 70
+center_of_mass = [1.9, 0.22, -3.72]
+inertia_box = [0.3, 0.2, 0.12]
+shape = [{ box = [0.295, 0.21, 0.02], at = [1.9, 0.21, -3.77], grains = true }]
+cut = { sharpness = 0.045 }
+
+[[joint]]
+name = "frame_pin"
+kind = "hinge"
+parent = "front"
+child = "rear"
+at = [0, 1, 2.5]
+axis = [0, 1, 0]
+min_deg = -30
+max_deg = 30
+start_deg = 0
+
+[[joint]]
+name = "height"
+kind = "hinge"
+parent = "front"
+child = "lift"
+at = [0, 0.95, 6]
+axis = [1, 0, 0]
+min_deg = -7
+max_deg = 17
+start_deg = 12
+
+[[joint]]
+name = "swing"
+kind = "hinge"
+parent = "lift"
+child = "sway"
+at = [0, 0.95, 6]
+axis = [0, -1, 0]
+min_deg = -11
+max_deg = 11
+start_deg = 0
+
+[[joint]]
+name = "crossfall"
+kind = "hinge"
+parent = "sway"
+child = "bank"
+at = [0, 0.93, 3.85]
+axis = [0, 0, 1]
+min_deg = -20
+max_deg = 20
+start_deg = 0
+
+[[joint]]
+name = "turntable"
+kind = "hinge"
+parent = "bank"
+child = "circle"
+at = [0, 0.8, 3.85]
+axis = [0, 1, 0]
+min_deg = -55
+max_deg = 55
+start_deg = -28
+
+[[joint]]
+name = "traverse"
+kind = "slider"
+parent = "circle"
+child = "slide"
+at = [0, 0.4, 3.6]
+axis = [1, 0, 0]
+min = -0.55
+max = 0.55
+start = 0
+
+[[joint]]
+name = "pitch"
+kind = "hinge"
+parent = "slide"
+child = "moldboard"
+at = [0, 0.3, 3.7]
+axis = [1, 0, 0]
+min_deg = -20
+max_deg = 25
+start_deg = 0
+
+[[joint]]
+name = "front_lift"
+kind = "hinge"
+parent = "front"
+child = "fb_lift"
+at = [0, 0.72, 7.35]
+axis = [-1, 0, 0]
+min_deg = -8
+max_deg = 28
+start_deg = 22
+
+[[joint]]
+name = "front_lean"
+kind = "hinge"
+parent = "fb_lift"
+child = "fb_lean"
+at = [0, 0.72, 7.8]
+axis = [0, 0, 1]
+min_deg = -11
+max_deg = 13
+start_deg = 0
+
+[[joint]]
+name = "front_turn"
+kind = "hinge"
+parent = "fb_lean"
+child = "front_blade"
+at = [0, 0.6, 7.95]
+axis = [0, 1, 0]
+min_deg = -40
+max_deg = 40
+start_deg = 0
+
+[[joint]]
+name = "rear_lift"
+kind = "hinge"
+parent = "rear"
+child = "gss_arm"
+at = [0, 0.75, -2.35]
+axis = [1, 0, 0]
+min_deg = -5
+max_deg = 20
+start_deg = 17
+
+[[joint]]
+name = "rear_turn"
+kind = "hinge"
+parent = "gss_arm"
+child = "gss_swivel"
+at = [0, 0.6, -3.65]
+axis = [0, 1, 0]
+min_deg = -26
+max_deg = 26
+start_deg = 16
+
+[[joint]]
+name = "rear_slide"
+kind = "slider"
+parent = "gss_swivel"
+child = "gss_rail"
+at = [0, 0.42, -3.82]
+axis = [1, 0, 0]
+min = -0.33
+max = 0.33
+start = 0
+
+[[joint]]
+name = "right_fold"
+kind = "hinge"
+parent = "gss_rail"
+child = "gss_r"
+at = [0, 0.02, -3.72]
+axis = [0, 0, 1]
+min_deg = 0
+max_deg = 3
+start_deg = 0
+
+[[joint]]
+name = "left_fold"
+kind = "hinge"
+parent = "gss_rail"
+child = "gss_l"
+at = [0, 0.02, -3.72]
+axis = [0, 0, -1]
+min_deg = 0
+max_deg = 3
+start_deg = 0
+
+[[joint]]
+name = "wing_fold"
+kind = "hinge"
+parent = "gss_l"
+child = "gss_wing"
+at = [1.6, 0.2, -3.72]
+axis = [0, -1, 0]
+min_deg = 0
+max_deg = 75
+start_deg = 0
+
+[[joint]]
+name = "guide_pin"
+kind = "articulation"
+parent = "front"
+child = "guide_carrier"
+at = [0, 0.675, 6.5]
+axes = [{ name = "yaw", axis = [0, -1, 0], min_deg = -40, max_deg = 40, hz = 3.25, damping = 1.12 }, { name = "roll", axis = [0, 0, 1], min_deg = 0, max_deg = 0 }]
+
+[[seat]]
+name = "operator"
+body = "rear"
+eye = [0, 2.62, 1.42]
+fov_deg = 85
+chase_focus = { body = "front", at = [0, 0, 3.0], up = 1.2 }
+chase_set = "work"
+chase_distance_scale = 1.5
+chase_elevation_offset_deg = 7
+float = "blade_float"
+
+[[engine]]
+name = "diesel"
+seat = "operator"
+start_s = 1.35
+idle_rpm = 750
+rated_rpm = 2200
+power = 210000
+
+[[control]]
+name = "pedal"
+label = "Travel"
+kind = "axis"
+ends = ["Reverse", "Forward"]
+key = "W / S"
+pad = "-LS y"
+stick = "-left y"
+
+[[control]]
+name = "front_steer"
+label = "Front wheel steering"
+kind = "axis"
+ends = ["Right", "Left"]
+key = "A / D"
+pad = "-LS x"
+stick = "-left x"
+
+[[control]]
+name = "blade_height"
+label = "Moldboard lift (extra: blade tilt)"
+kind = "axis"
+ends = ["Lower", "Raise"]
+key = "Up / Down"
+pad = "LB + -RS y"
+stick = "-right y"
+
+[[control]]
+name = "slope"
+label = "Cross slope (extra: circle side swing)"
+kind = "axis"
+ends = ["Right end up", "Left end up"]
+key = "Left / Right"
+pad = "LB + -RS x"
+stick = "-right x"
+
+[[control]]
+name = "blade_angle"
+label = "Circle rotation (extra: front blade turn)"
+kind = "axis"
+ends = ["Right end back", "Left end back"]
+key = "Q / E"
+pad = "LB + d-pad left / LB + d-pad right"
+stick = ["right hat left / right hat right", "left button 11 / left button 12"]
+
+[[control]]
+name = "sideshift"
+label = "Moldboard sideshift"
+kind = "axis"
+ends = ["Right", "Left"]
+key = "Y / P"
+pad = "d-pad left + -RS x"
+stick = "right button 1 / right button 2"
+
+[[control]]
+name = "front_height"
+label = "Front blade lift (extra: front blade lean)"
+kind = "axis"
+ends = ["Lower", "Raise"]
+key = "PageUp / PageDown"
+stick = "right hat up / right hat down"
+
+[[control]]
+name = "extra"
+label = "Extra functions"
+kind = "toggle"
+key = "0"
+stick = "right button 5"
+
+[[control]]
+name = "gss_height"
+label = "GSS lift"
+kind = "axis"
+ends = ["Lower", "Raise"]
+key = "I / K"
+pad = "d-pad right + -RS y"
+stick = "right button 9 / right button 10"
+
+[[control]]
+name = "gss_angle"
+label = "GSS swivel"
+kind = "axis"
+ends = ["Right end back", "Left end back"]
+key = "U / O"
+pad = "d-pad right + RS x"
+stick = "right button 11 / right button 12"
+
+[[control]]
+name = "gss_shift"
+label = "GSS sideshift"
+kind = "axis"
+ends = ["Right", "Left"]
+key = "Z / X"
+pad = "d-pad left + -RS y"
+stick = "right button 13 / right button 14"
+
+[[control]]
+name = "crown"
+label = "GSS crown (extra: GSS wing)"
+kind = "axis"
+ends = ["Flat", "Crown"]
+key = "7 / 8"
+stick = "left button 7 / left button 8"
+
+[[control]]
+name = "gss_float"
+label = "GSS float"
+kind = "toggle"
+key = "M"
+pad = "LS click"
+stick = "left button 3"
+
+[[control]]
+name = "blade_float"
+label = "Moldboard float"
+kind = "toggle"
+key = "N"
+pad = "B"
+stick = "right button 4"
+
+[[control]]
+name = "service_brake"
+label = "Service brake"
+kind = "hold"
+key = "Space"
+pad = "RT"
+stick = "left button 2"
+
+[[control]]
+name = "frame_bend"
+label = "Frame articulation"
+kind = "axis"
+ends = ["Rear left", "Rear right"]
+key = "T / R"
+pad = "RB + RS x"
+stick = "left button 6 / left button 5"
+
+[[control]]
+name = "range"
+kind = "select"
+positions = [0.1, 0.15, 0.225, 0.325, 0.6, 1.0]
+start = 0
+
+[[control]]
+name = "park"
+label = "Parking brake"
+kind = "hold"
+key = "J"
+pad = "LT"
+stick = "left button 1"
+
+[[control]]
+name = "frame_centre"
+label = "Centre frame articulation"
+kind = "press"
+key = "Home"
+pad = "d-pad up"
+stick = "left button 10"
+
+[[control]]
+name = "blade_home"
+label = "Centre circle and sideshift"
+kind = "press"
+key = "End"
+pad = "A"
+stick = "right button 3"
+
+[[pump]]
+name = "implement"
+engine = "diesel"
+
+# Cylindrar utan ask styrs av work.luau (extralaget delar reglage)
+
+[[ram]]
+name = "mid_raise"
+joint = "height"
+pump = "implement"
+relief = 165000
+damping = 1.1
+rate_deg = 4.4
+float_relief = 6000
+
+[[ram]]
+name = "mid_swing"
+joint = "swing"
+pump = "implement"
+relief = 95000
+damping = 1.1
+rate_deg = 3.5
+
+[[ram]]
+name = "bank_drive"
+joint = "crossfall"
+pump = "implement"
+relief = 103000
+damping = 1.1
+rate_deg = 3.3
+
+[[ram]]
+name = "mid_swivel"
+joint = "turntable"
+pump = "implement"
+relief = 103000
+damping = 1.1
+rate_deg = 10
+
+[[ram]]
+name = "mid_slide"
+joint = "traverse"
+pump = "implement"
+ask = "sideshift.value"
+relief = 83000
+damping = 1.1
+rate = 0.235
+
+[[ram]]
+name = "mid_tilt"
+joint = "pitch"
+pump = "implement"
+relief = 60000
+damping = 1.1
+rate_deg = 6
+
+[[ram]]
+name = "front_raise"
+joint = "front_lift"
+pump = "implement"
+relief = 75000
+damping = 1.1
+rate_deg = 11
+
+[[ram]]
+name = "front_bank"
+joint = "front_lean"
+pump = "implement"
+relief = 45000
+damping = 1.1
+rate_deg = 5
+
+[[ram]]
+name = "front_swivel"
+joint = "front_turn"
+pump = "implement"
+relief = 60000
+damping = 1.1
+rate_deg = 11
+
+[[ram]]
+name = "gss_raise"
+joint = "rear_lift"
+pump = "implement"
+ask = "gss_height.value"
+relief = 49600
+damping = 1.1
+rate_deg = 6.6
+float_relief = 1150
+
+[[ram]]
+name = "gss_swing"
+joint = "rear_turn"
+pump = "implement"
+ask = "gss_angle.value"
+relief = 42200
+damping = 1.1
+rate_deg = 8
+
+[[ram]]
+name = "gss_travel"
+joint = "rear_slide"
+pump = "implement"
+ask = "gss_shift.value"
+relief = 35500
+damping = 1.1
+rate = 0.17
+
+[[ram]]
+name = "fold_r"
+joint = "right_fold"
+pump = "implement"
+relief = 24500
+damping = 1.1
+rate_deg = 1.25
+
+[[ram]]
+name = "fold_l"
+joint = "left_fold"
+pump = "implement"
+relief = 24500
+damping = 1.1
+rate_deg = 1.25
+
+[[ram]]
+name = "gss_wing_ram"
+joint = "wing_fold"
+pump = "implement"
+relief = 14000
+damping = 1.1
+rate_deg = 18
+
+[[ram]]
+name = "bend"
+joint = "frame_pin"
+pump = "implement"
+ask = "frame_bend.value"
+relief = 650000
+damping = 1.1
+rate_deg = 8.5
+
+[[steer]]
+name = "front_turn_steer"
+joint = "guide_pin.yaw"
+engine = "diesel"
+ask = "front_steer.value"
+torque = 165000
+rate_deg = 41
+held = false
+
+[wheels]
+radius = 0.675
+width = 0.445
+mass = 232
+rim_radius = 0.35
+tyre_freq = 2.36
+tyre_damping = 0.91
+friction = 1.04
+longitudinal_friction = 3
+lateral_friction = 3.6
+keyed = 1
+tyre_pressure = 250
+shear_gain = 0.6
+rolling_resistance = 0.016
+
+[[axle]]
+name = "guide"
+body = "guide_carrier"
+z = 6.5
+y = 0.675
+track = 2.105
+mount = "tyre"
+oscillate = { pivot_y = 0.675, roll_max_deg = 13, roll_rate = 0.86, roll_friction = 0.06, roll_spring = 10.0, roll_spring_from_deg = 5, roll_spring_to_deg = 12 }
+
+[[axle]]
+name = "tandem_lead"
+body = "rear"
+z = 0.77
+y = 0.675
+track = 2.105
+mount = "tyre"
+
+[[axle]]
+name = "tandem_tail"
+body = "rear"
+z = -0.77
+y = 0.675
+track = 2.105
+mount = "tyre"
+
+[[bogie]]
+name = "walking_beam"
+axles = ["tandem_lead", "tandem_tail"]
+pitch_max_deg = 15
+rate = 1.15
+
+[[wheel_drive]]
+name = "drive"
+engine = "diesel"
+axles = ["guide", "tandem_lead", "tandem_tail"]
+throttle = "pedal.value"
+brake = "service_brake.value"
+park = "park.value"
+rimpull = 175000
+rise_s = 0.62
+brake_rise_s = 0.1
+climb_boost = 1.65
+top_speed = 13.8889
+engine_brake = 0.35
+engine_drag = 21000
+engine_drag_speed = 2
+engine_drag_downshift = 0.45
+shuttle_brake = 0.7
+stall_rpm = 1800
+gear_ratios = [11.1966, 7.4644, 4.9763, 3.4451, 1.8661, 1.1197]
+reverse_ratios = [-1.8661]
+differential_ratio = 10
+
+[[recovery]]
+side = "front"
+body = "front"
+at = [0, 1, 7.24]
+through = [1, 0, 0]
+
+[[recovery]]
+side = "rear"
+body = "rear"
+at = [0, 0.95, -2.26]
+through = [1, 0, 0]
+
+[model]
+inside = ["cabwheel", "lever_", "pedal_", "wiper_arm"]
+file = "fg2428.mesh"
+axes = ["left", "up", "forward"]
+rig = "fg2428_rig.toml"
+frames = [{ body = "front", at = [0, 0, 0] }, { body = "rear", at = [0, 1, 2.5] }, { body = "guide_carrier", at = [0, 0.675, 6.5] }, { body = "lift", at = [0, 0.95, 6] }, { body = "sway", at = [0, 0.95, 6] }, { body = "bank", at = [0, 0.93, 3.85] }, { body = "circle", at = [0, 0.8, 3.85] }, { body = "slide", at = [0, 0.4, 3.6] }, { body = "moldboard", at = [0, 0.3, 3.7] }, { body = "fb_lift", at = [0, 0.72, 7.35] }, { body = "fb_lean", at = [0, 0.72, 7.8] }, { body = "front_blade", at = [0, 0.6, 7.95] }, { body = "gss_arm", at = [0, 0.75, -2.35] }, { body = "gss_swivel", at = [0, 0.6, -3.65] }, { body = "gss_rail", at = [0, 0.42, -3.82] }, { body = "gss_r", at = [0, 0.42, -3.82] }, { body = "gss_l", at = [0, 0.42, -3.82] }, { body = "gss_wing", at = [1.6, 0.2, -3.72] }]
+color = [0.969, 0.737, 0]
+trim = [0.26, 0.275, 0.3]
+
+[model.paint]
+frame = [0.969, 0.737, 0]
+hood = [0.969, 0.737, 0]
+rims = [0.72, 0.737, 0.753]
+blade = [0.969, 0.737, 0]
+
+[warning_light]
+part = "rear"
+at = [0.5, 3.4, 1.1]
+
+[[tell_tale]]
+part = "roof_flash_l"
+when = "warning_light"
+
+[[tell_tale]]
+part = "roof_flash_r"
+when = "warning_light"
+
+[exhaust]
+part = "rear"
+at = [0.14, 2.27, -1.91]
+aim = [0, 0.75, -0.66]
+
+[[engine_voice]]
+name = "six"
+engine = "diesel"
+cylinders = 6
+strokes = 4
+ignition = "compression"
+gain = 0.49
+pipe_m = 1.31
+muffler_m = 0.74
+stack_m = 1.03
+turbo = 0.94
+fan = 0.87
+knock = 0.95
+block_modes_hz = [370, 720, 1170, 1670, 2610]
+load_lift = 0.5
+packing_hz = 1000
+intake = 0.28
+intake_hz = 88
+valves = 0.9
+spool_s = 1.25
+
+[[drive_voice]]
+driveline_whine = 0.035
+driveline_hz = 750
+driveline_speed = 8
+rolling_gain = 0.74
+
+[[pump_voice]]
+pump = "implement"
+whine = true
+
+[[lamp]]
+part = "front"
+at = [-0.68, 2.4, 5.03]
+aim = [-0.2357, -0.2357, 0.9428]
+
+[[lamp]]
+part = "front"
+at = [-0.24, 2.45, 5.03]
+aim = [0, -0.1191, 0.9929]
+
+[[lamp]]
+part = "front"
+at = [-0.33, 1.42, 7.11]
+aim = [-0.1881, -0.2822, 0.9407]
+
+[[lamp]]
+part = "rear"
+at = [-0.74, 3.05, 2.3]
+aim = [-0.4657, -0.6985, 0.5433]
+
+[[lamp]]
+part = "rear"
+at = [-0.62, 3.05, 0.79]
+aim = [-0.169, -0.5071, -0.8452]
+
+[[lamp]]
+part = "rear"
+at = [-0.8, 1.56, -1.46]
+aim = [-0.1402, -0.3271, -0.9345]
+kind = "backup"
+
+[[lamp]]
+part = "rear"
+at = [-0.8, 1.82, -1.46]
+aim = [0, 0, -1]
+kind = "tail"
+
+[[lamp]]
+part = "front"
+at = [0.68, 2.4, 5.03]
+aim = [0.2357, -0.2357, 0.9428]
+
+[[lamp]]
+part = "front"
+at = [0.24, 2.45, 5.03]
+aim = [0, -0.1191, 0.9929]
+
+[[lamp]]
+part = "front"
+at = [0.33, 1.42, 7.11]
+aim = [0.1881, -0.2822, 0.9407]
+
+[[lamp]]
+part = "rear"
+at = [0.74, 3.05, 2.3]
+aim = [0.4657, -0.6985, 0.5433]
+
+[[lamp]]
+part = "rear"
+at = [0.62, 3.05, 0.79]
+aim = [0.169, -0.5071, -0.8452]
+
+[[lamp]]
+part = "rear"
+at = [0.8, 1.56, -1.46]
+aim = [0.1402, -0.3271, -0.9345]
+kind = "backup"
+
+[[lamp]]
+part = "rear"
+at = [0.8, 1.82, -1.46]
+aim = [0, 0, -1]
+kind = "tail"

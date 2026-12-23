@@ -1,0 +1,206 @@
+# GENERERAD av src/fg2428/gen_toml.py
+
+[[road_wheel]]
+wheel = 0
+part = "wheel_fr"
+
+[[road_wheel]]
+wheel = 1
+part = "wheel_fl"
+
+[[road_wheel]]
+wheel = 2
+part = "wheel_mr"
+
+[[road_wheel]]
+wheel = 3
+part = "wheel_ml"
+
+[[road_wheel]]
+wheel = 4
+part = "wheel_rr"
+
+[[road_wheel]]
+wheel = 5
+part = "wheel_rl"
+
+[[beam]]
+part = "front_axle"
+frame = 0
+at = [0, 0.675, 6.5]
+axis = [0, 0, 1]
+angle = 2
+
+[[beam]]
+part = "tandem_l"
+frame = 1
+at = [0.66, -0.325, -2.5]
+axis = [1, 0, 0]
+angle = 1
+
+[[beam]]
+part = "tandem_r"
+frame = 1
+at = [-0.66, -0.325, -2.5]
+axis = [1, 0, 0]
+angle = 0
+
+[[cylinder]]
+base = "lift_l_base"
+end = "lift_l_end"
+barrel = "lift_l_barrel"
+shaft = "lift_l_rod"
+barrel_length_m = 0.28
+pin_axis = [0, 0, 1]
+
+[[cylinder]]
+base = "lift_r_base"
+end = "lift_r_end"
+barrel = "lift_r_barrel"
+shaft = "lift_r_rod"
+barrel_length_m = 0.28
+pin_axis = [0, 0, 1]
+
+[[cylinder]]
+base = "swing_base"
+end = "swing_end"
+barrel = "swing_barrel"
+shaft = "swing_rod"
+barrel_length_m = 0.9
+pin_axis = [0, 0, 1]
+
+[[cylinder]]
+base = "circle_l_base"
+end = "circle_l_end"
+barrel = "circle_l_barrel"
+shaft = "circle_l_rod"
+barrel_length_m = 0.56
+pin_axis = [0, 1, 0]
+
+[[cylinder]]
+base = "circle_r_base"
+end = "circle_r_end"
+barrel = "circle_r_barrel"
+shaft = "circle_r_rod"
+barrel_length_m = 0.56
+pin_axis = [0, 1, 0]
+
+[[cylinder]]
+base = "shift_base"
+end = "shift_end"
+barrel = "shift_barrel"
+shaft = "shift_rod"
+barrel_length_m = 1.02
+pin_axis = [0, 1, 0]
+
+[[cylinder]]
+base = "tilt_base"
+end = "tilt_end"
+barrel = "tilt_barrel"
+shaft = "tilt_rod"
+barrel_length_m = 0.3
+pin_axis = [1, 0, 0]
+
+[[cylinder]]
+base = "frame_l_base"
+end = "frame_l_end"
+barrel = "frame_l_barrel"
+shaft = "frame_l_rod"
+barrel_length_m = 0.95
+pin_axis = [0, 1, 0]
+
+[[cylinder]]
+base = "frame_r_base"
+end = "frame_r_end"
+barrel = "frame_r_barrel"
+shaft = "frame_r_rod"
+barrel_length_m = 0.95
+pin_axis = [0, 1, 0]
+
+[[cylinder]]
+base = "nose_l_base"
+end = "nose_l_end"
+barrel = "nose_l_barrel"
+shaft = "nose_l_rod"
+barrel_length_m = 0.48
+pin_axis = [1, 0, 0]
+
+[[cylinder]]
+base = "nose_r_base"
+end = "nose_r_end"
+barrel = "nose_r_barrel"
+shaft = "nose_r_rod"
+barrel_length_m = 0.48
+pin_axis = [1, 0, 0]
+
+[[cylinder]]
+base = "lean_base"
+end = "lean_end"
+barrel = "lean_barrel"
+shaft = "lean_rod"
+barrel_length_m = 0.46
+pin_axis = [0, 0, 1]
+
+[[cylinder]]
+base = "turn_l_base"
+end = "turn_l_end"
+barrel = "turn_l_barrel"
+shaft = "turn_l_rod"
+barrel_length_m = 0.38
+pin_axis = [0, 1, 0]
+
+[[cylinder]]
+base = "turn_r_base"
+end = "turn_r_end"
+barrel = "turn_r_barrel"
+shaft = "turn_r_rod"
+barrel_length_m = 0.38
+pin_axis = [0, 1, 0]
+
+[[cylinder]]
+base = "grear_l_base"
+end = "grear_l_end"
+barrel = "grear_l_barrel"
+shaft = "grear_l_rod"
+barrel_length_m = 0.56
+pin_axis = [1, 0, 0]
+
+[[cylinder]]
+base = "grear_r_base"
+end = "grear_r_end"
+barrel = "grear_r_barrel"
+shaft = "grear_r_rod"
+barrel_length_m = 0.56
+pin_axis = [1, 0, 0]
+
+[[cylinder]]
+base = "gswing_base"
+end = "gswing_end"
+barrel = "gswing_barrel"
+shaft = "gswing_rod"
+barrel_length_m = 0.52
+pin_axis = [0, 1, 0]
+
+[[cylinder]]
+base = "gshift_base"
+end = "gshift_end"
+barrel = "gshift_barrel"
+shaft = "gshift_rod"
+barrel_length_m = 0.68
+pin_axis = [0, 1, 0]
+
+[[cylinder]]
+base = "gcrown_base"
+end = "gcrown_end"
+barrel = "gcrown_barrel"
+shaft = "gcrown_rod"
+barrel_length_m = 0.52
+pin_axis = [0, 0, 1]
+
+[[cylinder]]
+base = "gwing_base"
+end = "gwing_end"
+barrel = "gwing_barrel"
+shaft = "gwing_rod"
+barrel_length_m = 0.52
+pin_axis = [0, 1, 0]
