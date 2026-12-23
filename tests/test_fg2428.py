@@ -146,7 +146,7 @@ def test_script():
     lua = LuaRuntime(attribute_filter=None); R = {r["name"]: Ram() for r in doc["ram"]}; lev, pr = Levers(), set(); occ = [True]
     G = {"on": False, "e": 0.0, "lock": False, "c": 0.0}; J = dict.fromkeys(("height", "crossfall", "turntable", "swing", *(j["name"] for j in doc["joint"])), 0.0); P = {}; Y = {}; said = []; speed = [0.0]; F = [0.0]; J.update(height=12.0, rear_lift=18.0)
     vec = lambda v: lua.table_from(dict(zip("xyz", map(float, v))))
-    H = [None]
+    H = [None]; reports = []
     def body(n): return lua.table_from({"height": lambda _: H[0], "position": lambda _: vec(Y[n]), "up": lambda _: vec(P[n] @ (0, 1, 0)), "forward": lambda _: vec(P[n] @ (0, 0, 1))})
     def grade(n):
         assert n in [g["name"] for g in doc["grade_hold"]]
@@ -155,7 +155,7 @@ def test_script():
     ctl = {c["name"] for c in doc["control"]}
     def lever(n): assert n in ctl, n; return lev.get(n, 0.0)
     def pressed(n): assert n in ctl, n; return n in pr
-    lua.globals().machine = lua.table_from({"ram": ram, "lever": lever, "forward_speed": lambda: speed[0], "cut_force": lambda: F[0], "pressed": pressed, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: occ[0], "toast": said.append, "body": body, "grade": grade, "joint": lambda n: J[n]})
+    lua.globals().machine = lua.table_from({"ram": ram, "lever": lever, "forward_speed": lambda: speed[0], "cut_force": lambda: F[0], "pressed": pressed, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: occ[0], "toast": lambda t: (reports if "INOM GRANS" in t else said).append(t), "body": body, "grade": grade, "joint": lambda n: J[n]})
     lua.execute(open(os.path.join(D, "work.luau")).read() + "\nfunction cross_get() return cross.on == true end\nfunction cross_set(m) cross.on = m end\nfunction load_get() return load.target end\nfunction auto_get() return auto end\nfunction auto_set(m) auto = m end"); Levers.lua = lua.globals(); step = lua.globals().step
     def go(n=1):
         for _ in range(n):
@@ -281,7 +281,9 @@ def test_script():
         for _ in range(n): x.append(a * x[-1] + math.sqrt(1 - a * a) * rng.standard_normal())
         return np.exp(.42 * np.array(x) - .088)
     o = press(.03, .1, target=3, bursts=bursts); r = o[600:, 0] / 3; print("   konstanttryck, 3 kN i stotar: %.1f-%.1f kN" % tuple(3 * np.percentile(r, (2.5, 97.5)))); assert .3 < np.percentile(r, 2.5) and np.percentile(r, 97.5) < 1.9 and abs(r.mean() - 1) < .15
-    lev.clear(); go(3); assert "slope_auto" not in lev
+    reports.clear(); lev.clear(); go(3); assert "slope_auto" not in lev; got = [t for t in reports if t.startswith("TRYCK")]; print("   " + got[0]); assert len(got) == 1 and re.search(r"TRYCK \d+ M: (BRA|GODKANT)  MEDEL [\d.]+ KN AV 3.0 KN  INOM GRANS \d+ %", got[0]), reports
+    reports.clear(); F[0] = 3000.0; speed[0] = 1.5; go(240); lev["load_auto"] = 1; go(170); F[0] = 200.0; go(900); lev["load_auto"] = 0; go(2); assert any("TRYCK" in t and "OJAMNT" in t for t in reports), reports
+    reports.clear(); F[0] = 3000.0; go(240); lev["load_auto"] = 1; go(200); lev["load_auto"] = 0; go(2); assert not reports, "for kort stracka"
     o = press(.02, .1, ground=dip); assert abs(o[-300:, 0].mean() / 30 - 1) < .2, ("bladet ska folja marken ner i en svacka", o[-1])
     o = press(.02, .1, ground=lambda s_: 1.0 if s_ > 12 else 0.0); assert .17 < o[-1, 1] < .24, ("over ett stup: sank inte hur langt som helst", o[-1]); H[0] = None
     o = press(.03, .1, start=-.15, seconds=20); assert abs(o[-120:, 0].mean() / 30 - 1) < .2, "bladet ska sanka sig till marken"

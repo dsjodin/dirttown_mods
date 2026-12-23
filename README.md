@@ -1,6 +1,6 @@
 # Dirt Town-mods
 
-## Veekmas FG 2428 6WD (alfa 16)
+## Veekmas FG 2428 6WD (alfa 17)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -59,6 +59,10 @@ Spridaren följer mittbladet från start. Den sänks i flytläge när mittbladet
 - U/O och Z/X finjusterar vinkel och sidoläge medan automatiken är på.
 - I/K eller M tar över för hand. L slår på eller av automatiken.
 - Bombering och vingar körs för hand.
+
+### Betyg
+
+När en automatik stängs av efter minst 10 m visas hur den skötte sig sedan målet senast ändrades: BRA (minst 75 % av tiden inom gränsen), GODKANT (minst 50 %) eller OJAMNT. Gränserna är 40 % av målet för tryck, 15 mm för höjd och 0,5 procentenheter för fall.
 
 ### Displayer i hytten
 

@@ -649,6 +649,45 @@ local function display(live)
     send("now", cross.now and round(1000 * cross.now) or 0)
 end
 
+-- Betyg nar en automatik stangs av: hur stor del av strackan lag vardet nara malet?
+-- De forsta tva sekunderna efter start eller nytt mal raknas inte.
+local scores = { load = {}, height = {}, cross = {} }
+local SCORE_LENGTH = 10                                 -- m, kortare strackor far inget betyg
+local function rate(name, key, value, err, tol, dt)
+    local s = scores[name]
+    if s.key ~= nil and key == nil and s.length and s.length >= SCORE_LENGTH then
+        local share = 100 * s.good / s.time
+        s.result = { share = share, mean = s.sum / s.time, wrong = s.wrong / s.time, length = s.length, key = s.key }
+    end
+    if key ~= s.key then
+        s.key, s.age, s.time, s.good, s.sum, s.wrong, s.length = key, 0, 0, 0, 0, 0, 0
+    end
+    local v = machine.forward_speed()
+    if key == nil or not finite(v) or v < 0.15 or not finite(value) or not finite(err) then return end
+    s.age = s.age + dt
+    if s.age < 2 then return end
+    s.time, s.length = s.time + dt, s.length + v * dt
+    s.sum, s.wrong = s.sum + value * dt, s.wrong + math.abs(err) * dt
+    if math.abs(err) <= tol then s.good = s.good + dt end
+end
+local function report(name, label, text)
+    local r = scores[name].result
+    if not r then return end
+    scores[name].result = nil
+    local grade = r.share >= 75 and "BRA" or r.share >= 50 and "GODKANT" or "OJAMNT"
+    say(string.format("%s %d M: %s  %s  INOM GRANS %d %%", label, round(r.length), grade, text(r), round(r.share)))
+end
+local function judge(dt)
+    local t = load.target
+    rate("load", t, load.shown, t and load.shown and load.shown - t, t and 0.4 * t, dt)
+    local own = auto == "height" and level.y and level.error
+    rate("height", own and level.moved or nil, 0, own and 1000 * own, 15, dt)
+    local c = cross.on and cross.target or nil
+    rate("cross", c, 0, c and cross.now and 100 * (cross.now - c), 0.5, dt)
+    report("load", "TRYCK", function(r) return "MEDEL " .. kn(neat(r.mean)) .. " AV " .. kn(r.key) end)
+    report("height", "HOJD", function(r) return string.format("MEDELFEL %d MM", round(r.wrong)) end)
+    report("cross", "FALL", function(r) return string.format("MEDELFEL %.1f %%", r.wrong) end)
+end
 function step(dt)
     if not finite(dt) or dt <= 0 then return end
     if not machine.running() or not machine.occupied() then
@@ -713,4 +752,5 @@ function step(dt)
         machine.ram("gss_travel"):ask(lever("gss_shift"), 1)
     end
     display(true)
+    judge(dt)
 end
