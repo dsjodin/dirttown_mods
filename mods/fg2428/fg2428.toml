@@ -535,6 +535,13 @@ pad = "B"
 stick = "right button 4"
 
 [[control]]
+name = "height_auto"
+label = "Automatic blade height"
+kind = "toggle"
+key = "J"
+stick = "left button 9"
+
+[[control]]
 name = "slope_auto"
 label = "Automatic cross slope"
 kind = "toggle"
@@ -814,7 +821,7 @@ gear_ratios = [11.1966, 7.4644, 4.9763, 3.4451, 1.8661, 1.1197]
 reverse_ratios = [-1.8661]
 differential_ratio = 10
 
-# Hojdautomatik: spelets inbyggda AUTO (J, komma/punkt). work.luau styr lyftcylindern mot felet.
+# Spelets inbyggda AUTO mot markpinnar. Den egna hojdautomatiken (J) finns i work.luau.
 # Eggen ar mittbladets nollpunkt. Med lasning (H) foljs aven referensens tvarfall.
 
 [[grade_hold]]

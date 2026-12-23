@@ -89,9 +89,9 @@ class Ram:
 def test_script():
     from lupa import LuaRuntime
     lua = LuaRuntime(attribute_filter=None); R = {r["name"]: Ram() for r in doc["ram"]}; lev, pr = {}, set(); occ = [True]
-    G = {"on": False, "e": 0.0, "lock": False, "c": 0.0}; J = dict.fromkeys(("height", "crossfall", "turntable", "swing"), 0.0); P = {}; said = []
+    G = {"on": False, "e": 0.0, "lock": False, "c": 0.0}; J = dict.fromkeys(("height", "crossfall", "turntable", "swing"), 0.0); P = {}; Y = {}; said = []
     vec = lambda v: lua.table_from(dict(zip("xyz", map(float, v))))
-    def body(n): return lua.table_from({"up": lambda _: vec(P[n] @ (0, 1, 0)), "forward": lambda _: vec(P[n] @ (0, 0, 1))})
+    def body(n): return lua.table_from({"position": lambda _: vec(Y[n]), "up": lambda _: vec(P[n] @ (0, 1, 0)), "forward": lambda _: vec(P[n] @ (0, 0, 1))})
     def grade(n):
         assert n in [g["name"] for g in doc["grade_hold"]]
         return lua.table_from({"engaged": lambda _: G["on"], "locked": lambda _: G["lock"], "cross_error": lambda _: G["c"], "error": lambda _: G["e"], "let_go": lambda _: G.update(on=False)})
@@ -168,7 +168,29 @@ def test_script():
     J["crossfall"] = float("nan"); go(); assert "slope_auto" not in lev and "ingen signal" in said[-1]; J["crossfall"] = 0.0
     lev.clear(); go(2); G.update(on=True, lock=True, c=.01, e=0.0); go(); assert abs(bank.u + .36) < 1e-9
     lev["slope"] = 1; go(); assert not G["on"]; lev.clear(); go(2); G["lock"] = False
-    lev["slope_auto"] = 1; place(0); go(); occ[0] = False; go(); assert "slope_auto" not in lev and bank.u == 0; occ[0] = True; go(2)
+    lev["slope_auto"] = lev["height_auto"] = 1; Y.update(front=(0, 0, 0), moldboard=(0, 0, 0)); place(0); go(); occ[0] = False; go(); assert not lev and up.u == 0 and bank.u == 0; occ[0] = True; go(2)
+    # egen hojdautomatik pa J: 2 % uppfor i sned riktning, guppor under maskinen
+    lev.clear(); G.update(on=False, lock=False); go(2); h = np.array([math.sin(.7), 0, math.cos(.7)]); up = R["mid_raise"]
+    def drive(lag, seconds, bumps, press=None, slope=.02, hill=0.0):
+        """returnerar eggens avvikelse fran linjen genom startpunkten, uppmatt vinkelratt mot skriptets egna tal"""
+        lift = v = 0.0; out = []
+        for i in range(int(seconds * 60)):
+            t = i / 60; s_ = 2.0 * t; b = bumps * math.sin(2 * math.pi * s_ / 8); y = slope * s_ + hill * s_ * s_ + b
+            P["front"] = rot("y", math.degrees(.7)) @ rot("x", -math.degrees(math.atan(slope))); Y["front"] = h * s_ + (100, y, 50); Y["moldboard"] = h * (s_ + 3.95) + (100, y + .2 + lift, 50)
+            J["height"] = math.degrees(lift / arm)
+            if press: press(i)
+            go(); v += (up.u * k - v) / 60 / lag; lift += v / 60; out.append(b + lift)
+        return out
+    for lag in (.05, .1, .2):
+        lev.clear(); go(2); lev["height_auto"] = 1; said.clear(); out = drive(lag, 20, .03)
+        assert "+2.0 %" in said[0], said; print("   egen hojdautomatik (J), hydraulik %.2f s: storsta fel %.0f mm pa 30 mm guppor" % (lag, 1000 * max(map(abs, out[240:])))); assert max(map(abs, out[240:])) < .015
+    lev.clear(); go(2); lev["height_auto"] = 1; said.clear()
+    out = drive(.1, 6, 0, lambda i: lev.update(blade_height=1.0 if i in range(60, 66) or i in range(90, 96) else 0.0)); assert abs(out[-1] - .02) < .006 and "+2 CM" in said[-1], (out[-1], said)
+    lev["extra"] = 1; go(); lev["blade_height"] = 1; go(); assert R["mid_tilt"].u == 1 and lev["height_auto"] == 1; lev.clear(); go(2)
+    lev["height_auto"] = 1; go(); assert lev["height_auto"] == 1; lev["blade_float"] = 1; go(); assert "height_auto" not in lev and up.f; lev["height_auto"] = 1; go(); assert "blade_float" not in lev and not up.f
+    lev.clear(); go(2); lev["height_auto"] = 1; said.clear(); drive(.1, 20, 0, None, 0.0, .001); assert "height_auto" not in lev and "lamnar" in said[-1], said
+    lev.clear(); go(2); Y["moldboard"] = (0, float("nan"), 0); lev["height_auto"] = 1; said.clear(); go(); assert "height_auto" not in lev and "ingen signal" in said[-1], said
+    lev.clear(); go(2); Y["moldboard"] = (0, 1, 0); Y["front"] = (0, 1, 0); lev["blade_height"] = 1; go(); assert up.u == 1; lev.clear(); go(2)
     lev["slope"] = 1; go(); occ[0] = False; go(); assert R["bank_drive"].u == 0
 
 if __name__ == "__main__":

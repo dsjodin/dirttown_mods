@@ -1,6 +1,6 @@
 # Dirt Town-mods
 
-## Veekmas FG 2428 6WD (alfa 6)
+## Veekmas FG 2428 6WD (alfa 7)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -23,13 +23,13 @@ Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med piv
 
 ### Höjdautomatik
 
-Håller mittbladets egg på en vald höjd med spelets inbyggda AUTO.
+Håller mittbladets egg på en tänkt linje, som med laser eller GPS.
 
-1. Sätt ut markpinnar till fots (5) eller välj plan mark som referens.
-2. Tryck J för att slå på och av. Komma och punkt flyttar höjden i steg om 2 cm.
-3. Lyftreglaget (Upp/Ner) eller flytläge (N) kopplar ur automatiken direkt.
+1. Ställ bladet på rätt höjd och tryck J. Höjden och vägens lutning framåt låses.
+2. Upp/Ner flyttar höjden 1 cm per tryck.
+3. Tryck J igen, eller N för flytläge, för att koppla ur.
 
-Med H låses även tvärfallet till referensen.
+Linjen är rak. Där vägen byter lutning trycker man J igen. Lämnar marken linjen med mer än 35 cm kopplas automatiken ur.
 
 ### Tvärfallsautomatik
 

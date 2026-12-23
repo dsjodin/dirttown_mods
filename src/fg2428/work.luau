@@ -52,8 +52,8 @@ local function floating(toggle, u)
     return true
 end
 
--- Hojdautomatik. Spelet ger hojdfelet i meter (plus = bladet ar for lagt),
--- referensen valjs i spelet: markpinnar, plan mark eller ett omrade.
+-- Hojdautomatik. Felet ar i meter, plus = bladet ar for lagt. Referensen ar egen (J)
+-- eller spelets markpinnar.
 -- 12 per meter ger lugn reglering: hela felet tas ut pa drygt en halv sekund.
 -- Maskinens gungning mats som felets andring minus bladets egen rorelse, och
 -- korrigeras innan den har blivit ett hojdfel.
@@ -90,26 +90,106 @@ local function valve(t, e, gain, band, full, dt)
     return math.max(-1, math.min(1, (math.abs(e) < band and 0 or gain * e) + lead))
 end
 local lift = tracker("height", ARM, 0.02)
+-- Egen referens (tangent J): hojden och vagens lutning framat nar man slar pa,
+-- alltsa en tankt linje som laser eller GPS ger. Foljer korstrackan, aven i kurva.
+local GRADE_STEP, HEIGHT_STEP = 0.005, 0.01
+local AWAY = 0.35                           -- m: sa langt far marken lamna referensen
+local level = { age = 0, last = 0 }
+local path = {}
+
+local function place()
+    local edge, front = machine.body("moldboard"):position(), machine.body("front")
+    local p, f = front:position(), front:forward()
+    local n = math.sqrt(f.x * f.x + f.z * f.z)
+    return edge.y, p.x, p.y, p.z, f.x / n, f.z / n, f.y / n
+end
+-- Medellutning over de senaste cirka 8 m, sa att en grop vid start inte blir referens.
+local function travel()
+    local ok, e, x, y, z, hx, hz, g
+    if pcall then ok, e, x, y, z, hx, hz, g = pcall(place) end
+    if not ok or not (finite(e) and finite(x) and finite(y) and finite(z) and finite(hx) and finite(hz) and finite(g)) then
+        path.edge, path.x = nil, nil
+        return
+    end
+    path.step = path.x and (x - path.x) * hx + (z - path.z) * hz or 0
+    if math.abs(path.step) > 2 then path.x, path.step = nil, 0 end   -- flyttad maskin
+    if not path.x then path.grade = g end
+    path.grade = path.grade + (g - path.grade) * math.min(1, math.abs(path.step) / 8)
+    path.edge, path.x, path.y, path.z = e, x, y, z
+end
+
+local function levelOff(text)
+    if level.y then say(text) end
+    level.y = nil
+    machine.release("height_auto")
+end
+-- Upp/Ner flyttar referensen 1 cm per tryck.
+local function levelStep(u, dt)
+    local dir = u > 0.3 and 1 or u < -0.3 and -1 or 0
+    level.age = dir == level.last and level.age + dt or 0
+    if dir ~= 0 and (dir ~= level.last or level.age > 0.3) then
+        level.age = 0
+        level.y, level.moved = level.y + dir * HEIGHT_STEP, level.moved + dir
+        say(string.format("HOJDAUTO %+d CM", level.moved))
+    end
+    level.last = dir
+end
+-- Ger hojdfelet mot den egna referensen, eller nil nar automatiken ar av.
+local function levelError(dt)
+    if machine.lever("height_auto") <= 0.5 then
+        if level.y then say("HOJDAUTO AV") end
+        level.y = nil
+        return nil
+    end
+    if not path.edge then
+        level.y = level.y or 0
+        levelOff("HOJDAUTO AV: ingen signal")
+        return nil
+    end
+    if not level.y then
+        if machine.lever("blade_float") > 0.5 then machine.release("blade_float") end
+        level.y, level.moved, level.last, level.age = path.edge, 0, 0, 0
+        level.grade = math.floor(path.grade / GRADE_STEP + 0.5) * GRADE_STEP
+        level.gap = path.edge - path.y
+        blocked.blade_height = lever("blade_height") ~= 0 or nil
+        say(string.format("HOJDAUTO PA  LUTNING FRAMAT %+.1f %%", level.grade * 100))
+    elseif machine.lever("blade_float") > 0.5 then
+        levelOff("HOJDAUTO AV: flytlage")
+        return nil
+    end
+    level.y = level.y + path.step * level.grade
+    if not extra and not blocked.blade_height then levelStep(lever("blade_height"), dt) end
+    if math.abs(level.y - level.moved * HEIGHT_STEP - path.y - level.gap) > AWAY then
+        levelOff("HOJDAUTO AV: marken lamnar referensen, tryck J igen")
+        return nil
+    end
+    return level.y - path.edge
+end
+
 local function gradeHold(manual, dt)
+    local own = levelError(dt)
     local hold = machine.grade("survey")
     local on = hold ~= nil and hold:engaged()
     local why = nil
-    if on and manual then
-        why = "HOJDAUTO AV: handkorning"
+    if on and own then
+        why = "MARKPINNAR AV: egen hojdreferens"
+    elseif on and manual then
+        why = "MARKPINNAR AV: handkorning"
     elseif on and machine.lever("blade_float") > 0.5 then
-        why = "HOJDAUTO AV: flytlage"
+        why = "MARKPINNAR AV: flytlage"
     end
     local e = on and hold:error() or nil
-    if on and not why and not finite(e) then why = "HOJDAUTO AV: ingen referens" end
+    if on and not why and not finite(e) then why = "MARKPINNAR AV: ingen referens" end
     if why then
         hold:let_go()
         on = false
     end
     if on ~= holding then
         holding = on
-        say(on and "HOJDAUTO PA" or why or "HOJDAUTO AV")
+        say(on and "FOLJER MARKPINNAR" or why or "MARKPINNAR AV")
     end
-    if not on then
+    e = own or (on and e) or nil
+    if not e then
         forget(lift)
         return
     end
@@ -248,7 +328,9 @@ function step(dt)
         for _, a in pairs(homing) do a.live = false end
         busy.mid_swivel = false
         holding = false
-        busy.bank_drive = false
+        busy.bank_drive, busy.mid_raise = false, false
+        if machine.lever("height_auto") > 0.5 then machine.release("height_auto") end
+        level.y, path.x = nil, nil
         if machine.lever("slope_auto") > 0.5 then machine.release("slope_auto") end
         cross.target = nil
         forget(lift)
@@ -260,6 +342,7 @@ function step(dt)
         return
     end
     layer()
+    travel()
     if machine.pressed("frame_centre") then start("bend") end
     if machine.pressed("blade_home") then
         start("mid_swivel")
@@ -270,6 +353,7 @@ function step(dt)
     home("mid_slide", dt)
     busy.mid_swivel = home("mid_swivel", dt)
     busy.bank_drive = machine.lever("slope_auto") > 0.5
+    busy.mid_raise = machine.lever("height_auto") > 0.5
     for _, row in ipairs(shared) do
         local u = lever(row[1])
         if blocked[row[1]] then
@@ -279,7 +363,7 @@ function step(dt)
         local on, off = extra and row[3] or row[2], extra and row[2] or row[3]
         drive(off, 0)
         drive(on, u)
-        if row[1] == "blade_height" and floating("blade_float", extra and 0 or u) then
+        if row[1] == "blade_height" and floating("blade_float", (extra or busy.mid_raise) and 0 or u) then
             machine.ram("mid_raise"):float()
         end
     end
