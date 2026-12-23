@@ -216,6 +216,30 @@ local function tooDeep()
     if not h then return low < LOAD_DEEP end
     return h < load.ground - LOAD_DIG or low < LOAD_HOLLOW
 end
+-- Felsokning: medan trycket vantar visas ravardena varannan sekund, for i lost grus
+-- ger skarkraften nastan inget. K = kraft i N (medel/storst), M = bladets hojd over
+-- marken och D = eggens lagsta ande under hjulen i cm, L = motorlast i procent.
+local probe = { age = 0, sum = 0, count = 0, top = 0 }
+local function reading(get)
+    local ok, x
+    if pcall then ok, x = pcall(get) end
+    return ok and finite(x) and x or nil
+end
+local function measure(v, dt)
+    if v < 0.15 then
+        probe.age, probe.sum, probe.count, probe.top = 0, 0, 0, 0
+        return
+    end
+    local f = math.abs(reading(function() return machine.cut_force() end) or 0)
+    probe.age, probe.sum, probe.count, probe.top = probe.age + dt, probe.sum + f, probe.count + 1, math.max(probe.top, f)
+    if probe.age < 2 then return end
+    local function text(x, k) return x and string.format("%.0f", x * k) or "?" end
+    say("K " .. text(probe.sum / probe.count, 1) .. "/" .. text(probe.top, 1)
+        .. "  M " .. text(reading(function() return machine.body("moldboard"):height() end), 100)
+        .. "  D " .. text(bladeLow(), 100)
+        .. "  L " .. text(reading(function() return machine.load() end), 100))
+    probe.age, probe.sum, probe.count, probe.top = 0, 0, 0, 0
+end
 -- J valjer hojdautomatik, J i extralaget konstanttryck. De delar cylindrar, sa bara en ar pa.
 local function chooseLift()
     if not machine.pressed("height_auto") then return end
@@ -265,6 +289,7 @@ local function loadHold(dt)
         end
         if load.time < 1.5 then
             load.moving, load.deep = false, false
+            measure(v, dt)
             machine.ram("mid_raise"):ask(by, 1)
             return true
         end

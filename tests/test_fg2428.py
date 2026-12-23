@@ -287,7 +287,7 @@ def test_script():
     key(True); assert off(); key(True); assert "load_auto" in lev
     lev["blade_float"] = 1; go(); assert "load_auto" not in lev and R["mid_raise"].f
     lev.clear(); go(2); speed[0] = 1.5; F[0] = 41200.0; go(240); lev["load_auto"] = 1; said.clear(); go(100); assert num_target() == 41, said
-    lev.clear(); go(2); speed[0] = 0.0; F[0] = 0.0; go(3); lev["load_auto"] = 1; go(90); assert R["mid_raise"].u == 0, "utan matning ror sig inte bladet"
+    lev.clear(); go(2); speed[0] = 0.0; F[0] = 0.0; go(3); lev["load_auto"] = 1; go(90); assert not any(t.startswith("K ") for t in said); speed[0] = 1.5; F[0] = 100.0; H[0] = .31; go(130); assert re.fullmatch(r"K 100/100  M 31  D -?\d+  L \?", said[-1]), said; H[0] = None; go(130); assert "M ?" in said[-1]; speed[0] = 0.0; F[0] = 0.0; go(); assert R["mid_raise"].u == 0, "utan matning ror sig inte bladet"
     lev["blade_height"] = -1.0; speed[0] = 1.5; go(5); assert R["mid_raise"].u == -1, "lyften gar for hand tills bladet skar"; lev["blade_height"] = 0.0; F[0] = 2600.0; go(240); assert num_target() == 2.6, said
     lev["blade_height"] = -1.0; go(2); lev["blade_height"] = 0.0; go(); assert num_target() == 2.8; F[0] = 5000.0; go(60); assert R["mid_raise"].u > 0; F[0] = 1000.0; go(60); assert R["mid_raise"].u < 0
     G.update(on=True, e=.1); go(); assert not G["on"] and "konstanttryck" in said[-1]
