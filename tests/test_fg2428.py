@@ -368,7 +368,7 @@ def test_road():
         a = s / R0; tx, tz = math.sin(a), math.cos(a); x, z = R0 * (1 - math.cos(a)), R0 * math.sin(a)
         return x + side * tz, z - side * tx, tx, tz
     def sim():
-        lua = LuaRuntime(attribute_filter=None); S = dict(s=0.0, side=0.0, back=False, v=0.0, lift=0.0, tilt=0.0, bump=0.0, t=0.0, vl=0.0, vb=0.0)
+        lua = LuaRuntime(attribute_filter=None); S = dict(lua=lua, s=0.0, side=0.0, back=False, v=0.0, lift=0.0, tilt=0.0, bump=0.0, t=0.0, vl=0.0, vb=0.0)
         rams, lev, pr, said = {}, {}, set(), []; vec = lambda *v: lua.table_from(dict(zip("xyz", map(float, v))))
         def pos(): x, z, tx, tz = at(S["s"], S["side"]); k = -1 if S["back"] else 1; return x, z, tx * k, tz * k
         def grade_(): return (crown(S["s"] + .5) - crown(S["s"] - .5)) * (-1 if S["back"] else 1)
@@ -412,6 +412,53 @@ def test_road():
     S.update(lift=.8, vl=0.0); go(3); key("slope_auto"); assert state()[0] == "road" and state()[1] is None and any("VANTAR: sank" in t for t in said), said[-3:]
     lev["blade_height"] = -1.0; go(260); lev.clear(); go(200, rough=0.0); assert state()[1] is not None and abs(err()) < .01, "3D ska ta vid nar bladet har sankts"
     S["side"] = 12.0; go(5); assert state()[1] is None; key("frame_centre"); assert state()[0] is None and state()[2] == 0
+    # strackan fran surfplattan: hojd 5 cm over marken i mitten, farten overvakas
+    rows = ";".join("%.2f,%.2f,%.3f,5,%d,70,5" % (*at(s_)[:2], crown(s_), round(1000 * fall(s_))) for s_ in range(0, 121, 20)); box = {"sent": 3, "road": rows, "roadname": 2}
+    S["lua"].globals().store = S["lua"].table_from({"get": lambda m, k: box.get(k), "set": lambda m, k, v: box.__setitem__(k, v)}); S.update(s=5.0, side=0.0, back=False, lift=.05, tilt=fall(5), vl=0.0, vb=0.0); go(40, rough=0.0)
+    assert state()[2] == 7 and "3D: STRACKA 2 HAMTAD, 7 PUNKTER" in said, said[-3:]; key("gss_auto"); assert state()[2] == 7 and "rensa" in said[-1] + said[-2]
+    key("slope_auto"); go(200, 1.9); said.clear(); E = []
+    while S["s"] < 112: go(1, 1.9); E.append(abs(err() - .05))
+    print("   3D fran surfplattan: hojd %.0f mm i snitt, %.0f mm som mest" % (1000 * sum(E) / len(E), 1000 * max(E))); assert max(E) < .04 and any("3D FART: planerat 5" in t for t in said), said
+    S["side"] = 5.0; go(3); assert state()[1] is None, "utanfor planerad bredd"; box["sent"] = 4; go(40); assert any("hamtas nar 3D ar av" in t for t in said)
+
+def test_plan():
+    """surfplattan: ga en stracka, andra varden, skicka. step och render kor samtidigt i var sitt skript"""
+    import tomllib
+    from lupa import LuaRuntime
+    keys = {k["name"] for k in tomllib.load(open(os.path.join(ROOT, "loader", "fg2428_plan", "mod.toml"), "rb"))["setting"]}
+    box, down, was, shown, marks, at, T = {}, set(), {}, {}, {}, [0.0, 0.0], [100.0]; ground = lambda x, z: 5 + .02 * z + .1 * math.sin(z)
+    def pressed(m, k): assert m == "fg2428_plan" and k in keys, k; d = k in down; p = d and not was.get(k); was[k] = d; return p
+    def put(m, k, v):
+        assert m == "fg2428_plan" and (not isinstance(v, str) or len(v) <= 4000)
+        if v is None: box.pop(k, None)
+        else: box[k] = v
+    def runtime(name, loaded=True):
+        lua = LuaRuntime(attribute_filter=None); g = lua.globals()
+        g.machine = lua.table_from({"running": lambda: False, "occupied": lambda: False, "toast": lambda t: None, "joint": lambda n: 20.0, "forward_speed": lambda: 0.0, "ram": lambda n: lua.table_from({"ask": lambda *a: None}), "part": lambda n: lua.table_from({"turn": lambda *a: None}), "release": lambda n: None, "lever": lambda n: 0.0, "pressed": lambda n: False})
+        if loaded:
+            g.loader = lua.table_from({"key_pressed": pressed, "key_held": lambda m, k: k in down, "show": lambda i, t, d: shown.__setitem__(i, t), "marker": lambda i, x, y, z, t, d: marks.__setitem__(i, (x, y, z, t)), "player_pos": lambda: lua.table_from({"x": at[0], "y": 0.0, "z": at[1]})})
+            g.store = lua.table_from({"get": lambda m, k: box.get(k), "set": put}); g.terrain = lua.table_from({"height": ground}); g.os.clock = lambda: T[0]
+        lua.execute(open(os.path.join(D, name)).read()); return lua
+    A, B = runtime("work.luau"), runtime("render.luau")
+    def go(n=1):
+        for _ in range(n): T[0] += 1 / 60; A.globals().step(1 / 60); B.globals().render(1 / 60)
+    def tap(k, n=2): down.add(k); go(n); down.clear(); go(2)
+    line = lambda n: shown.get("fg2428_plan_%d" % n, "")
+    tap("markera"); assert not box, "stangd platta ska inte gora nagot"
+    tap("surfplatta"); tap("ladda"); assert "Minst 2" in line(10)
+    for z in range(0, 81, 20): at[:] = [0.0, float(z)]; tap("markera")
+    assert box["r1"].count(";") == 4 and "5 PUNKTER" in line(1) and len(marks) == 5, (box, shown)
+    at[1] = 80.5; tap("markera"); assert box["r1"].count(";") == 4, "samma stalle mats om"; at[1] = 30.0; tap("forra"); tap("forra"); tap("forra"); assert "PUNKT 2" in line(2); tap("markera")
+    zs = [float(r.split(",")[1]) for r in box["r1"].split(";")]; assert zs == [0, 20, 30, 40, 60, 80.5], ("ny punkt laggs efter den valda", zs)
+    for _ in range(5): tap("upp")
+    assert "+5 CM" in line(3), line(3); down.add("upp"); go(60); down.clear(); go(2); assert box["r1"].split(";")[2].split(",")[3] in ("11", "12", "13"), ("hallen tangent upprepar", line(3))
+    tap("falt fram"); [tap("ner") for _ in range(6)]; assert "3.0 % FALLER AT VANSTER" in line(4), line(4); tap("till alla"); assert all(r.split(",")[4] == "-30" for r in box["r1"].split(";"))
+    tap("falt fram"); tap("upp"); tap("falt fram"); tap("ner"); assert "7.5 M" in line(5) and "4 KM/H" in line(6); go(40); assert re.search(r"SKAR HOGST \d+ CM \(\d+ M3\)", line(8)), line(8); print("   " + " | ".join(line(n) for n in (1, 2, 8)))
+    tap("ta bort"); assert "5 PUNKTER" in line(1); tap("ladda"); assert box["sent"] == 1 and box["road"] == box["r1"]
+    tap("falt fram"); tap("upp"); assert box["route"] == 2 and "0 PUNKTER" in line(1); tap("ner"); assert "5 PUNKTER" in line(1)
+    T[0] = 1.0; tap("forra"); assert box["who"], "ny start av spelet: klockan borjar om"; tap("surfplatta"); shown.clear(); go(5); assert not shown
+    n = dict(box); C = runtime("work.luau", False); D2 = runtime("render.luau", False); down.add("surfplatta"); C.globals().step(1 / 60); D2.globals().render(1 / 60); assert box == n and not shown, "utan Mod Loader: tyst"
+    assert max(map(len, (open(os.path.join(D, x)).read() for x in ("work.luau", "render.luau")))) < 64000
 
 def test_messages():
     """spelet kastar meddelanden inom 1 s fran det forra: inget viktigt far ga forlorat"""

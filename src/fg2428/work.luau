@@ -510,6 +510,7 @@ local function markRoad()
     local n = #road.points
     local now = slopeNow()
     if road.on then return say("3D: stang av (0 och 9) innan du markerar") end
+    if road.loaded then return say("3D: rensa den hamtade strackan forst (0 och Home)") end
     if not path.edge or not finite(path.bx) or not finite(path.bz) or not now then return say("3D: ingen signal") end
     local p = {
         x = path.bx, z = path.bz, hx = path.hx, hz = path.hz,
@@ -529,49 +530,7 @@ local function markRoad()
     road.line = nil
     say(string.format("3D PUNKT %d  FALL %.1f %%  %d M", n, 100 * math.abs(p.fall), math.floor(d + 0.5)))
 end
--- Lutning i en punkt av de tva intilliggande, utan att kurvan skjuter over nagon punkt.
-local function knee(a, b)
-    if a * b <= 0 then return 0 end
-    local lim = 3 * math.min(math.abs(a), math.abs(b))
-    return math.max(-lim, math.min(lim, (a + b) / 2))
-end
-local function buildRoad()
-    local P, n, L = road.points, #road.points, {}
-    local len, dir, grade, t, g = {}, {}, {}, {}, {}
-    for i = 1, n - 1 do
-        local dx, dz = P[i + 1].x - P[i].x, P[i + 1].z - P[i].z
-        len[i] = math.sqrt(dx * dx + dz * dz)
-        dir[i] = { dx / len[i], dz / len[i] }
-        grade[i] = (P[i + 1].y - P[i].y) / len[i]
-    end
-    for i = 1, n do
-        local a, b = dir[i - 1] or dir[i], dir[i] or dir[i - 1]
-        -- Kort strackas riktning vager tyngst, som i en cirkelbage genom punkterna.
-        local wa, wb = len[i] or 1, len[i - 1] or 1
-        local x, z = a[1] * wa + b[1] * wb, a[2] * wa + b[2] * wb
-        local m = math.sqrt(x * x + z * z)
-        if m < 0.1 * (wa + wb) then x, z, m = b[1], b[2], 1 end
-        t[i] = { x / m, z / m }
-        g[i] = i == 1 and grade[1] or i == n and grade[n - 1] or knee(grade[i - 1], grade[i])
-        P[i].along = (P[i].hx * t[i][1] + P[i].hz * t[i][2] < 0 and -1 or 1) * P[i].fall
-    end
-    for i = 1, n - 1 do
-        local a, b, d = P[i], P[i + 1], len[i]
-        local parts = math.max(1, math.min(120, math.ceil(d)))
-        for k = i == 1 and 0 or 1, parts do
-            local s = k / parts
-            local h1, h2 = (1 + 2 * s) * (1 - s) ^ 2, s * (1 - s) ^ 2
-            local h3, h4 = s * s * (3 - 2 * s), s * s * (s - 1)
-            L[#L + 1] = {
-                x = h1 * a.x + h2 * d * t[i][1] + h3 * b.x + h4 * d * t[i + 1][1],
-                z = h1 * a.z + h2 * d * t[i][2] + h3 * b.z + h4 * d * t[i + 1][2],
-                y = h1 * a.y + h2 * d * g[i] + h3 * b.y + h4 * d * g[i + 1],
-                fall = a.along + (b.along - a.along) * s,
-            }
-        end
-    end
-    return L
-end
+--@include road.luau
 -- Hojd och tvarfall i bladets lage, eller nil och varfor.
 local function onRoad()
     local L, x, z = road.line, path.bx, path.bz
@@ -602,7 +561,8 @@ local function onRoad()
         end
     end
     if not hit or hit.out > 0.5 then return nil, "utanfor linjens ande" end
-    if math.abs(hit.side) > ROAD_SIDE then return nil, "for langt i sidled" end
+    road.speed = hit.a.speed
+    if math.abs(hit.side) > (hit.a.wide and hit.a.wide / 2 + 0.5 or ROAD_SIDE) then return nil, "for langt i sidled" end
     if math.abs(hit.along) < 0.5 then return nil, "kor langs linjen" end
     local fall = hit.a.fall + (hit.b.fall - hit.a.fall) * hit.s
     local y = hit.a.y + (hit.b.y - hit.a.y) * hit.s + fall * hit.side
@@ -623,7 +583,7 @@ local function chooseRoad()
         markRoad()
     elseif wipe then
         if road.on then roadOff("3D AV") end
-        road.points, road.line = {}, nil
+        road.points, road.line, road.loaded = {}, nil, nil
         say("3D: linjen rensad")
     elseif auto == "road" then
         auto = nil
@@ -633,6 +593,24 @@ local function chooseRoad()
         auto = "road"
     end
 end
+-- Hamtar strackan som skickats fran surfplattan (plan.luau, kraver Mod Loader).
+local function fetchRoad(dt)
+    road.look = (road.look or 0) - dt
+    if road.look > 0 or not store then return end
+    road.look = 0.5
+    local n = store.get("fg2428_plan", "sent")
+    if n == nil or n == road.sent then return end
+    if road.on then
+        if road.told ~= n then say("3D: ny stracka hamtas nar 3D ar av") end
+        road.told = n
+        return
+    end
+    road.sent = n
+    local P = decodeRoute(store.get("fg2428_plan", "road"))
+    if #P < 2 then return end
+    road.points, road.line, road.loaded = P, nil, true
+    say(string.format("3D: STRACKA %d HAMTAD, %d PUNKTER", store.get("fg2428_plan", "roadname") or 1, #P))
+end
 local function followRoad(dt)
     if auto ~= "road" then
         if road.on then roadOff("3D AV") end
@@ -641,7 +619,7 @@ local function followRoad(dt)
     if not road.on then
         if machine.lever("blade_float") > 0.5 then machine.release("blade_float") end
         road.on, road.moved, road.tilt, road.held, road.last, road.age = true, 0, 0, 0, 0, 0
-        road.line = road.line or buildRoad()
+        road.line = road.line or buildLine(road.points)
         blocked.blade_height = lever("blade_height") ~= 0 or nil
         say(string.format("3D PA  %d PUNKTER", #road.points))
     elseif machine.lever("blade_float") > 0.5 then
@@ -683,6 +661,13 @@ local function followRoad(dt)
         say(string.format("3D HOJD %+d CM", road.moved))
     end
     road.fall = fall
+    -- Planerad fart: pamin nar den overskrids tydligt.
+    local v = machine.forward_speed()
+    road.fast = road.speed and finite(v) and v * 3.6 > road.speed + 1 and (road.fast or 0) + dt or math.min(0, (road.fast or 0) + dt)
+    if road.fast > 1 then
+        road.fast = -10
+        say(string.format("3D FART: planerat %d KM/H", road.speed))
+    end
     if not cross.on then cross.on, cross.mine = true, true end
 end
 
@@ -943,9 +928,11 @@ local function judge(dt)
     report("height", "HOJD", function(r) return string.format("FEL %d MM", round(r.wrong)) end)
     report("cross", "FALL", function(r) return string.format("FEL %.1f", r.wrong) end)
 end
+--@include plan.luau
 function step(dt)
     if not finite(dt) or dt <= 0 then return end
     talk(dt)
+    plan()
     if not machine.running() or not machine.occupied() then
         for _, a in pairs(homing) do a.live = false end
         busy.mid_swivel = false
@@ -969,6 +956,7 @@ function step(dt)
         return
     end
     travel()
+    fetchRoad(dt)
     road.key = extra                                    -- L, 9 och Home hor till 3D i extralaget
     chooseLift()
     chooseRoad()

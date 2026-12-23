@@ -1,5 +1,5 @@
 """Skriver spelfilen, riggen och mod.toml fran spec.py. Andra tal i spec.py, inte i mods/."""
-import math, os, shutil
+import re, math, os, shutil
 import bpy  # noqa: laddas fore mathutils
 from spec import *
 from build import MC, FC, GC, ROOT
@@ -124,5 +124,13 @@ for p, s, a in (("tandem_l", 1, 1), ("tandem_r", -1, 0)): table("[beam]", part=q
 FRAMES = {"front": 0, "rear": 1}            # samma ordning som [model] frames: rear skrivs som nr 1
 for c in CYLS: table("[cylinder]", base=q(c[0] + "_base"), end=q(c[0] + "_end"), barrel=q(c[0] + "_barrel"), shaft=q(c[0] + "_rod"), barrel_length_m=float(c[5]), pin_axis=c[10])
 open(os.path.join(OUT, "fg2428_rig.toml"), "w").write("\n".join(o).replace("frame = @", "frame = %d" % FRAMES["rear"]) + "\n")
-open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Alfa 20"\nversion = 20\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
-for x in ("work.luau", "render.luau", "cab.luau"): shutil.copy(os.path.join(ROOT, "src", "fg2428", x), OUT)
+open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Alfa 21"\nversion = 21\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
+def read(x): return open(os.path.join(ROOT, "src", "fg2428", x)).read()
+def script(x): return re.sub(r"--@include (\S+)\n", lambda m: read(m[1]), read(x))
+for x in ("work.luau", "render.luau", "cab.luau"): open(os.path.join(OUT, x), "w").write(script(x))
+# Tillagget for Mod Loader: bara tangenter. Laggs i mods/ bredvid spelets exe, inte i profilens mods.
+KEYS = [("surfplatta", "Numpad 0", "Oppna eller stang surfplattan"), ("markera", "Numpad 5", "Satt en punkt dar du star"), ("forra", "Numpad 4", "Forra punkten"), ("nasta", "Numpad 6", "Nasta punkt"),
+        ("upp", "Numpad 8", "Oka vardet"), ("ner", "Numpad 2", "Minska vardet"), ("falt bak", "Numpad 7", "Forra faltet"), ("falt fram", "Numpad 9", "Nasta falt"),
+        ("ta bort", "NumpadDot", "Ta bort vald punkt"), ("till alla", "NumpadSlash", "Kopiera vardet till alla punkter"), ("ladda", "NumpadStar", "Skicka strackan till hyveln")]
+PLAN = os.path.join(ROOT, "loader", "fg2428_plan"); os.makedirs(PLAN, exist_ok=True)
+open(os.path.join(PLAN, "mod.toml"), "w").write('name = "FG 2428 surfplatta"\nversion = "1.0"\nloader = "4.1"\n' + "".join('\n[[setting]]\nname = "%s"\ndefault = "%s"\nhelp = "%s"\n' % k for k in KEYS))
