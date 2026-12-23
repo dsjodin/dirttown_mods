@@ -252,7 +252,7 @@ local function loadHold(dt)
     local v = machine.forward_speed()
     if not finite(v) then v = 0 end
     if auto ~= "load" then
-        if load.target or load.wait then say("TRYCK AV") end
+        if load.target then say("TRYCK AV") elseif load.wait then say("TRYCK AV: LASTES ALDRIG") end
         load.target, load.wait, load.time, load.above = nil, nil, nil, nil
         if v >= 0.1 then
             readLoad(v, dt)                             -- sa att malet kan lasas direkt
@@ -655,9 +655,10 @@ local scores = { load = {}, height = {}, cross = {} }
 local SCORE_LENGTH = 10                                 -- m, kortare strackor far inget betyg
 local function rate(name, key, value, err, tol, dt)
     local s = scores[name]
-    if s.key ~= nil and key == nil and s.length and s.length >= SCORE_LENGTH then
-        local share = 100 * s.good / s.time
-        s.result = { share = share, mean = s.sum / s.time, wrong = s.wrong / s.time, length = s.length, key = s.key }
+    if s.key ~= nil and key == nil and s.length < SCORE_LENGTH then
+        s.result = { short = true, length = s.length }
+    elseif s.key ~= nil and key == nil then
+        s.result = { share = 100 * s.good / s.time, mean = s.sum / s.time, wrong = s.wrong / s.time, length = s.length, key = s.key }
     end
     if key ~= s.key then
         s.key, s.age, s.time, s.good, s.sum, s.wrong, s.length = key, 0, 0, 0, 0, 0, 0
@@ -670,12 +671,19 @@ local function rate(name, key, value, err, tol, dt)
     s.sum, s.wrong = s.sum + value * dt, s.wrong + math.abs(err) * dt
     if math.abs(err) <= tol then s.good = s.good + dt end
 end
+-- Korta rader, en i taget och inte samtidigt som "AV"-meddelandet: annars kan de utebli.
+local notes = { wait = 0 }
 local function report(name, label, text)
     local r = scores[name].result
     if not r then return end
     scores[name].result = nil
+    if #notes == 0 then notes.wait = 1 end
+    if r.short then
+        notes[#notes + 1] = string.format("BETYG %s: KOR MINST %d M, BLEV %d", label, SCORE_LENGTH, round(r.length))
+        return
+    end
     local grade = r.share >= 75 and "BRA" or r.share >= 50 and "GODKANT" or "OJAMNT"
-    say(string.format("%s %d M: %s  %s  INOM GRANS %d %%", label, round(r.length), grade, text(r), round(r.share)))
+    notes[#notes + 1] = string.format("BETYG %s: %s %d %%  %s", label, grade, round(r.share), text(r))
 end
 local function judge(dt)
     local t = load.target
@@ -684,9 +692,14 @@ local function judge(dt)
     rate("height", own and level.moved or nil, 0, own and 1000 * own, 15, dt)
     local c = cross.on and cross.target or nil
     rate("cross", c, 0, c and cross.now and 100 * (cross.now - c), 0.5, dt)
-    report("load", "TRYCK", function(r) return "MEDEL " .. kn(neat(r.mean)) .. " AV " .. kn(r.key) end)
-    report("height", "HOJD", function(r) return string.format("MEDELFEL %d MM", round(r.wrong)) end)
-    report("cross", "FALL", function(r) return string.format("MEDELFEL %.1f %%", r.wrong) end)
+    report("load", "TRYCK", function(r) return string.format("MEDEL %.1f MAL %.1f", r.mean, r.key) end)
+    report("height", "HOJD", function(r) return string.format("FEL %d MM", round(r.wrong)) end)
+    report("cross", "FALL", function(r) return string.format("FEL %.1f", r.wrong) end)
+    notes.wait = math.max(0, notes.wait - dt)
+    if notes.wait == 0 and #notes > 0 then
+        say(table.remove(notes, 1))
+        notes.wait = 1.5
+    end
 end
 function step(dt)
     if not finite(dt) or dt <= 0 then return end
@@ -708,6 +721,7 @@ function step(dt)
             drive(row[3], 0)
         end
         display(false)
+        judge(dt)
         return
     end
     chooseLift()
