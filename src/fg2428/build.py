@@ -362,59 +362,80 @@ for x, nm in ((-.20, "pedal_go"), (.17, "pedal_brake")):
     p = sub(nm, B, (x, 1.33, 2.20)); m.box(p, "steel", (x, 1.37, 2.25), (.045, .008, .085), (-38, 0, 0), .004)
     for i in range(6): m.box(p, "black", (x, 1.342 + i * .0165, 2.198 + i * .0205), (.04, .009, .005), (-38, 0, 0), .001)
 m.cyl(B, "steel", (.32, 1.50, 2.27), (.32, 1.50, 2.255), .032, n=20); m.cyl(B, "steel", (.40, 1.50, 2.25), (.40, 1.50, 2.235), .032, n=20)
-# hoger stolpe: huvudskarm och spridarpanel
-for (at, half, rot) in (((-.56, 1.74, 1.96), (.09, .06, .02), -38),):
-    m.box(B, "black", at, half, (12, rot, 0), .012)
-    from meshkit import rotm
-    M = rotm((12, rot, 0)); c = V(at) + M @ V((0, 0, -half[2] - .002))
-    m.quad(B, "screen", [c + M @ V((a * half[0] * .88, b * half[1] * .84, 0)) for a, b in ((1, -1), (-1, -1), (-1, 1), (1, 1))])
-    for i, (lab, col) in enumerate((("BLAD", "white"), ("TRYCK", "lime"), ("FALL", "white")) if half[0] > .1 else (("GSS", "white"),)):
-        logo(B, lab, c + M @ V((.04 if half[0] > .1 else 0, .05 - i * .045 if half[0] > .1 else .02, -.002)), M @ V((-1, 0, 0)), M @ V((0, 1, 0)), .022, col)
-        for k in range(5): m.box(B, col, c + M @ V((-.02 - k * .015, .05 - i * .045 if half[0] > .1 else -.015, -.001)), (.005, .009, .001), (12, rot, 0), .0003)
-# Forardisplay. Varje tecken ar en egen del som cab.luau vrider 180 grader for att slacka.
+# Instrumentstapel pa hoger stolpe: mittblad, maskin, tryck och spridare.
+# Varje tecken ar en egen del som cab.luau vrider 180 grader for att slacka.
 # Vridpunkten ligger sa att tecknet hamnar utom synhall vilken axel spelet an vrider kring.
-# Spelets hyttkamera ar vidvinklig (cirka 0,4 pixel per mm pa en meters hall): streck under 5 mm blir otydliga.
-def hp(x, y, z=0.0): return HC + HR * x + HV * y + HN * z
-def slab(mat, w, h, z0, z1, bevel): m.loft(B, mat, [[hp(a * w, b * h, z) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for z in (z0, z1)], bevel)
-def hud(name): return sub("hud_" + name, B, (HC.x * .9, 1.25, 1.0))
-def patch(part, mat, x, y, w, h): m.quad(part, mat, [hp(x + a * w, y + b * h, .002) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
-def word(part, t, x, y, size, mat): logo(part, t, hp(x, y, .002), HR, HV, size, mat, .022)
-def digit(name, x, y, mat, h=.030, w=.0165, t=.0048):
-    for k, sx, sy, sw, sh in (("a", 0, h, w + t, t), ("b", w, h / 2, t, h / 2 - t * .4), ("c", w, -h / 2, t, h / 2 - t * .4), ("d", 0, -h, w + t, t), ("e", -w, -h / 2, t, h / 2 - t * .4), ("f", -w, h / 2, t, h / 2 - t * .4), ("g", 0, 0, w + t, t)):
-        patch(hud(name + "_" + k), mat, x + sx, y + sy, sw, sh)
-def pair(a, b, x, y, mat): digit(a, x - .021, y - .002, mat); digit(b, x + .033, y - .002, mat)
-def arrows(n, x, y, mat):
-    for side, e in (("left", -1), ("right", 1)):
-        c = x - .064
-        m.add(hud(n + "_" + side), mat, [hp(c + e * .012, y, .002), hp(c - e * .009, y + .018, .002), hp(c - e * .009, y - .018, .002)], [(0, 1, 2) if e > 0 else (0, 2, 1)], closed=False)
-def states(y, rows):
-    for n, t, c, z in rows: word(hud(n), t, -.146, y - .018, z, c)
-R1, R2 = .036, -.088                       # siffrornas mitt i de tva raderna
-def screen(s, face, title, rows):
-    """en skarm vid ena stolpen, s = -1 hoger, 1 vanster"""
-    global HC, HN, HV, HR
-    HC, HN = V((s * .50, 2.21, 1.86)), V((-s * .50, .41, -.46)).normalized(); HV = (V((0, 1, 0)) - HN * HN.y).normalized(); HR = HV.cross(HN)
-    m.tube(B, "black", [(s * .60, 1.40, 1.98), (s * .64, 1.75, 1.98), (s * .64, 2.05, 1.97), tuple(HC - HN * .03)], .014, 8)
-    slab("black", .222, .146, -.030, 0, .008); m.quad(B, "hudb", [hp(a * .214, b * .138, .0006) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
-    f = hud(face); word(f, *title)
-    for y in (.099, -.024): patch(f, "hudd", 0, y, .208, .0012)
-    for y, (name, size, left, right) in zip((R1, R2), rows): word(f, name, -.143, y + .026, size, "hudw"); word(f, left, .004, y + .049, .021, "hudw"); word(f, right, .147, y + .049, .021, "hudw")
+# Spelets hyttkamera ar vidvinklig: streck under cirka 4 mm blir otydliga.
+HC, HN = V((-.45, 2.31, 1.90)), V((.45, .31, -.48)).normalized(); HV = (V((0, 1, 0)) - HN * HN.y).normalized(); HR = HV.cross(HN)
+SC = .90                                   # skala
+Y0 = 0.0                                   # enhetens mitt langs stapeln
+def hp(x, y, z=0.0): return HC + (HR * x + HV * (y + Y0)) * SC + HN * z
+def oct8(w, h, c, y=0.0): return [(-w + c, y - h), (w - c, y - h), (w, y - h + c), (w, y + h - c), (w - c, y + h), (-w + c, y + h), (-w, y + h - c), (-w, y - h + c)]
+def poly(part, mat, pts, z=.0022): m.add(part, mat, [hp(x, y, z) for x, y in pts], [tuple(range(len(pts)))], closed=False)
+def hud(name): return sub("hud_" + name, B, (-.48, 1.25, 1.0))
+def word(part, t, x, y, size, mat, left=True, z=.0022):
+    m.align = "LEFT" if left else "CENTER"; logo(part, t, hp(x, y, z), HR, HV, size * SC, mat, .011); m.align = "CENTER"
+def segments(x, y, h, w, t):
+    """sjusegmentsiffra med spetsiga, lutande segment"""
+    def bar(ax, ay, bx, by):
+        d = math.hypot(bx - ax, by - ay); ux, uy = (bx - ax) / d, (by - ay) / d; g = t * .22
+        P6 = [(g, 0), (g + t, -t), (d - g - t, -t), (d - g, 0), (d - g - t, t), (g + t, t)]
+        P6 = [(ax + ux * a - uy * b, ay + uy * a + ux * b) for a, b in P6]
+        return [(x + a + .10 * b, y + b) for a, b in P6]
+    return {"a": bar(-w, h, w, h), "b": bar(w, 0, w, h), "c": bar(w, -h, w, 0), "d": bar(-w, -h, w, -h), "e": bar(-w, -h, -w, 0), "f": bar(-w, 0, -w, h), "g": bar(-w, 0, w, 0)}
+def digit(name, x, y, mat, h, face):
+    for k, pts in segments(x, y, h, h * .50, h * .150).items(): poly(face, "hudx", pts, .0012); poly(hud(name + "_" + k), mat, pts)
+def pair(a, b, x, y, mat, h, face, dot=None):
+    digit(a, x, y, mat, h, face); digit(b, x + h * 1.75, y, mat, h, face)
+    if dot: poly(hud(dot), mat, [(x + h * .80 + a_ * h * .19, y - h * .98 + b_ * h * .19) for a_, b_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+def arrows(n, c, y, mat, k=.011):
+    for side, e in (("left", -1), ("right", 1)): poly(hud(n + "_" + side), mat, [(c + e * k * .8, y), (c - e * k * .7, y + e * k), (c - e * k * .7, y - e * k)])
+def pills(x, y, w, rows):
+    for n, t, c in rows:
+        q = hud(n); poly(q, c, [(x + a, b) for a, b in oct8(w, .0125, .004, y)]); word(q, t, x, y - .0003, .0205 if len(t) < 6 else .0165 if len(t) < 7 else .0140, "hudw" if c == "hudq" else "hudb", False, .0032)
+def unit(y, h, name):
+    """kapa med fasade horn, skarmglas, tunn ram, knappar och lysdiod"""
+    global Y0
+    Y0 = y; f = hud(name); W = .186
+    m.loft(B, "dark", [[hp(a * k, b * k, z) for a, b in oct8(W, h, .020)] for z, k in ((-.045, .90), (-.030, 1), (-.004, 1), (0, .975))], .002)
+    g = h - .017; poly(B, "hudb", oct8(W - .012, g, .014, .008), .0005)
+    A, C_ = oct8(W - .017, g - .005, .012, .008), oct8(W - .0185, g - .0065, .0115, .008)
+    for i in range(8): k = (i + 1) % 8; poly(B, "hudl", [A[i], A[k], C_[k], C_[i]], .0010)
+    for i in range(6): m.cyl(B, "hudl", hp(-.105 + i * .042, -h + .010, -.001), hp(-.105 + i * .042, -h + .010, .004), .0052, n=12)
+    poly(f, "hudg", [(-.150 + a, b) for a, b in oct8(.0046, .0046, .0025, -h + .010)], .0025)
+    return f
+def value(face, a, b, x, y, mat, label, unit_, sign=None, arrow=None, dot=None):
+    H = .0195; word(face, label, x, y - .001, .0175, "hudd")
+    if sign:
+        c = x + .050; poly(hud(sign + "_minus"), mat, [(c + p_ * .0075, y + q_ * .0025) for p_, q_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))]); poly(hud(sign + "_plus"), mat, [(c + p_ * .0025, y + q_ * .0075) for p_, q_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    if arrow: arrows(arrow, x + .050, y, mat)
+    pair(a, b, x + .076, y, mat, H, face, dot); word(face, unit_, x + .127, y - .0105, .0165, "hudd")
+L1, L2 = -.160, .012                       # vansterkant for de tva spalterna
+def divider(face, y0, y1): poly(face, "hudl", [(-.0007, y0), (.0007, y0), (.0007, y1), (-.0007, y1)], .0014)
+m.tube(B, "black", [(-.64, 1.40, 1.98), (-.66, 1.72, 1.99), tuple(HC - HN * .075 - HV * .245), tuple(HC - HN * .075 + HV * .235)], .019, 10, smooth=3)
+for y in (.182, 0, -.182): m.loft(B, "black", [[hp(a * .035, y + b * .022, z) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for z in (-.085, -.040)], .003)
 
-# hoger: mittbladet
-screen(-1, "face", ("MITTBLAD", -.120, .118, .026, "hudd"), (("H\u00d6JD", .032, "M\u00c5L cm", "FEL mm"), ("TV\u00c4RFALL", .0255, "M\u00c5L %", "\u00c4R %")))
-states(R1, (("hoff", "AV", "hudd", .042), ("hauto", "AUTO", "hudg", .038), ("hpins", "PINNAR", "hudo", .034)))
-states(R2, (("soff", "AV", "hudd", .042), ("sauto", "AUTO", "hudg", .038), ("sframe", "RAM", "hudo", .042), ("spins", "PINNAR", "hudo", .034)))
-word(hud("float"), "FLYT", .040, .118, .030, "hudo"); word(hud("extra"), "EXTRA", .148, .118, .030, "hudg")
-for a, b, x, y, mat in (("ma", "mb", .004, R1, "hudg"), ("da", "db", .148, R1, "hudw"), ("wa", "wb", .004, R2, "hudg"), ("na", "nb", .148, R2, "hudw")): pair(a, b, x, y, mat)
-for n, x, mat in (("m", -.060, "hudg"), ("d", .084, "hudw")):
-    patch(hud(n + "_minus"), mat, x, R1, .010, .0042); patch(hud(n + "_plus"), mat, x, R1, .0042, .010)
-for n, x, mat in (("w", .004, "hudg"), ("n", .148, "hudw")): patch(hud(n + "_dot"), mat, x + .006, R2 - .032, .0045, .0045); arrows(n, x, R2, mat)      # pilen pekar mot den lagre sidan
-# vanster: tryck och spridare
-screen(1, "face2", ("TRYCK OCH SPRIDARE", -.055, .118, .026, "hudd"), (("TRYCK", .030, "M\u00c5L kN", "\u00c4R kN"), ("SPRIDARE", .0255, "VINKEL \u00b0", "SIDA cm")))
-states(R1, (("poff", "AV", "hudd", .042), ("pauto", "AUTO", "hudg", .038), ("pwait", "V\u00c4NTAR", "hudo", .030)))
-states(R2, (("gman", "HAND", "hudd", .036), ("gup", "UPPE", "hudg", .038), ("gdown", "NERE", "hudg", .038)))
-for a, b, x, y, mat in (("ta", "tb", .004, R1, "hudg"), ("fa", "fb", .148, R1, "hudw"), ("aa", "ab", .004, R2, "hudw"), ("xa", "xb", .148, R2, "hudw")): pair(a, b, x, y, mat)
-arrows("a", .004, R2, "hudw"); arrows("x", .148, R2, "hudw")
+f = unit(.182, .100, "face")               # mittblad
+word(f, "H\u00d6JD", L1, .066, .0215, "hudw"); word(f, "FALL", L2, .066, .0215, "hudw"); divider(f, -.066, .082)
+pills(-.050, .066, .040, (("hoff", "AV", "hudq"), ("hauto", "AUTO", "hudg"), ("hpins", "PINNAR", "hudo")))
+pills(.120, .066, .040, (("soff", "AV", "hudq"), ("sauto", "AUTO", "hudg"), ("sframe", "RAM", "hudo"), ("spins", "PINNAR", "hudo")))
+value(f, "ma", "mb", L1, .019, "hudg", "M\u00c5L", "cm", sign="m"); value(f, "da", "db", L1, -.037, "hudw", "FEL", "mm", sign="d")
+value(f, "wa", "wb", L2, .019, "hudg", "M\u00c5L", "%", arrow="w", dot="w_dot"); value(f, "na", "nb", L2, -.037, "hudw", "\u00c4R", "%", arrow="n", dot="n_dot")
+
+f = unit(0, .078, "face3")                 # maskin: fart, lagen och tryckstapel
+pair("ka", "kb", -.140, .022, "hudw", .025, f); word(f, "km/h", -.072, .004, .0175, "hudd"); word(f, "FG 2428", .012, .045, .0215, "hudd")
+pills(.045, .010, .034, (("float", "FLYT", "hudo"),)); pills(.122, .010, .036, (("extra", "EXTRA", "hudg"),))
+word(f, "TRYCK", L1, -.034, .0165, "hudd")
+for i in range(12):
+    q = [(-.088 + i * .0205 + a, -.034 + b) for a, b in ((0, -.006), (.0165, -.006), (.0165, .006), (0, .006))]
+    poly(f, "hudl", q, .0012); poly(hud("bar_%d" % (i + 1)), "hudg" if i < 8 else "hudo", q)
+
+f = unit(-.182, .100, "face2")             # tryck och spridare
+word(f, "TRYCK", L1, .066, .0195, "hudw"); word(f, "GSS", L2, .066, .0215, "hudw"); divider(f, -.066, .082)
+pills(-.040, .066, .036, (("poff", "AV", "hudq"), ("pauto", "AUTO", "hudg"), ("pwait", "V\u00c4NTAR", "hudo"), ("pmax", "MAXDJUP", "hudo")))
+pills(.120, .066, .040, (("gman", "HAND", "hudo"), ("gup", "UPPE", "hudq"), ("gdown", "NERE", "hudg")))
+value(f, "ta", "tb", L1, .019, "hudg", "M\u00c5L", "kN", dot="t_dot"); value(f, "fa", "fb", L1, -.037, "hudw", "\u00c4R", "kN", dot="f_dot")
+value(f, "aa", "ab", L2, .019, "hudw", "VINK", "\u00b0", arrow="a"); value(f, "xa", "xb", L2, -.037, "hudw", "SIDA", "cm", arrow="x")
 for n, x in SIGNALS: m.box("sig_" + n, "dark", (x, 1.12, 1.90), (.008, .008, .008), bevel=0)
 # takkonsol, sidokonsol, slackare, solskydd, fotmatta
 m.box(B, "panel", (0, 2.955, 1.70), (.50, .035, .50), bevel=.02); m.box(B, "black", (0, 2.90, 2.12), (.30, .045, .06), bevel=.012); m.box(B, "screen", (.10, 2.90, 2.058), (.08, .025, .002), bevel=.001)

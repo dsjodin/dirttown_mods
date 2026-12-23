@@ -227,7 +227,7 @@ def test_script():
     # displayen: riktiga cab.luau laser givarna som work.luau staller
     eye = LuaRuntime(attribute_filter=None); turn = {}; run = [True]
     def part(n): assert n in names, n; return eye.table_from({"turn": lambda _, a: turn.__setitem__(n, a)})
-    eye.globals().machine = eye.table_from({"running": lambda: run[0], "forward_speed": lambda: 0.0, "joint": lambda n: J.get(n, 9.0), "part": part})
+    eye.globals().machine = eye.table_from({"running": lambda: run[0], "forward_speed": lambda: speed[0], "joint": lambda n: J.get(n, 9.0), "part": part})
     eye.execute(open(os.path.join(D, "cab.luau")).read())
     SEG = dict(zip(("abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg", ""), "0123456789 "))
     def shown():
@@ -239,29 +239,31 @@ def test_script():
     def left(): lit, num = shown(); return {k for k in lit if "_" not in k}, [num(a) + num(b) for a, b in (("ta", "tb"), ("fa", "fb"), ("aa", "ab"), ("xa", "xb"))], {k for k in lit if k[0] in "ax"} & {"a_left", "a_right", "x_left", "x_right"}
     assert "gman" in screen()[0], "M kopplade ur spridarautomatiken"; pr.add("gss_auto"); go(); pr.clear()
     lev.clear(); P["front"] = np.eye(3); P["moldboard"] = rot("z", math.degrees(math.atan(.027))); Y.update(front=(0, 0, 0), moldboard=(0, .2, 0))
-    w, d_, m = screen(); assert w == {"face", "face2", "poff", "hoff", "soff", "gup"} and d_ == ["  ", "  ", "  ", "27"] and m == {"n_right"}, (w, d_, m)
+    w, d_, m = screen(); assert w == {"face", "face2", "face3", "poff", "hoff", "soff", "gup"} and d_ == ["  ", "  ", "  ", "27"] and m == {"n_right"}, (w, d_, m)
     lev["slope_auto"] = lev["height_auto"] = 1; go(); Y["moldboard"] = (0, .188, 0); lev["slope"] = -1; go(5); lev["slope"] = 0; lev["blade_height"] = 1; go(3); lev["blade_height"] = 0
-    w, d_, m = screen(); assert w == {"face", "face2", "poff", "hauto", "sauto", "gup"} and d_ == [" 1", "22", "20", "27"] and m == {"m_minus", "m_plus", "d_minus", "w_right", "n_right"}, (w, d_, m)
+    w, d_, m = screen(); assert w == {"face", "face2", "face3", "poff", "hauto", "sauto", "gup"} and d_ == [" 1", "22", "20", "27"] and m == {"m_minus", "m_plus", "d_minus", "w_right", "n_right"}, (w, d_, m)
     P["moldboard"] = rot("z", -math.degrees(math.atan(.052))); Y["moldboard"] = (0, .235, 0); w, d_, m = screen(); assert d_ == [" 1", "25", "20", "52"] and {"d_plus", "n_left"} <= m, (w, d_, m)
-    lev["load_auto"] = 1; J.update(rear_turn=16.4, rear_slide=-.12); go(); w, d_, m = left(); assert {"face2", "pwait", "gup", "hoff"} <= w and d_[1:] == [" 0", "16", "12"] and d_[0] == "20" and m == {"a_left", "x_right"}, (w, d_, m)
-    speed[0] = 1.5; F[0] = 34000.0; J.update(height=0.0, rear_lift=1.0); go(200); w, d_, m = left(); assert {"pauto", "gdown"} <= w and d_[:2] == ["20", "34"], (w, d_, m)
-    lev["load_auto"] = 0; w, d_, m = left(); assert "poff" in w and d_[:2] == ["  ", "34"], ("trycket ska synas aven nar automatiken ar av", w, d_); speed[0] = -1.0; J.update(height=12.0, rear_lift=18.0); go(5); speed[0] = 0.0; F[0] = 0.0
+    dots = lambda: {k for k in shown()[0] if k in ("t_dot", "f_dot")}
+    lev["load_auto"] = 1; J.update(rear_turn=16.4, rear_slide=-.12); go(); w, d_, m = left(); assert {"face2", "pwait", "gup", "hoff"} <= w and d_ == ["  ", "00", "16", "12"] and m == {"a_left", "x_right"}, (w, d_, m)
+    speed[0] = 1.5; F[0] = 3400.0; J.update(height=0.0, rear_lift=1.0); go(240); w, d_, m = left(); assert {"pauto", "gdown"} <= w and d_[:2] == ["34", "34"] and dots() == {"t_dot", "f_dot"}, (w, d_, m)
+    lit, num = shown(); assert {k for k in lit if k.startswith("bar_")} == {"bar_%d" % i for i in range(1, 9)} and num("kb") == "5", lit
+    F[0] = 34000.0; go(200); w, d_, m = left(); assert d_[:2] == ["34", "34"] and dots() == {"t_dot"}, (d_, dots())
+    F[0] = 200.0; J["height"] = -5.0; go(60); assert "pmax" in left()[0], (left(), "djupgransen ska synas")
+    lev["load_auto"] = 0; go(240); w, d_, m = left(); assert "poff" in w and d_[:2] == ["  ", "02"], ("trycket ska synas aven nar automatiken ar av", w, d_); speed[0] = -1.0; J.update(height=12.0, rear_lift=18.0); go(5); speed[0] = 0.0; F[0] = 0.0
     lev["height_auto"] = 0; go(); lev["blade_float"] = 1; lev["extra"] = 1; w, d_, m = screen(); assert {"float", "extra", "hoff", "sauto"} <= w, w
     run[0] = False; assert not screen()[0], "displayen ska slackna med motorn"; run[0] = True; lev.clear(); go(3)
     assert {n for n in names if n.startswith("hud_")} == {n for n in turn if n.startswith("hud_")}, "alla tecken ska styras"
     # konstanttryck: kraften vaxer med djupet, marken gungar och har ojamn hardhet, matvardet brusar
     def press(bite, lag, target=30, seconds=25, hard=lambda s_: 1.0, start=.0, wave=.01):
         """bite: skardjup i m som ger malkraften. Returnerar kraften i kN och djupet"""
-        rng = np.random.default_rng(1); lev.clear(); speed[0] = 0.0; go(3); lev["load_auto"] = 1; go(); depth, vel, out = start, 0.0, []
-        lev["blade_height"] = 0.0
-        while num_target() != target: lev["blade_height"] = 1.0 if num_target() > target else -1.0; go(); lev["blade_height"] = 0.0; go()
-        speed[0] = 1.5
+        rng = np.random.default_rng(1); lev.clear(); go(3); J["height"] = 0.0; speed[0] = 1.5; F[0] = 1000.0 * target; go(240); lev["load_auto"] = 1; go(100); assert num_target() == target, said
+        depth, vel, out = start, 0.0, []
         for i in range(int(seconds * 60)):
             s_ = 1.5 * i / 60; under = depth + wave * math.sin(2 * math.pi * s_ / 8)
             F[0] = 1000 * target * hard(s_) * max(0, under) / bite * (1 + .15 * rng.standard_normal())
             J["height"] = -math.degrees(depth / arm); go(); vel += (R["mid_raise"].u * k - vel) / 60 / lag; depth -= vel / 60; out.append((1e-3 * 1000 * target * hard(s_) * max(0, under) / bite, depth))
         return np.array(out)
-    def num_target(): return int(re.search(r"KONSTANTTRYCK (\d+) KN", [t for t in said if "KONSTANTTRYCK" in t][-1])[1])
+    def num_target(): return float(re.search(r"KONSTANTTRYCK ([\d.]+) KN", [t for t in said if t.endswith("KN")][-1])[1])
     for bite, wave in ((.004, .0), (.015, .01), (.03, .01), (.06, .01)):
         for lag in (.05, .2):
             o = press(bite, lag, wave=wave); r = o[600:, 0] / 30; print("   konstanttryck, mal 30 kN vid %2.0f mm djup, hydraulik %.2f s: %2.0f-%2.0f kN" % (1000 * bite, lag, *(30 * np.percentile(r, (2.5, 97.5)))))
@@ -278,7 +280,10 @@ def test_script():
     key(); assert off(), "J kopplar ur trycket"; key(); assert lev["height_auto"] == 1; key(True); assert "load_auto" in lev and "extra" not in lev, "0 + J byter till konstanttryck"
     key(True); assert off(); key(True); assert "load_auto" in lev
     lev["blade_float"] = 1; go(); assert "load_auto" not in lev and R["mid_raise"].f
-    lev.clear(); go(2); speed[0] = 1.5; F[0] = 41200.0; go(240); lev["load_auto"] = 1; said.clear(); go(); assert num_target() == 41, said
+    lev.clear(); go(2); speed[0] = 1.5; F[0] = 41200.0; go(240); lev["load_auto"] = 1; said.clear(); go(100); assert num_target() == 41, said
+    lev.clear(); go(2); speed[0] = 0.0; F[0] = 0.0; go(3); lev["load_auto"] = 1; go(90); assert R["mid_raise"].u == 0, "utan matning ror sig inte bladet"
+    lev["blade_height"] = -1.0; speed[0] = 1.5; go(5); assert R["mid_raise"].u == -1, "lyften gar for hand tills bladet skar"; lev["blade_height"] = 0.0; F[0] = 2600.0; go(240); assert num_target() == 2.6, said
+    lev["blade_height"] = -1.0; go(2); lev["blade_height"] = 0.0; go(); assert num_target() == 2.8; F[0] = 5000.0; go(60); assert R["mid_raise"].u > 0; F[0] = 1000.0; go(60); assert R["mid_raise"].u < 0
     G.update(on=True, e=.1); go(); assert not G["on"] and "konstanttryck" in said[-1]
     F[0] = float("nan"); go(); assert "load_auto" not in lev and "ingen signal" in said[-1]; F[0] = 0.0; speed[0] = -1.0; J["height"] = 12.0; lev.clear(); go(5); speed[0] = 0.0; go(2)      # backning tommer spridarens minne
     # spridaren foljer mittbladet. Lederna ror sig med ramarna, strangen mats i ramens led

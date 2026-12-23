@@ -177,13 +177,15 @@ end
 -- bladet, lattare sanker det. Forhallandet mellan kraft och djup varierar med marken,
 -- darfor regleras pa felet i procent av malet och med lag fart i cylindern.
 local LOAD_GAIN, LOAD_BAND = 0.25, 0.05
-local LOAD_MIN, LOAD_MAX, LOAD_START = 2, 99, 20       -- kN
+local LOAD_MIN, LOAD_MAX = 0.5, 99                      -- kN, spelet ger ofta bara nagra fa kN
 local LOAD_DEEP = -0.12                                 -- m under hjulens plan: ga inte djupare
 local load = { age = 0, last = 0 }
 local bladeLow
+local function neat(f) return f < 9.95 and math.floor(f * 10 + 0.5) / 10 or math.floor(f + 0.5) end
+local function kn(f) return string.format(f < 9.95 and "%.1f KN" or "%d KN", f) end
 local function loadOff(text)
-    if load.target then say(text) end
-    load.target, load.force = nil, nil
+    say(text)
+    load.target, load.force, load.wait, load.time = nil, nil, nil, nil
     auto = nil
 end
 local function readLoad(v, dt)
@@ -212,8 +214,8 @@ local function loadHold(dt)
     local v = machine.forward_speed()
     if not finite(v) then v = 0 end
     if auto ~= "load" then
-        if load.target then say("TRYCK AV") end
-        load.target = nil
+        if load.target or load.wait then say("TRYCK AV") end
+        load.target, load.wait, load.time = nil, nil, nil
         if v >= 0.1 then
             readLoad(v, dt)                             -- sa att malet kan lasas direkt
         else
@@ -222,28 +224,45 @@ local function loadHold(dt)
         return false
     end
     if not readLoad(v, dt) then
-        load.target = load.target or 0
         loadOff("TRYCK AV: ingen signal")
         return false
     end
-    if not load.target then
+    if not load.wait and not load.target then
+        load.wait = true
         if machine.lever("blade_float") > 0.5 then machine.release("blade_float") end
-        local f = load.shown
-        load.target = f and f >= LOAD_MIN and math.min(LOAD_MAX, math.floor(f + 0.5)) or load.kept or LOAD_START
         load.last, load.age = 0, 0
         blocked.blade_height = lever("blade_height") ~= 0 or nil
-        say(string.format("KONSTANTTRYCK %d KN", load.target))
+        say("KONSTANTTRYCK: kor framat med bladet i marken")
     elseif machine.lever("blade_float") > 0.5 then
         loadOff("TRYCK AV: flytlage")
         return false
     end
-    -- Ner = hardare mot marken, som nar man kor bladet for hand.
-    local dir = not extra and not blocked.blade_height and tap(load, lever("blade_height"), dt) or 0
-    if dir ~= 0 then
-        load.target = math.max(LOAD_MIN, math.min(LOAD_MAX, load.target - dir * (load.target >= 20 and 2 or 1)))
-        say(string.format("KONSTANTTRYCK %d KN", load.target))
+    -- Malet ar alltid en uppmatt kraft. Tills bladet skar kors lyften for hand.
+    local by = not extra and not blocked.blade_height and lever("blade_height") or 0
+    if load.wait then
+        load.time = v >= 0.15 and (load.shown or 0) >= LOAD_MIN and by == 0 and (load.time or 0) + dt or 0
+        if load.time < 0.5 then
+            load.sum, load.count = 0, 0
+        else
+            load.sum, load.count = load.sum + load.force, load.count + 1
+        end
+        if load.time < 1.5 then
+            load.moving, load.deep = false, false
+            machine.ram("mid_raise"):ask(by, 1)
+            return true
+        end
+        load.wait, load.time = nil, nil
+        load.target = neat(math.min(LOAD_MAX, load.sum / load.count))
+        load.last = 0
+        say("KONSTANTTRYCK " .. kn(load.target))
     end
-    load.kept = load.target
+    -- Ner = hardare mot marken, som nar man kor bladet for hand.
+    local dir = tap(load, by, dt)
+    if dir ~= 0 then
+        local size = load.target >= 20 and 2 or load.target >= 10 and 1 or load.target >= 5 and 0.5 or 0.2
+        load.target = neat(math.max(LOAD_MIN, math.min(LOAD_MAX, load.target - dir * size)))
+        say("KONSTANTTRYCK " .. kn(load.target))
+    end
     load.moving = v >= 0.15
     local u = 0
     if load.moving and load.force then
@@ -252,6 +271,8 @@ local function loadHold(dt)
         local low = bladeLow()
         load.deep = u < 0 and (not low or low < LOAD_DEEP)
         if load.deep then u = 0 end
+    else
+        load.deep = false
     end
     machine.ram("mid_raise"):ask(u, 1)
     return true
@@ -558,10 +579,15 @@ local function send(name, target)
     machine.ram("send_" .. name):ask(math.abs(e) < 0.05 and 0 or math.max(-1, math.min(1, e / 4)), 1)
 end
 local function round(v) return math.floor(v + 0.5) end
+-- Kraft som en grad per steg: 0,0-9,9 kN i tiondelar, sedan 10-99 i hela.
+local function scale(f)
+    f = neat(math.min(99, f))
+    return (f < 10 and round(f * 10) or 90 + f) - 95
+end
 local function display(live)
     local h, s = 0, 0
     if live and level.error then h = level.pins and 2 or 1 end
-    local p = live and load.target and (load.moving and 1 or 2) or 0        -- 2: vantar pa fart
+    local p = live and (load.wait and 2 or load.target and (not load.moving and 2 or load.deep and 3 or 1)) or 0        -- 2: vantar, 3: djupgrans
     if live and cross.target then
         s = cross.frame and 2 or 1
     elseif live and h == 2 and machine.grade("survey"):locked() then
@@ -570,8 +596,8 @@ local function display(live)
     local float = live and machine.lever("blade_float") > 0.5 and 1 or 0
     send("mode", 2 * (h + 3 * s + 12 * float + 24 * (live and extra and 1 or 0)))
     send("gss", (gss.auto and (gss.down and 8 or 4) or 0) + 12 * p)
-    send("aim", p > 0 and load.target or 0)
-    send("bite", live and round(load.shown or 0) or 0)
+    send("aim", scale(p > 0 and load.target or 0))
+    send("bite", scale(live and load.shown or 0))
     send("moved", h == 1 and 2 * level.moved or 0)
     send("dev", h > 0 and 0.8 * round(-1000 * level.error) or 0)
     send("want", (s == 1 or s == 2) and round(1000 * cross.target) or 0)
@@ -586,7 +612,7 @@ function step(dt)
         holding = false
         busy.bank_drive, busy.mid_raise = false, false
         auto = nil
-        load.target, load.force, load.shown = nil, nil, nil
+        load.target, load.force, load.shown, load.wait, load.time = nil, nil, nil, nil, nil
         level.y, level.error, path.x = nil, nil, nil
         if machine.lever("slope_auto") > 0.5 then machine.release("slope_auto") end
         cross.target = nil

@@ -1,15 +1,16 @@
--- Forardisplayerna: hoger visar mittbladet, vanster tryck och spridare. Hyttens inre delar (inside i fg2428.toml) nas bara av det har skriptet.
+-- Forardisplayerna: mittblad, maskin, tryck och spridare. Hyttens inre delar (inside i fg2428.toml) nas bara av det har skriptet.
 -- Slackta tecken vrids 180 grader kring en punkt langt fran skarmen och hamnar under golvet eller i motorhuven.
 local SEGMENTS = {
     [0] = "abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcfgd",
 }
-local DIGITS = { "ma", "mb", "da", "db", "wa", "wb", "na", "nb", "ta", "tb", "fa", "fb", "aa", "ab", "xa", "xb" }
+local DIGITS = { "ma", "mb", "da", "db", "wa", "wb", "na", "nb", "ta", "tb", "fa", "fb", "aa", "ab", "xa", "xb", "ka", "kb" }
 local WORDS = {
-    "face", "face2", "poff", "pauto", "pwait", "hoff", "hauto", "hpins", "soff", "sauto", "sframe", "spins",
+    "face", "face2", "face3", "poff", "pauto", "pwait", "pmax", "t_dot", "f_dot", "hoff", "hauto", "hpins", "soff", "sauto", "sframe", "spins",
     "float", "extra", "gman", "gup", "gdown", "m_minus", "m_plus", "d_minus", "d_plus", "w_left", "w_right", "n_left", "n_right", "w_dot", "n_dot", "a_left", "a_right", "x_left", "x_right",
 }
 local parts = {}
 for _, w in ipairs(WORDS) do parts[#parts + 1] = w end
+for i = 1, 12 do parts[#parts + 1] = "bar_" .. i end
 for _, d in ipairs(DIGITS) do
     for k in string.gmatch("abcdefg", ".") do parts[#parts + 1] = d .. "_" .. k end
 end
@@ -23,7 +24,7 @@ local function read(name, dt)
     if type(v) ~= "number" or v ~= v then return nil end
     local s = seen[name]
     if not s then
-        s = { raw = v, value = v, still = 0 }
+        s = { raw = v, still = 0 }                      -- inget varde forran givaren har stannat
         seen[name] = s
     end
     if math.abs(v - s.raw) > 0.3 then
@@ -63,6 +64,14 @@ local function sideways(name, a, b, v)
     if v ~= 0 then on[name .. (v > 0 and "_left" or "_right")] = true end
 end
 
+-- Samma skala som scale() i work.luau.
+local function force(name, a, b, v)
+    local n = math.max(0, round(v + 95))
+    pair(a, b, n < 100 and n or n - 90, false)
+    if n < 100 then on[name .. "_dot"] = true end
+    return n < 100 and n / 10 or n - 90
+end
+
 local function draw()
     on = {}
     local ok, running = pcall(function() return machine.running() end)
@@ -88,10 +97,15 @@ local function draw()
     on.face2 = true
     local both = math.max(0, round(gss / 4))
     local g, p = both % 3, math.floor(both / 3)
-    on[p == 0 and "poff" or p == 1 and "pauto" or "pwait"] = true
+    on[p == 0 and "poff" or p == 1 and "pauto" or p == 2 and "pwait" or "pmax"] = true
     on[g == 0 and "gman" or g == 1 and "gup" or "gdown"] = true
-    if p > 0 then pair("ta", "tb", round(aim), true) end
-    pair("fa", "fb", round(bite), true)
+    local target = p > 0 and round(aim) > -95 and force("t", "ta", "tb", aim) or nil
+    local load = force("f", "fa", "fb", bite)
+    -- Stapeln: atta rutor ar malet, de gula ar overlast.
+    for i = 1, target and math.min(12, round(8 * load / target)) or 0 do on["bar_" .. i] = true end
+    on.face3 = true
+    local v = machine.forward_speed()
+    if type(v) == "number" and v == v then pair("ka", "kb", round(math.abs(v) * 3.6), true) end
     sideways("a", "aa", "ab", machine.joint("rear_turn"))
     sideways("x", "xa", "xb", 100 * machine.joint("rear_slide"))
 end
