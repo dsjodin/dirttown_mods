@@ -66,6 +66,7 @@ C("gss_shift", "GSS sideshift", "axis", "Z / X", ("Right", "Left"), "d-pad left 
 C("crown", "GSS crown (extra: GSS wings)", "axis", "7 / 8", ("Flat", "Crown"), None, "left button 7 / left button 8")
 C("gss_float", "GSS float", "toggle", "M", None, "LS click", "left button 3")
 C("blade_float", "Moldboard float", "toggle", "N", None, "B", "right button 4")
+C("slope_auto", "Automatic cross slope", "toggle", "9", None, None, "left button 4")
 C("service_brake", "Service brake", "hold", "Space", None, "RT", "left button 2")
 C("frame_bend", "Frame articulation", "axis", "T / R", ("Rear left", "Rear right"), "RB + RS x", "left button 6 / left button 5")
 table("[control]", name=q("range"), kind=q("select"), positions="[0.1, 0.15, 0.225, 0.325, 0.6, 1.0]", start=0)
@@ -95,8 +96,8 @@ table("[bogie]", name=q("walking_beam"), axles='["tandem_lead", "tandem_tail"]',
 top = 2200 / 60 * 2 * math.pi * R / (50 / 3.6) / 10
 table("[wheel_drive]", name=q("drive"), engine=q("diesel"), axles='["guide", "tandem_lead", "tandem_tail"]', throttle=q("pedal.value"), brake=q("service_brake.value"), park=q("park.value"), rimpull=175000, rise_s=.62, brake_rise_s=.1, climb_boost=1.65,
       top_speed=50 / 3.6, engine_brake=.35, engine_drag=21000, engine_drag_speed=2.0, engine_drag_downshift=.45, shuttle_brake=.7, stall_rpm=1800, gear_ratios="[%s]" % ", ".join(f(top / k) for k in (.1, .15, .225, .325, .6, 1.0)), reverse_ratios="[%s]" % f(-top / .6), differential_ratio=10.0)
-w("\n# Hojdautomatik: spelets inbyggda AUTO (J, komma/punkt). work.luau styr lyftcylindern mot felet.\n# Eggen ar mittbladets nollpunkt. Tvarfallet lases inte an.")
-table("[grade_hold]", name=q("survey"), body=q("front"), edge="{ body = \"moldboard\", across = [1, 0, 0], width = %s }" % f(2 * MOLD_HALF), engine=q("diesel"), tilt_lock=False, step=.02, offset_max=1.0, releases=q("blade_float"))
+w("\n# Hojdautomatik: spelets inbyggda AUTO (J, komma/punkt). work.luau styr lyftcylindern mot felet.\n# Eggen ar mittbladets nollpunkt. Med lasning (H) foljs aven referensens tvarfall.")
+table("[grade_hold]", name=q("survey"), body=q("front"), edge="{ body = \"moldboard\", across = [1, 0, 0], width = %s }" % f(2 * MOLD_HALF), engine=q("diesel"), tilt_lock=True, step=.02, offset_max=1.0, releases=q("blade_float"))
 for side, b, at in (("front", "front", (0, 1.0, 7.24)), ("rear", "rear", (0, .95, -2.26))): table("[recovery]", side=q(side), body=q(b), at=at, through=(1, 0, 0))
 table("model", inside='["cabwheel", "lever_", "pedal_", "wiper_arm"]', file=q("fg2428.mesh"), axes='["left", "up", "forward"]', rig=q("fg2428_rig.toml"), frames="[%s]" % ", ".join("{ body = %s, at = %s }" % (q(n), arr(at)) for n, at, *_ in [BODIES[0], BODIES[2], BODIES[1]] + BODIES[3:]), color=(.969, .737, 0), trim=(.26, .275, .30))
 table("model.paint", frame=(.969, .737, 0), hood=(.969, .737, 0), rims=(.72, .737, .753), blade=(.969, .737, 0))
@@ -118,5 +119,5 @@ for p, s, a in (("tandem_l", 1, 1), ("tandem_r", -1, 0)): table("[beam]", part=q
 FRAMES = {"front": 0, "rear": 1}            # samma ordning som [model] frames: rear skrivs som nr 1
 for c in CYLS: table("[cylinder]", base=q(c[0] + "_base"), end=q(c[0] + "_end"), barrel=q(c[0] + "_barrel"), shaft=q(c[0] + "_rod"), barrel_length_m=float(c[5]), pin_axis=c[10])
 open(os.path.join(OUT, "fg2428_rig.toml"), "w").write("\n".join(o).replace("frame = @", "frame = %d" % FRAMES["rear"]) + "\n")
-open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Alfa 5"\nversion = 5\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
+open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Alfa 6"\nversion = 6\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
 for x in ("work.luau", "render.luau"): shutil.copy(os.path.join(ROOT, "src", "fg2428", x), OUT)

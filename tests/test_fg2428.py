@@ -89,15 +89,17 @@ class Ram:
 def test_script():
     from lupa import LuaRuntime
     lua = LuaRuntime(attribute_filter=None); R = {r["name"]: Ram() for r in doc["ram"]}; lev, pr = {}, set(); occ = [True]
-    G = {"on": False, "e": 0.0}; J = {"height": 0.0}
+    G = {"on": False, "e": 0.0, "lock": False, "c": 0.0}; J = dict.fromkeys(("height", "crossfall", "turntable", "swing"), 0.0); P = {}; said = []
+    vec = lambda v: lua.table_from(dict(zip("xyz", map(float, v))))
+    def body(n): return lua.table_from({"up": lambda _: vec(P[n] @ (0, 1, 0)), "forward": lambda _: vec(P[n] @ (0, 0, 1))})
     def grade(n):
         assert n in [g["name"] for g in doc["grade_hold"]]
-        return lua.table_from({"engaged": lambda _: G["on"], "locked": lambda _: False, "error": lambda _: G["e"], "let_go": lambda _: G.update(on=False)})
+        return lua.table_from({"engaged": lambda _: G["on"], "locked": lambda _: G["lock"], "cross_error": lambda _: G["c"], "error": lambda _: G["e"], "let_go": lambda _: G.update(on=False)})
     def ram(n): r = R[n]; return lua.table_from({"ask": lambda _, u, p: r.ask(u, p), "float": lambda _: r.float(), "stroke": lambda _: r.x, "rate": lambda _: .15})
     ctl = {c["name"] for c in doc["control"]}
     def lever(n): assert n in ctl, n; return lev.get(n, 0.0)
     def pressed(n): assert n in ctl, n; return n in pr
-    lua.globals().machine = lua.table_from({"ram": ram, "lever": lever, "pressed": pressed, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: occ[0], "toast": lambda t: None, "grade": grade, "joint": lambda n: J[n]})
+    lua.globals().machine = lua.table_from({"ram": ram, "lever": lever, "pressed": pressed, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: occ[0], "toast": said.append, "body": body, "grade": grade, "joint": lambda n: J[n]})
     lua.execute(open(os.path.join(D, "work.luau")).read()); step = lua.globals().step
     def go(n=1):
         for _ in range(n):
@@ -135,6 +137,38 @@ def test_script():
         G["on"] = False; go()
         print("   hojdautomatik, hydraulik %.2f s: storsta fel %.0f mm pa 30 mm guppor, %.0f mm pa plan mark" % (lag, 1000 * max(err), 1000 * max(still)))
         assert max(err) < .015 and max(still) < .006, "bladet haller inte hojden"
+    # tvarfallsautomatik: snedstallt blad, 5 % uppfor, maskinen rullar i sidled
+    import numpy as np
+    def rot(ax, deg):
+        a = math.radians(deg); c, s_ = math.cos(a), math.sin(a); i, j = {"x": (1, 2), "y": (2, 0), "z": (0, 1)}[ax]; M = np.eye(3); M[i, i] = M[j, j] = c; M[i, j] = -s_; M[j, i] = s_; return M
+    def place(roll, yaw=0, pitch=0):
+        P["front"] = rot("y", yaw) @ rot("x", pitch) @ rot("z", roll)
+        P["moldboard"] = P["front"] @ rot("x", J["height"]) @ rot("z", J["crossfall"]) @ rot("y", J["turntable"])
+    def road():
+        """vagens tvarfall raknat oberoende av skriptet: tva spar efter eggen, hojdskillnad vid samma lage langs vagen"""
+        e = P["moldboard"] @ (1, 0, 0); f = P["front"] @ (0, 0, 1); h = np.array([f[0], 0, f[2]]) / math.hypot(f[0], f[2]); left = np.array([h[2], 0, -h[0]])
+        p = e - f * (e @ h) / (f @ h); return p[1] / (p @ left)
+    kc = next(r["rate_deg"] for r in doc["ram"] if r["name"] == "bank_drive"); assert "math.rad(%s)" % kc in src and next(b for b in doc["body"])["name"] == "front"
+    bank = R["bank_drive"]; lev.clear(); G.update(on=False, e=0.0); occ[0] = True
+    for lag in (.05, .1, .2):
+        J.update(height=2.0, crossfall=1.2, turntable=-35.0, swing=0.0); place(0, 40, -2.9); lev.clear(); go(2); lev["slope_auto"] = 1; go(); v = 0.0; err = []; said.clear()
+        want = round(road() / .005) * .005
+        for i in range(1300):
+            t = i / 60; place(1.0 * math.sin(2 * math.pi * t / 4) * (i < 1000), 40, -2.9)
+            if i == 60: lev["slope"] = 1; want += .005
+            if i == 70: lev["slope"] = 0
+            go(); v += (bank.u * kc - v) / 60 / lag; J["crossfall"] += v / 60; place(1.0 * math.sin(2 * math.pi * t / 4) * (i < 1000), 40, -2.9)
+            if i > 240: err.append(abs(road() - want))
+        print("   tvarfallsautomatik, hydraulik %.2f s: storsta fel %.2f %% nar maskinen rullar +-1,7 %%, %.2f %% i lugn" % (lag, 100 * max(err[:750]), 100 * max(err[-100:])))
+        assert max(err[:750]) < .009 and max(err[-100:]) < .0025, "tvarfallet halls inte"
+    assert any("%.1f" % abs(want * 100) in x for x in said), said
+    lev["extra"] = 1; go(); lev["slope"] = 1; go(); assert R["mid_swing"].u == 1 and lev["slope_auto"] == 1, "extralaget ska inte rora tvarfallet"
+    lev.clear(); go(2); lev["slope"] = 1; go(); assert bank.u == 1, "handkorning tillbaka"
+    lev.clear(); go(2); P["moldboard"] = P["front"] = np.full((3, 3), np.nan); J.update(crossfall=2.0, turntable=0.0, height=0.0); lev["slope_auto"] = 1; go(); assert "RAMEN" in said[-1] and "3.5" in said[-1], said[-1]
+    J["crossfall"] = float("nan"); go(); assert "slope_auto" not in lev and "ingen signal" in said[-1]; J["crossfall"] = 0.0
+    lev.clear(); go(2); G.update(on=True, lock=True, c=.01, e=0.0); go(); assert abs(bank.u + .36) < 1e-9
+    lev["slope"] = 1; go(); assert not G["on"]; lev.clear(); go(2); G["lock"] = False
+    lev["slope_auto"] = 1; place(0); go(); occ[0] = False; go(); assert "slope_auto" not in lev and bank.u == 0; occ[0] = True; go(2)
     lev["slope"] = 1; go(); occ[0] = False; go(); assert R["bank_drive"].u == 0
 
 if __name__ == "__main__":

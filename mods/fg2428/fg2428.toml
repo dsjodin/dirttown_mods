@@ -535,6 +535,13 @@ pad = "B"
 stick = "right button 4"
 
 [[control]]
+name = "slope_auto"
+label = "Automatic cross slope"
+kind = "toggle"
+key = "9"
+stick = "left button 4"
+
+[[control]]
 name = "service_brake"
 label = "Service brake"
 kind = "hold"
@@ -808,14 +815,14 @@ reverse_ratios = [-1.8661]
 differential_ratio = 10
 
 # Hojdautomatik: spelets inbyggda AUTO (J, komma/punkt). work.luau styr lyftcylindern mot felet.
-# Eggen ar mittbladets nollpunkt. Tvarfallet lases inte an.
+# Eggen ar mittbladets nollpunkt. Med lasning (H) foljs aven referensens tvarfall.
 
 [[grade_hold]]
 name = "survey"
 body = "front"
 edge = { body = "moldboard", across = [1, 0, 0], width = 3.658 }
 engine = "diesel"
-tilt_lock = false
+tilt_lock = true
 step = 0.02
 offset_max = 1
 releases = "blade_float"

@@ -1,4 +1,4 @@
--- FG 2428: manuell hydraulik, flytlage och hojdautomatik pa mittbladet.
+-- FG 2428: manuell hydraulik, flytlage, hojd- och tvarfallsautomatik pa mittbladet.
 -- Extralaget (tangent 0) later samma reglage kora fler cylindrar.
 --                 vanligt lage     extralage
 local shared = {
@@ -61,22 +61,35 @@ local GAIN, BAND = 12, 0.004
 local ARM = 2.05                            -- m fran dragbalkens kula till eggen
 local FULL = math.rad(4.4) * ARM            -- m/s vid fullt utslag (rate_deg i mid_raise)
 local holding = false
-local sway = { rate = 0 }
-local function swayRate(e, dt)
-    local a = machine.joint("height")
+-- scale: hur mycket matvardet andras per radian i leden. jump: storre sprang per tick ar en ny referens.
+local function tracker(joint, scale, jump)
+    return { joint = joint, scale = scale, jump = jump, rate = 0 }
+end
+local function forget(t)
+    t.e, t.rate = nil, 0
+end
+local function swayRate(t, e, dt)
+    local a = machine.joint(t.joint)
     if not finite(a) then
-        sway.e, sway.rate = nil, 0
+        forget(t)
         return 0
     end
-    if sway.e and math.abs(e - sway.e) < 0.02 then
-        local raw = (e - sway.e + math.rad(a - sway.a) * ARM) / dt
-        sway.rate = sway.rate + (raw - sway.rate) * math.min(1, dt / 0.12)
+    if t.e and math.abs(e - t.e) < t.jump then
+        local raw = (e - t.e + math.rad(a - t.a) * t.scale) / dt
+        t.rate = t.rate + (raw - t.rate) * math.min(1, dt / 0.12)
     else
-        sway.rate = 0                       -- start eller ny referens: inget hopp
+        t.rate = 0                          -- start eller ny referens: inget hopp
     end
-    sway.e, sway.a = e, a
-    return sway.rate
+    t.e, t.a = e, a
+    return t.rate
 end
+-- Ventillage: felet ganger gain plus kompensation for maskinens gungning.
+local function valve(t, e, gain, band, full, dt)
+    local lead = 0.8 * swayRate(t, e, dt) / full
+    if math.abs(lead) < 0.03 then lead = 0 end
+    return math.max(-1, math.min(1, (math.abs(e) < band and 0 or gain * e) + lead))
+end
+local lift = tracker("height", ARM, 0.02)
 local function gradeHold(manual, dt)
     local hold = machine.grade("survey")
     local on = hold ~= nil and hold:engaged()
@@ -97,13 +110,108 @@ local function gradeHold(manual, dt)
         say(on and "HOJDAUTO PA" or why or "HOJDAUTO AV")
     end
     if not on then
-        sway.e, sway.rate = nil, 0
+        forget(lift)
         return
     end
-    local lead = 0.8 * swayRate(e, dt) / FULL
-    if math.abs(lead) < 0.03 then lead = 0 end
-    local u = math.max(-1, math.min(1, (math.abs(e) < BAND and 0 or GAIN * e) + lead))
-    machine.ram("mid_raise"):ask(u, 1)
+    machine.ram("mid_raise"):ask(valve(lift, e, GAIN, BAND, FULL, dt), 1)
+end
+
+-- Tvarfallsautomatik (tangent 9): haller vagens lutning i sidled, inte bladets.
+-- Med snedstallt blad och uppforsbacke ar det inte samma sak: ytan spanns upp av
+-- eggen och fardriktningen, och lutningen tas vinkelratt mot fardriktningen.
+-- Plus = vanster sida hogst.
+local CROSS_FULL = math.rad(3.3)            -- rate_deg i bank_drive
+local CROSS_STEP, CROSS_MAX = 0.005, 0.08
+local tilt = tracker("crossfall", 1, 0.004)
+local cross = { age = 0, last = 0 }
+
+local function across(left, fwd)
+    local n = math.sqrt(fwd.x * fwd.x + fwd.z * fwd.z)
+    local hx, hz = fwd.x / n, fwd.z / n
+    local side = left.x * hz - left.z * hx
+    return (left.y - (left.x * hx + left.z * hz) * fwd.y / n) / side
+end
+local function bodySlope()
+    local blade = machine.body("moldboard")
+    local u, f = blade:up(), blade:forward()
+    local left = { x = u.y * f.z - u.z * f.y, y = u.z * f.x - u.x * f.z, z = u.x * f.y - u.y * f.x }
+    return across(left, machine.body("front"):forward())
+end
+-- Reserv om spelet inte ger kropparnas lage: tvarfall mot ramen, ur ledvinklarna.
+local function jointSlope()
+    local a, b = machine.joint("turntable"), machine.joint("crossfall")
+    local c, h = machine.joint("swing"), machine.joint("height")
+    if not (finite(a) and finite(b) and finite(c) and finite(h)) then return nil end
+    a, b, c, h = math.rad(a), math.rad(b), math.rad(-c), math.rad(h)
+    local x, y, z = math.cos(a) * math.cos(b), math.cos(a) * math.sin(b), -math.sin(a)
+    x, z = math.cos(c) * x + math.sin(c) * z, math.cos(c) * z - math.sin(c) * x
+    y, z = math.cos(h) * y - math.sin(h) * z, math.sin(h) * y + math.cos(h) * z
+    return across({ x = x, y = y, z = z }, { x = 0, y = 0, z = 1 })
+end
+local function slopeNow()
+    if pcall then
+        local ok, v = pcall(bodySlope)
+        if ok and finite(v) and math.abs(v) < 0.5 then return v, false end
+    end
+    local v = jointSlope()
+    if finite(v) and math.abs(v) < 0.5 then return v, true end
+    return nil
+end
+local function crossText()
+    local p = math.abs(cross.target) * 100
+    local where = p < 0.01 and "PLANT" or cross.target > 0 and "FALLER AT HOGER" or "FALLER AT VANSTER"
+    return string.format("TVARFALLSAUTO %.1f %% %s%s", p, where, cross.frame and " (MOT RAMEN)" or "")
+end
+local function crossOff(text)
+    if cross.target then
+        cross.target = nil
+        say(text)
+    end
+    forget(tilt)
+end
+-- Vanster/Hoger andrar det onskade tvarfallet i steg i stallet for att kora cylindern.
+local function crossStep(u, dt)
+    local dir = u > 0.3 and 1 or u < -0.3 and -1 or 0
+    cross.age = dir == cross.last and cross.age + dt or 0
+    if dir ~= 0 and (dir ~= cross.last or cross.age > 0.4) then
+        cross.age = 0
+        cross.target = math.max(-CROSS_MAX, math.min(CROSS_MAX, cross.target + dir * CROSS_STEP))
+        say(crossText())
+    end
+    cross.last = dir
+end
+local function crossHold(dt)
+    if machine.lever("slope_auto") > 0.5 then
+        local now, frame = slopeNow()
+        if not now then
+            crossOff("TVARFALLSAUTO AV: ingen signal")
+            machine.release("slope_auto")
+            return
+        end
+        if not cross.target then
+            cross.target = math.max(-CROSS_MAX, math.min(CROSS_MAX, math.floor(now / CROSS_STEP + 0.5) * CROSS_STEP))
+            cross.frame, cross.last, cross.age = frame, 0, 0
+            blocked.slope = lever("slope") ~= 0 or nil
+            say(crossText())
+        elseif frame ~= cross.frame then
+            cross.frame = frame
+            say(crossText())
+        end
+        if not extra and not blocked.slope then crossStep(lever("slope"), dt) end
+        machine.ram("bank_drive"):ask(valve(tilt, cross.target - now, 50, 0.0015, CROSS_FULL, dt), 1)
+        return
+    end
+    crossOff("TVARFALLSAUTO AV")
+    -- Spelets egen lasning (H): folj aven referensens tvarfall.
+    local hold = machine.grade("survey")
+    if hold == nil or not hold:engaged() or not hold:locked() then return end
+    if not extra and not blocked.slope and math.abs(lever("slope")) > 0.08 then
+        hold:let_go()
+        return
+    end
+    local c = hold:cross_error()
+    if not finite(c) then return end
+    machine.ram("bank_drive"):ask(math.abs(c) < 0.002 and 0 or math.max(-1, math.min(1, -36 * c)), 1)
 end
 
 -- Home och End: kor en led till noll. Nytt tryck eller handpaverkan avbryter.
@@ -140,6 +248,11 @@ function step(dt)
         for _, a in pairs(homing) do a.live = false end
         busy.mid_swivel = false
         holding = false
+        busy.bank_drive = false
+        if machine.lever("slope_auto") > 0.5 then machine.release("slope_auto") end
+        cross.target = nil
+        forget(lift)
+        forget(tilt)
         for _, row in ipairs(shared) do
             drive(row[2], 0)
             drive(row[3], 0)
@@ -156,6 +269,7 @@ function step(dt)
     home("bend", dt)
     home("mid_slide", dt)
     busy.mid_swivel = home("mid_swivel", dt)
+    busy.bank_drive = machine.lever("slope_auto") > 0.5
     for _, row in ipairs(shared) do
         local u = lever(row[1])
         if blocked[row[1]] then
@@ -169,6 +283,7 @@ function step(dt)
             machine.ram("mid_raise"):float()
         end
     end
+    crossHold(dt)
     -- I extralaget kor lyftreglaget skarvinkeln, da haller automatiken kvar hojden.
     gradeHold(not extra and not blocked.blade_height and math.abs(lever("blade_height")) > 0.08, dt)
     if floating("gss_float", lever("gss_height")) then machine.ram("gss_raise"):float() end
