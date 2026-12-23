@@ -9,7 +9,7 @@ VIEWS = {  # oga, mal (spelkoordinater), brannvidd
     "fram": ((6.8, 3.0, 13.5), (0, 1.15, 3.3), 42), "bak": ((-7.2, 3.6, -7.6), (0, 1.2, 1.6), 38), "bakv": ((6.6, 3.2, -7.4), (0, 1.1, 1.0), 38),
     "sida": ((-26, 2.2, 2.4), (0, 1.55, 2.4), 78), "topp": ((0.01, 26, 2.4), (0, 0, 2.4), 78), "rakfram": ((0, 1.7, 26), (0, 1.6, 3), 110),
     "hytt": ((0, 2.62, 1.36), (0, 1.75, 3.2), 17), "hytt2": ((.30, 2.72, 1.10), (-.35, 1.7, 2.3), 17), "hytt3": ((-.05, 2.55, 2.30), (.05, 1.9, 1.1), 16),
-    "ring": ((4.6, 2.5, 6.4), (0, .75, 3.8), 45), "nos": ((3.4, 2.2, 9.9), (0, .9, 7.6), 42), "gss": ((3.6, 2.1, -6.8), (0, .55, -3.3), 38), "skarm": ((0, 2.62, 1.42), (-.50, 2.03, 2.04), 62), "motor": ((-4.2, 2.6, -3.4), (-.3, 1.4, -.2), 34)}
+    "ring": ((4.6, 2.5, 6.4), (0, .75, 3.8), 45), "nos": ((3.4, 2.2, 9.9), (0, .9, 7.6), 42), "gss": ((3.6, 2.1, -6.8), (0, .55, -3.3), 38), "spel": ((0, 2.62, 1.42), (0, 2.12, 2.42), 7.7), "skarm": ((0, 2.62, 1.42), (-.50, 2.21, 1.86), 48), "motor": ((-4.2, 2.6, -3.4), (-.3, 1.4, -.2), 34)}
 
 def load(path):
     d = open(path, "rb").read(); magic, ver, np_, nr, nv, ni = struct.unpack_from("<4s5I", d); assert magic == b"DIGM"
@@ -89,7 +89,7 @@ def main():
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); bpy.context.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = .02; cam.data.clip_end = 200
     os.makedirs(out, exist_ok=True)
     for v in views:
-        e, t, f = VIEWS[v]; b = lambda p: W @ (T["rear"] @ V(p) if v.startswith(("hytt", "skarm")) else V(p)); e, t = b(e), b(t)
+        e, t, f = VIEWS[v]; b = lambda p: W @ (T["rear"] @ V(p) if v.startswith(("hytt", "skarm", "spel")) else V(p)); e, t = b(e), b(t)
         cam.data.lens = f; cam.matrix_world = Matrix.Translation(e) @ (t - e).to_track_quat("-Z", "Y").to_matrix().to_4x4()
         sc.render.filepath = os.path.abspath(os.path.join(out, v + ".jpg")); sc.render.image_settings.file_format = "JPEG"; bpy.ops.render.render(write_still=True)
 main()

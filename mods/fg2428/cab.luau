@@ -5,8 +5,8 @@ local SEGMENTS = {
 }
 local DIGITS = { "ma", "mb", "da", "db", "wa", "wb", "na", "nb" }
 local WORDS = {
-    "face", "hoff", "hauto", "hpins", "soff", "sauto", "sframe", "spins", "hup", "hdown", "hok", "smove", "sok",
-    "float", "extra", "gman", "gup", "gdown", "m_minus", "m_plus", "d_minus", "d_plus", "w_left", "w_right", "n_left", "n_right",
+    "face", "hoff", "hauto", "hpins", "soff", "sauto", "sframe", "spins",
+    "float", "extra", "gman", "gup", "gdown", "m_minus", "m_plus", "d_minus", "d_plus", "w_left", "w_right", "n_left", "n_right", "w_dot", "n_dot",
 }
 local parts = {}
 for _, w in ipairs(WORDS) do parts[#parts + 1] = w end
@@ -47,6 +47,7 @@ end
 -- Plus = vanster sida hogst, alltsa faller det at hoger.
 local function slope(name, a, b, v)
     pair(a, b, v, false)
+    on[name .. "_dot"] = true
     if v ~= 0 then on[name .. (v > 0 and "_right" or "_left")] = true end
 end
 
@@ -70,12 +71,10 @@ local function draw()
     if h == 1 then signed("m", "ma", "mb", round(moved / 2)) end
     if h > 0 then
         signed("d", "da", "db", dev)
-        on[dev > 4 and "hdown" or dev < -4 and "hup" or "hok"] = true
     end
     slope("n", "na", "nb", now)
     if s == 1 or s == 2 then
         slope("w", "wa", "wb", want)
-        on[math.abs(want - now) > 2 and "smove" or "sok"] = true
     end
 end
 

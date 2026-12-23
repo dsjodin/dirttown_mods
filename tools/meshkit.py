@@ -24,6 +24,7 @@ MATS = {
     "window": (10, None, "25323d"), "screen": (10, None, "15506a"), "seat": (10, None, "2b2d31"),
     "panel": (10, None, "33363a"), "floor": (10, None, "1f2022"), "oil": (10, None, "9a6420"),
     "mred": (10, None, "d8201a"), "wrap": (10, None, "f2c811"),
+    "hudw": (10, None, "ffffff"), "hudg": (10, None, "a8ff20"), "hudo": (10, None, "ffa020"), "hudd": (10, None, "aab4c0"), "hudb": (10, None, "05080c"),
     "mirror": (11, None, "aab6bd"), "volume": (5, None, "8899aa"),
 }
 
@@ -138,6 +139,7 @@ class Model:
         cu = bpy.data.curves.new("t", "FONT")
         cu.body, cu.size, cu.align_x, cu.align_y = s, size, "CENTER", "CENTER"
         cu.offset, cu.shear, cu.resolution_u = bold, shear, 2
+        if bold > .03 * size: cu.space_character = 1.10          # fet skarmtext behover luft
         ob = bpy.data.objects.new("t", cu)
         bpy.context.collection.objects.link(ob)
         me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()

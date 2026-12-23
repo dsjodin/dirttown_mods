@@ -61,7 +61,7 @@ def test_display():
         if not name.startswith("hud_"): continue
         seen.add(name); ix = struct.unpack_from("<%dI" % n, d, o + 20 * nr + 28 * nv + 4 * a)
         for v in {v0 + k for k in ix}:
-            r = struct.unpack_from("<3f", d, o + 20 * nr + 28 * v); lit = [at[name][k] + r[k] for k in range(3)]; assert lit[1] > 1.85 and lit[2] > 1.8, (name, lit)
+            r = struct.unpack_from("<3f", d, o + 20 * nr + 28 * v); lit = [at[name][k] + r[k] for k in range(3)]; assert lit[1] > 1.85 and lit[2] > 1.5, (name, lit)
             for ax in range(3):
                 x, y, z = (at[name][k] + (r[k] if k == ax else -r[k]) for k in range(3)); assert y < 1.2 or z < .4, (name, ax, x, y, z)
     assert seen == {n for n in names if n.startswith("hud_")} and doc["scripts"]["cab"] == "cab.luau"
@@ -223,8 +223,8 @@ def test_script():
     lev.clear(); P["front"] = np.eye(3); P["moldboard"] = rot("z", math.degrees(math.atan(.027))); Y.update(front=(0, 0, 0), moldboard=(0, .2, 0))
     w, d_, m = screen(); assert w == {"face", "hoff", "soff", "gup"} and d_ == ["  ", "  ", "  ", "27"] and m == {"n_right"}, (w, d_, m)
     lev["slope_auto"] = lev["height_auto"] = 1; go(); Y["moldboard"] = (0, .188, 0); lev["slope"] = -1; go(5); lev["slope"] = 0; lev["blade_height"] = 1; go(3); lev["blade_height"] = 0
-    w, d_, m = screen(); assert w == {"face", "hauto", "sauto", "hup", "smove", "gup"} and d_ == [" 1", "22", "20", "27"] and m == {"m_minus", "m_plus", "d_minus", "w_right", "n_right"}, (w, d_, m)
-    P["moldboard"] = rot("z", -math.degrees(math.atan(.052))); Y["moldboard"] = (0, .235, 0); w, d_, m = screen(); assert "hdown" in w and d_ == [" 1", "25", "20", "52"] and {"d_plus", "n_left"} <= m, (w, d_, m)
+    w, d_, m = screen(); assert w == {"face", "hauto", "sauto", "gup"} and d_ == [" 1", "22", "20", "27"] and m == {"m_minus", "m_plus", "d_minus", "w_right", "n_right"}, (w, d_, m)
+    P["moldboard"] = rot("z", -math.degrees(math.atan(.052))); Y["moldboard"] = (0, .235, 0); w, d_, m = screen(); assert d_ == [" 1", "25", "20", "52"] and {"d_plus", "n_left"} <= m, (w, d_, m)
     lev["height_auto"] = 0; go(); lev["blade_float"] = 1; lev["extra"] = 1; w, d_, m = screen(); assert {"float", "extra", "hoff", "sauto"} <= w, w
     run[0] = False; assert not screen()[0], "displayen ska slackna med motorn"; run[0] = True; lev.clear(); go(3)
     assert {n for n in names if n.startswith("hud_")} == {n for n in turn if n.startswith("hud_")}, "alla tecken ska styras"

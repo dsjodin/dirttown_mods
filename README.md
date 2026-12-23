@@ -1,6 +1,6 @@
 # Dirt Town-mods
 
-## Veekmas FG 2428 6WD (alfa 9)
+## Veekmas FG 2428 6WD (alfa 10)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -54,8 +54,9 @@ Spridaren följer mittbladet från start. Den sänks i flytläge när mittbladet
 
 Sitter vid högra stolpen och visar mittbladets automatik.
 
-- **Höjd:** läge, inställd ändring i cm, avvikelse i mm (minus = bladet är för lågt) och om bladet lyfter, sänker eller håller.
-- **Tvärfall:** läge, inställt och verkligt tvärfall i procent. Pilen pekar mot den lägre sidan.
+- **Överst:** spridaren (GSS UPPE, NERE eller HAND).
+- **Höjd:** läge, MÅL (ändring i cm sedan J trycktes) och FEL i mm (minus = bladet är för lågt).
+- **Tvärfall:** läge, MÅL och ÄR i procent. Pilen pekar mot den lägre sidan.
 - **FLYT** och **EXTRA** lyser när de är på.
 
 Alla funktioner har även knappar för två joysticks.
