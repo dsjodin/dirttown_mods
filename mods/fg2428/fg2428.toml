@@ -719,7 +719,7 @@ stick = "left button 9"
 
 [[control]]
 name = "slope_auto"
-label = "Automatic cross slope"
+label = "Automatic cross slope (extra: auto articulation)"
 kind = "press"
 key = "9"
 stick = "left button 4"

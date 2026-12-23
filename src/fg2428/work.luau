@@ -244,7 +244,7 @@ end
 -- J valjer hojdautomatik, J i extralaget konstanttryck. De delar cylindrar, sa bara en ar pa.
 -- Trycket haller aven tvarfallet: hanger bladet pa ett horn blir kraften nastan noll.
 local function chooseCross()
-    if machine.pressed("slope_auto") then cross.on, cross.mine = not cross.on, nil end
+    if machine.pressed("slope_auto") and not extra then cross.on, cross.mine = not cross.on, nil end
     if auto == "load" and not load.paired then
         load.paired = true
         if not cross.on then cross.on, cross.mine = true, true end
@@ -738,6 +738,58 @@ local function judge(dt)
     report("height", "HOJD", function(r) return string.format("FEL %d MM", round(r.wrong)) end)
     report("cross", "FALL", function(r) return string.format("FEL %.1f", r.wrong) end)
 end
+-- Automatisk ramstyrning (0 och 9). Midjan bojs sa att boggin gar i framhjulens spar. Mitten av
+-- svangen ligger lika langt fran bada axlarna nar sin(hjulvinkel) = (F^2 - B^2) / (2 F R).
+local bend = { steer = 0 }
+local BEND_F, BEND_B = 4.0, 2.5             -- m fran midjeleden till framaxel och boggi
+local BEND_MAX = 25                         -- grader av 30
+local BEND_SLOW, BEND_FAST = 4, 8           -- m/s: full verkan under, ingen over
+local function bendOff(text)
+    if not bend.on then return end
+    bend.on = nil
+    machine.ram("bend"):ask(0, 1)
+    say(text)
+end
+local function bendKey()
+    if not (extra and machine.pressed("slope_auto")) then return end
+    machine.release("extra")
+    if bend.on then return bendOff("RAMAUTO AV") end
+    bend.on, bend.steer, bend.hold = true, 0, lever("frame_bend") ~= 0
+    homing.bend.live = false
+    say("RAMAUTO PA: bakvagnen foljer framhjulen")
+end
+-- Hjulens vinkel mot framramen i grader, plus ar vanster.
+local function wheelAngle()
+    local w, f = machine.body("guide_carrier"):forward(), machine.body("front"):forward()
+    local n = math.sqrt((f.x * f.x + f.z * f.z) * (w.x * w.x + w.z * w.z))
+    return math.deg(math.asin(clamp((f.z * w.x - f.x * w.z) / n, 1)))
+end
+local function bendFor(steer)
+    local s = math.abs(math.sin(math.rad(steer)))
+    if s < 0.001 then return 0 end
+    local r = (BEND_F * BEND_F - BEND_B * BEND_B) / (2 * BEND_F * s)
+    local p = math.sqrt(r * r + BEND_B * BEND_B)     -- midjeledens avstand till svangens mitt
+    local c = (BEND_F * BEND_F + BEND_B * BEND_B) / (2 * BEND_F * p)
+    local a = c < 1 and 180 - math.deg(math.acos(c) + math.acos(BEND_B / p)) or BEND_MAX
+    return math.min(BEND_MAX, a) * (steer > 0 and 1 or -1)
+end
+local function bendRun(dt)
+    if not bend.on then return end
+    local u = lever("frame_bend")
+    if u == 0 then bend.hold = nil end
+    if u ~= 0 and not bend.hold then
+        bend.on = nil                       -- reglaget kor redan cylindern
+        return say("RAMAUTO AV: handkorning")
+    end
+    local ok, steer = pcall(wheelAngle)
+    local now, v = machine.joint("frame_pin"), machine.forward_speed()
+    if not (ok and finite(steer) and finite(now) and finite(v)) then return bendOff("RAMAUTO AV: ingen signal") end
+    bend.steer = bend.steer + (steer - bend.steer) * math.min(1, dt / 0.25)
+    local target = bendFor(bend.steer) * clamp(math.max(0, (BEND_FAST - math.abs(v)) / (BEND_FAST - BEND_SLOW)), 1)
+    -- Star hyveln stilla ror sig midjan inte, da skulle hjulen skrapa i sidled.
+    toward("bend", 8.5, now, math.abs(v) > 0.2 and -target or now, 0.4)
+end
+
 -- Dragautomatik (End). Vid dragets slut sparas skardjup, bladvinkel, sidolage, tvarfall och vilken
 -- automatik som var pa, och bladet lyfts. Nasta tryck stallar allt som forra draget. Har hyveln
 -- vant speglas vinkel och fall, sa att materialet flyttas at samma hall pa vagen. Pa en bomberad
@@ -881,6 +933,7 @@ function step(dt)
         level.y, level.error, path.x = nil, nil, nil
         cross.on, cross.mine, cross.target, load.paired = nil, nil, nil, nil
         pass.phase, load.preset, busy.mid_swing = nil, nil, false
+        if bend.on then machine.ram("bend"):ask(0, 1) end
         gssClear()
         for _, id in ipairs({ "gss_raise", "gss_swing", "gss_travel" }) do machine.ram(id):ask(0, 1) end
         forget(lift)
@@ -897,9 +950,13 @@ function step(dt)
     chooseCross()
     travel()
     passKey()
+    bendKey()
     local ring = extra and machine.pressed("frame_centre")
     if ring then machine.release("extra") end
-    if machine.pressed("frame_centre") and not ring then start("bend") end
+    if machine.pressed("frame_centre") and not ring then
+        bendOff("RAMAUTO AV: midjan centreras")
+        start("bend")
+    end
     layer()
     if ring then
         passStop("DRAG AV: ringen centreras")
@@ -908,6 +965,7 @@ function step(dt)
         start("mid_slide")
     end
     home("bend", dt)
+    bendRun(dt)
     home("mid_slide", dt)
     busy.mid_swivel = home("mid_swivel", dt)
     busy.bank_drive = cross.on == true

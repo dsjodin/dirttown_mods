@@ -2,7 +2,7 @@
 
 Vad vi har lärt oss om att bygga mods till spelet finns i [docs/lardomar.md](docs/lardomar.md).
 
-## Veekmas FG 2428 6WD (alfa 23)
+## Veekmas FG 2428 6WD (alfa 24)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -66,6 +66,14 @@ Fungerar för sig eller ihop med höjdautomatiken. Fallet räknas från maskinen
 - **Upp/Ner** avbryter och låter föraren ta över. Vrids ringen för hand (**Q/E**) mellan dragen används den vinkeln. **End** medan bladet sänks lyfter det igen.
 
 Det första draget ställs in för hand. Ringen och sidoförskjutningen centreras med **0 och sedan Home**.
+
+### Automatisk ramstyrning
+
+Tryck **0** och sedan **9** för att slå på eller av. Midjan böjs efter framhjulens vinkel, så att boggin går i samma spår som framhjulen i kurvan. Den rätas ut när man styr rakt.
+
+- Midjan böjs högst 25 grader, och bara när hyveln rullar.
+- Verkan är full upp till cirka 14 km/h och avtar till noll vid cirka 29 km/h.
+- **T/R** eller **Home** stänger av den och låter föraren ta över.
 
 ### Spridarautomatik
 

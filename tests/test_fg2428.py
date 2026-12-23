@@ -408,6 +408,46 @@ def test_pass():
         if g.state()[3] < -.02: break
     lev.clear(); go(5); tap("blade_home"); go(300); S["yaw"] = 180.0; go(700); assert abs(q["turntable"] - 45) < 1, (q, said[-3:]); assert any("VANT, ringen till 45" in t for t in said), said[-4:]
 
+def test_bend():
+    """ramautomatik: en forare foljer en 90 graders kurva, radie 15 m. Boggin ska ga i framhjulens spar"""
+    from lupa import LuaRuntime
+    src = open(os.path.join(D, "work.luau")).read().replace("local SAY_GAP = 1.1", "local SAY_GAP = 0"); R, F, B, V = 15.0, 4.0, 2.5, 1.8
+    def route(s):
+        if s < 15: return np.array([0.0, s])
+        a = (s - 15) / R
+        if a < math.pi / 2: return np.array([R - R * math.cos(a), 15 + R * math.sin(a)])
+        return np.array([R + s - 15 - R * math.pi / 2, 15 + R])
+    way = np.array([route(.1 * k) for k in range(560)])
+    def run(on, side=1, speed=V):
+        lua = LuaRuntime(attribute_filter=None); rams, lev, pr, said = {}, {}, set(), []; S = dict(h=0.0, g=0.0, d=0.0, v=speed); A = np.zeros(2)
+        vec = lambda a: lua.table_from({"x": float(math.sin(a)), "y": 0.0, "z": float(math.cos(a))})
+        def body(n): a = S["h"] + (S["d"] if n == "guide_carrier" else 0.0); return lua.table_from({"height": lambda _: .5, "position": lambda _: lua.table_from({"x": 0.0, "y": .5, "z": 0.0}), "up": lambda _: lua.table_from({"x": 0.0, "y": 1.0, "z": 0.0}), "forward": lambda _: vec(a)})
+        def ram(n): r = rams.setdefault(n, Ram()); return lua.table_from({"ask": lambda _, u, p: r.ask(u, p), "float": lambda _: r.float(), "stroke": lambda _: 0.0, "rate": lambda _: .15})
+        lua.globals().machine = lua.table_from({"ram": ram, "lever": lambda n: lev.get(n, 0.0), "forward_speed": lambda: S["v"], "cut_force": lambda: 0.0, "pressed": lambda n: n in pr, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: True, "toast": lambda t: said.append(t), "body": body, "grade": lambda n: None, "joint": lambda n: math.degrees(S["g"]) if n == "frame_pin" else 0.0})
+        lua.execute(src); g = lua.globals(); dt = 1 / 60
+        def go(n=1):
+            for _ in range(n): g.step(dt)
+        go(3)
+        if on: lev["extra"] = 1.0; go(); pr.add("slope_auto"); go(); pr.clear(); go(); assert "extra" not in lev and any("RAMAUTO PA" in t for t in said), said
+        bogie = lambda: A - F * np.array([math.sin(S["h"]), math.cos(S["h"])]) - B * np.array([math.sin(S["h"] + S["g"]), math.cos(S["h"] + S["g"])])
+        track = [np.array([0.0, -.1 * k]) for k in range(420, -1, -1)]; off = []; front = []; bent = []
+        for k in range(int(48 / abs(speed) / dt)):
+            p = way * (side, 1); i = int(np.argmin(np.hypot(*(p - A).T))); aim = p[min(len(p) - 1, i + 35)] - A
+            want = math.atan2(aim[0], aim[1]) - S["h"]; want = max(-.6, min(.6, (want + math.pi) % (2 * math.pi) - math.pi)); S["d"] += max(-.71 * dt, min(.71 * dt, want - S["d"]))
+            go(); u = rams["bend"].u if "bend" in rams else 0.0; gd = math.radians(8.5) * u
+            if abs(S["g"] + gd * dt) > math.radians(30): gd = 0.0
+            # rullvillkor: framaxeln ror sig langs hjulen, boggin langs bakramen. plus h ar vanster, plus g slar bakanden at hoger
+            t = S["h"] + S["g"]; n = np.array([math.cos(t), -math.sin(t)]); v = speed * np.array([math.sin(S["h"] + S["d"]), math.cos(S["h"] + S["d"])]); fr = np.array([math.cos(S["h"]), -math.sin(S["h"])])
+            hd = (v @ n - B * gd) / (F * (fr @ n) + B); S["h"] += hd * dt; S["g"] += gd * dt; A += v * dt
+            track.append(A.copy()); q = bogie(); T = np.array(track[::4]); off.append(np.hypot(*(T - q).T).min()); front.append(np.hypot(*(p - A).T).min()); bent.append(math.degrees(S["g"]))
+        return max(off), max(front), bent, said, (lev, pr, rams, S, go)
+    a, b = run(False), run(True); c = run(True, -1)
+    print("   ramautomatik: boggin hogst %.2f m fran framhjulens spar, utan %.2f m. midja %.0f grader, rak igen %.1f" % (b[0], a[0], max(b[2], key=abs), b[2][-1]))
+    assert b[0] < .4 * a[0] and b[1] < a[1] + .05 and abs(b[2][-1]) < 3 and abs(c[0] - b[0]) < .1, (a[:2], b[:2], c[:2], b[2][-1]); assert min(b[2]) < -10 and max(c[2]) > 10, "midjan at fel hall"
+    f = run(True, 1, 8.5); assert max(map(abs, f[2])) < 1, "ingen verkan i hog fart"
+    lev, pr, rams, S, go = b[4]; S.update(d=.1, v=0.0); go(40); assert rams["bend"].u == 0, "stillastaende"; S["v"] = 1.0; go(30); assert rams["bend"].u < 0
+    lev["frame_bend"] = 1.0; go(3); assert "handkorning" in b[3][-1]; lev.clear(); go(2)
+
 def test_messages():
     """spelet kastar meddelanden inom 1 s fran det forra: inget viktigt far ga forlorat"""
     src = open(os.path.join(D, "work.luau")).read(); a = src.index("local SAY_GAP"); b = src.index("\nend\n", src.index("local function say(")) + 5
