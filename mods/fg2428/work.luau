@@ -753,9 +753,18 @@ end
 local function passSide()
     if path.hx and pass.hx then
         local d = path.hx * pass.hx + path.hz * pass.hz
-        if d < -0.3 then pass.back = true elseif d > 0.3 then pass.back = false end
+        pass.turned = math.deg(math.acos(clamp(d, 1)))
+        if pass.turned > 95 then pass.back = true elseif pass.turned < 85 then pass.back = false end
     end
     return pass.back and not pass.crown and -1 or 1
+end
+-- Sager vad som hander med ringen, sa att det syns varfor den vrids eller star kvar.
+local function passTell(side)
+    local to = string.format("%.0f GRADER", side * pass.angle)
+    if pass.hand then return "DRAG: ringen stalld for hand, sanker bladet" end
+    if side < 0 then return "DRAG: VANT, ringen till " .. to end
+    if pass.crown then return "DRAG: BOMBERAD VAG, ringen till " .. to end
+    return string.format("DRAG: SAMMA HALL (vant %.0f), ringen till %s", pass.turned or 0, to)
 end
 local function passEnd()
     local a, x, s = machine.joint("turntable"), machine.joint("traverse"), machine.joint("swing")
@@ -767,8 +776,8 @@ local function passEnd()
     pass.fall = math.max(-CROSS_MAX, math.min(CROSS_MAX, pass.fall))
     pass.mode, pass.target = auto, load.target
     auto, cross.on, cross.mine = nil, nil, nil
-    pass.phase, pass.time, pass.hand = "up", 0, false
-    say("DRAG KLART: bladet lyfts. End startar nasta")
+    pass.phase, pass.time, pass.hand, pass.top, pass.still, pass.told = "up", 0, false, nil, 0, false
+    say(string.format("DRAG KLART: ringen %.0f grader, fall %.1f %%", a, 100 * math.abs(pass.fall)))
 end
 local function passKey()
     if not machine.pressed("blade_home") then return end
@@ -795,8 +804,8 @@ local function passKey()
         cross.on, cross.mine = true, nil
         cross.target, cross.frame, cross.last, cross.age = side * pass.fall, select(2, slopeNow()), 0, 0
         blocked.slope = lever("slope") ~= 0 or nil
-        pass.phase, pass.time = "ready", 0
-        say(string.format("DRAG: sanker bladet, fall %.1f %%", 100 * math.abs(pass.fall)))
+        pass.phase, pass.time, pass.top, pass.still = "ready", 0, nil, 0
+        say(passTell(side))
     end
 end
 -- Satts fore reglagen, sa att de inte kor samma cylindrar.
@@ -806,12 +815,14 @@ local function passBusy()
         passStop("DRAG: handkorning")
         on = false
     end
-    if on and not extra and (lever("blade_angle") ~= 0 or lever("sideshift") ~= 0) then pass.hand = true end
+    if on and not extra and (math.abs(lever("blade_angle")) > 0.3 or math.abs(lever("sideshift")) > 0.3) then pass.hand = true end
     if on and not pass.hand then
         homing.mid_swivel.live, homing.mid_slide.live = false, false
         busy.mid_swivel = true
     end
     if on then busy.mid_raise, busy.mid_swing = true, not pass.hand end
+    pass.level = on and pass.phase == "up" and lever("slope") == 0
+    if pass.level then busy.bank_drive = true end
     if not on then busy.mid_swing = false end
 end
 local function passRun(dt)
@@ -822,16 +833,29 @@ local function passRun(dt)
     if not (low and path.edge and finite(a) and finite(x) and finite(s)) then return passStop("DRAG AV: ingen signal") end
     local side = passSide()
     local there = pass.hand or math.abs(side * pass.angle - a) < 1.5 and math.abs(side * pass.slide - x) < 0.02 and math.abs(side * pass.swing - s) < 0.5
-    -- Ringen vrids bara nar bladet ar fritt fran marken.
+    -- Ringen vrids bara nar bladet ar fritt fran marken: tillrackligt hogt, eller sa hogt det gar.
+    if not pass.top or low > pass.top + 0.005 then
+        pass.top, pass.still = low, 0
+    else
+        pass.still = pass.still + dt
+    end
+    if pass.level then                                  -- vagratt blad ger bada andarna plats
+        local b = machine.joint("crossfall")
+        if finite(b) then toward("bank_drive", 3.3, b, 0, 0.3) end
+    end
+    if side < 0 and pass.phase == "up" and not pass.told and not pass.hand then
+        pass.told = true
+        say(passTell(side))
+    end
     if not pass.hand then
-        local free = low > PASS_TURN
+        local free = low > PASS_TURN or low > 0.04 and pass.still > 1
         toward("mid_swivel", 10, a, free and side * pass.angle or a, 0.3)
         toward("mid_slide", 0.235, x, free and side * pass.slide or x, 0.004)
         toward("mid_swing", 3.5, s, free and side * pass.swing or s, 0.12)
     end
     if pass.phase == "up" or pass.phase == "ready" and not there then
-        machine.ram("mid_raise"):ask(low < PASS_LIFT - 0.01 and clamp((PASS_LIFT - low) * 12, 1) or 0, 1)
-        if pass.phase == "ready" and pass.time > 14 then passStop("DRAG AV: vinkeln naddes inte") end
+        machine.ram("mid_raise"):ask(low < PASS_LIFT - 0.01 and pass.still < 2 and clamp((PASS_LIFT - low) * 12, 1) or 0, 1)
+        if pass.phase == "ready" and pass.time > 14 then passStop(string.format("DRAG AV: ringen star kvar pa %.0f grader", a)) end
         return
     end
     if pass.phase == "ready" then pass.phase, pass.time = "down", 0 end

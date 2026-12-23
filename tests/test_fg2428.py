@@ -370,7 +370,7 @@ def test_pass():
     def body(n): M = pose(n); o = mold if n == "moldboard" else front; return lua.table_from({"height": lambda _: float((M[:3, :3] @ o + M[:3, 3])[1]), "position": lambda _: vec(turn(M[:3, :3] @ o + M[:3, 3])), "up": lambda _: vec(turn(M[:3, 1])), "forward": lambda _: vec(turn(M[:3, 2]))})
     def ram(n): r = rams.setdefault(n, Ram()); return lua.table_from({"ask": lambda _, u, p: r.ask(u, p), "float": lambda _: r.float(), "stroke": lambda _: 0.0, "rate": lambda _: .15})
     lua.globals().machine = lua.table_from({"ram": ram, "lever": lambda n: lev.get(n, 0.0), "forward_speed": lambda: S["v"], "cut_force": lambda: S["F"], "pressed": lambda n: n in pr, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: True, "toast": lambda t: said.append(t), "body": body, "grade": lambda n: None, "joint": lambda n: q.get(n, 0.0)})
-    lua.execute(src + "\nfunction state() return auto, cross.on, cross.target, bladeLow(), load.target, pass.phase end"); g = lua.globals()
+    lua.execute(src + "\nfunction clear() pass.phase, pass.saved, pass.crown, pass.back, auto, cross.on = nil, nil, false, false, nil, nil end\nfunction state() return auto, cross.on, cross.target, bladeLow(), load.target, pass.phase end"); g = lua.globals()
     def go(n=1):
         for _ in range(n):
             g.step(1 / 60)
@@ -385,7 +385,7 @@ def test_pass():
         if g.state()[3] < -.02: break
     lev.clear(); go(3); tap("slope_auto"); go(5); lev["slope"] = 1.0; go(200); lev.clear(); go(60)      # fall at ett hall, hojdauto pa
     tap("height_auto"); S["v"] = 1.5; go(120); deep, side = q["height"], fall(); edge = g.state()[3]; assert abs(side) > .01 and g.state()[0] == "height"
-    S["v"] = 0.0; tap("blade_home"); go(400); a, on, f, low, _, ph = g.state(); assert a is None and not on and low > .32 and ph == "up", g.state(); assert abs(q["turntable"] + 35) < 1 and "DRAG KLART" in " ".join(said)
+    S["v"] = 0.0; tap("blade_home"); go(400); a, on, f, low, _, ph = g.state(); assert a is None and not on and low > .2 and ph == "up", g.state(); assert abs(q["turntable"] + 35) < 1 and "DRAG KLART" in " ".join(said)
     for y in range(0, 181, 5): S["yaw"] = float(y); go(10)
     go(300); assert abs(q["turntable"] - 35) < 1 and abs(q["traverse"] + .2) < .02 and abs(q["swing"] + 3) < .5, ("ringen ska speglas nar hyveln har vant", q)
     tap("blade_home"); go(700); a, on, f, low, _, ph = g.state(); assert a == "height" and on and abs(f + side) < 1e-6 and ph is None and abs(low - edge) < .03, (g.state(), side, edge, said[-4:])
@@ -394,10 +394,19 @@ def test_pass():
     tap("blade_home"); S["yaw"] = 0.0; go(800); assert abs(q["turntable"] + 35) < 1; tap("blade_home"); go(700); assert abs(fall() - side) < 1e-6
     lev["extra"] = 1.0; go(); tap("blade_home"); assert "extra" not in lev and "bomberad" in " ".join(said[-2:]); tap("blade_home"); S["yaw"] = 180.0; go(800); assert abs(q["turntable"] + 35) < 1; tap("blade_home"); go(700); assert abs(fall() - side) < 1e-6 and g.state()[0] == "height"
     # foraren tar over, och angrar en start
-    tap("blade_home"); go(30); lev["blade_height"] = 1.0; go(3); assert g.state()[5] is None; go(200); lev.clear(); go(3); tap("blade_home"); go(5); assert g.state()[5] in ("ready", "down"); tap("blade_home"); go(400); assert g.state()[3] > .32 and g.state()[0] is None
+    tap("blade_home"); go(30); lev["blade_height"] = 1.0; go(3); assert g.state()[5] is None; go(200); lev.clear(); go(3); tap("blade_home"); go(5); assert g.state()[5] in ("ready", "down"); tap("blade_home"); go(400); assert g.state()[3] > .2 and g.state()[0] is None
     # konstanttryck: samma mal igen, aven om kraften ar en annan
     tap("blade_home"); go(700); tap("height_auto"); go(3); lev["extra"] = 1.0; go(); tap("height_auto"); S["v"] = 1.5; go(300); t = g.state()[4]; assert t == 3.0, g.state()
     tap("blade_home"); S["v"] = 0.0; go(400); S["F"] = 2400.0; tap("blade_home"); go(700); S["v"] = 1.5; go(20); assert g.state()[0] == "load" and g.state()[4] == t, (g.state(), said[-4:])
+    # svarast: 45 graders ring och 7 % fall ger lag lyfthojd, ringen ska anda vridas under vandningen
+    lev.clear(); S["v"] = 0.0; go(5)
+    if g.state()[5] is None and g.state()[0]: tap("height_auto")
+    q.update(turntable=-45.0, traverse=.3, swing=0.0, crossfall=4.0, height=6.0); go(5); S["yaw"] = 0.0; go(5)
+    g.clear(); lev["blade_height"] = -1.0
+    for _ in range(400):
+        go()
+        if g.state()[3] < -.02: break
+    lev.clear(); go(5); tap("blade_home"); go(300); S["yaw"] = 180.0; go(700); assert abs(q["turntable"] - 45) < 1, (q, said[-3:]); assert any("VANT, ringen till 45" in t for t in said), said[-4:]
 
 def test_messages():
     """spelet kastar meddelanden inom 1 s fran det forra: inget viktigt far ga forlorat"""

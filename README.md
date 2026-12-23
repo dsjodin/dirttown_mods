@@ -2,7 +2,7 @@
 
 Vad vi har lärt oss om att bygga mods till spelet finns i [docs/lardomar.md](docs/lardomar.md).
 
-## Veekmas FG 2428 6WD (alfa 22)
+## Veekmas FG 2428 6WD (alfa 23)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -61,7 +61,7 @@ Fungerar för sig eller ihop med höjdautomatiken. Fallet räknas från maskinen
 
 - **Bladet nere:** skärdjup, bladvinkel, sidoläge, tvärfall och vald automatik (höjd eller tryck med samma mål) sparas. Bladet lyfts.
 - **Bladet uppe:** bladet sänks till samma djup som förra draget, tvärfallsautomatiken slås på och höjd- eller tryckautomatiken startar igen.
-- **När hyveln har vänt** speglas bladvinkel och tvärfall, så att materialet flyttas åt samma håll på vägen. Ringen vrids medan bladet är uppe. Kör man tillbaka åt samma håll som förra draget behålls vinkeln.
+- **När hyveln har vänt** speglas bladvinkel och tvärfall, så att materialet flyttas åt samma håll på vägen. Ringen vrids medan bladet är uppe och vågrätt, så snart hyveln har vänt mer än 95 grader, och meddelandet överst säger vilken vinkel den går till. Kör man tillbaka åt samma håll som förra draget behålls vinkeln.
 - **0 och sedan End** växlar till bomberad väg: samma vinkel och fall åt båda hållen. Samma tryck växlar tillbaka.
 - **Upp/Ner** avbryter och låter föraren ta över. Vrids ringen för hand (**Q/E**) mellan dragen används den vinkeln. **End** medan bladet sänks lyfter det igen.
 
