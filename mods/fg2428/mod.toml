@@ -1,7 +1,7 @@
 format = 2
 id = "fg2428_mod"
-name = "Veekmas FG 2428 - Alfa 4"
-version = 4
+name = "Veekmas FG 2428 - Alfa 5"
+version = 5
 
 [[item]]
 id = "fg2428"

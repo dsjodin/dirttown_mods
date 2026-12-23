@@ -93,7 +93,7 @@ shape = [{ box = [1.3, 0.12, 0.04], at = [0, 0.4, 3.6], ground = false }]
 [[body]]
 name = "moldboard"
 part = "moldboard"
-origin = [0, 0.3, 3.7]
+origin = [0, 0, 3.95]
 mass = 520
 center_of_mass = [0, 0.33, 3.76]
 inertia_box = [1.83, 0.33, 0.18]
@@ -561,7 +561,7 @@ start = 0
 name = "park"
 label = "Parking brake"
 kind = "hold"
-key = "J"
+key = "G"
 pad = "LT"
 stick = "left button 1"
 
@@ -807,6 +807,19 @@ gear_ratios = [11.1966, 7.4644, 4.9763, 3.4451, 1.8661, 1.1197]
 reverse_ratios = [-1.8661]
 differential_ratio = 10
 
+# Hojdautomatik: spelets inbyggda AUTO (J, komma/punkt). work.luau styr lyftcylindern mot felet.
+# Eggen ar mittbladets nollpunkt. Tvarfallet lases inte an.
+
+[[grade_hold]]
+name = "survey"
+body = "front"
+edge = { body = "moldboard", across = [1, 0, 0], width = 3.658 }
+engine = "diesel"
+tilt_lock = false
+step = 0.02
+offset_max = 1
+releases = "blade_float"
+
 [[recovery]]
 side = "front"
 body = "front"
@@ -824,7 +837,7 @@ inside = ["cabwheel", "lever_", "pedal_", "wiper_arm"]
 file = "fg2428.mesh"
 axes = ["left", "up", "forward"]
 rig = "fg2428_rig.toml"
-frames = [{ body = "front", at = [0, 0, 0] }, { body = "rear", at = [0, 1, 2.5] }, { body = "guide_carrier", at = [0, 0.675, 6.5] }, { body = "lift", at = [0, 0.95, 6] }, { body = "sway", at = [0, 0.95, 6] }, { body = "bank", at = [0, 0.93, 3.85] }, { body = "circle", at = [0, 0.8, 3.85] }, { body = "slide", at = [0, 0.4, 3.6] }, { body = "moldboard", at = [0, 0.3, 3.7] }, { body = "fb_lift", at = [0, 0.72, 7.35] }, { body = "fb_lean", at = [0, 0.72, 7.8] }, { body = "front_blade", at = [0, 0.6, 7.95] }, { body = "gss_swivel", at = [0, 0.88, -2.52] }, { body = "gss_arm", at = [0, 0.72, -2.74] }, { body = "gss_rail", at = [0, 0.42, -3.82] }, { body = "gss_r", at = [0, 0.42, -3.82] }, { body = "gss_l", at = [0, 0.42, -3.82] }, { body = "gss_wing_r", at = [-1.3725, 0.2, -3.72] }, { body = "gss_wing_l", at = [1.3725, 0.2, -3.72] }]
+frames = [{ body = "front", at = [0, 0, 0] }, { body = "rear", at = [0, 1, 2.5] }, { body = "guide_carrier", at = [0, 0.675, 6.5] }, { body = "lift", at = [0, 0.95, 6] }, { body = "sway", at = [0, 0.95, 6] }, { body = "bank", at = [0, 0.93, 3.85] }, { body = "circle", at = [0, 0.8, 3.85] }, { body = "slide", at = [0, 0.4, 3.6] }, { body = "moldboard", at = [0, 0, 3.95] }, { body = "fb_lift", at = [0, 0.72, 7.35] }, { body = "fb_lean", at = [0, 0.72, 7.8] }, { body = "front_blade", at = [0, 0.6, 7.95] }, { body = "gss_swivel", at = [0, 0.88, -2.52] }, { body = "gss_arm", at = [0, 0.72, -2.74] }, { body = "gss_rail", at = [0, 0.42, -3.82] }, { body = "gss_r", at = [0, 0.42, -3.82] }, { body = "gss_l", at = [0, 0.42, -3.82] }, { body = "gss_wing_r", at = [-1.3725, 0.2, -3.72] }, { body = "gss_wing_l", at = [1.3725, 0.2, -3.72] }]
 color = [0.969, 0.737, 0]
 trim = [0.26, 0.275, 0.3]
 

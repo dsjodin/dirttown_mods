@@ -1,4 +1,4 @@
--- FG 2428: manuell hydraulik. Inga automatiker annu, bara flytlage.
+-- FG 2428: manuell hydraulik, flytlage och hojdautomatik pa mittbladet.
 -- Extralaget (tangent 0) later samma reglage kora fler cylindrar.
 --                 vanligt lage     extralage
 local shared = {
@@ -52,6 +52,60 @@ local function floating(toggle, u)
     return true
 end
 
+-- Hojdautomatik. Spelet ger hojdfelet i meter (plus = bladet ar for lagt),
+-- referensen valjs i spelet: markpinnar, plan mark eller ett omrade.
+-- 12 per meter ger lugn reglering: hela felet tas ut pa drygt en halv sekund.
+-- Maskinens gungning mats som felets andring minus bladets egen rorelse, och
+-- korrigeras innan den har blivit ett hojdfel.
+local GAIN, BAND = 12, 0.004
+local ARM = 2.05                            -- m fran dragbalkens kula till eggen
+local FULL = math.rad(4.4) * ARM            -- m/s vid fullt utslag (rate_deg i mid_raise)
+local holding = false
+local sway = { rate = 0 }
+local function swayRate(e, dt)
+    local a = machine.joint("height")
+    if not finite(a) then
+        sway.e, sway.rate = nil, 0
+        return 0
+    end
+    if sway.e and math.abs(e - sway.e) < 0.02 then
+        local raw = (e - sway.e + math.rad(a - sway.a) * ARM) / dt
+        sway.rate = sway.rate + (raw - sway.rate) * math.min(1, dt / 0.12)
+    else
+        sway.rate = 0                       -- start eller ny referens: inget hopp
+    end
+    sway.e, sway.a = e, a
+    return sway.rate
+end
+local function gradeHold(manual, dt)
+    local hold = machine.grade("survey")
+    local on = hold ~= nil and hold:engaged()
+    local why = nil
+    if on and manual then
+        why = "HOJDAUTO AV: handkorning"
+    elseif on and machine.lever("blade_float") > 0.5 then
+        why = "HOJDAUTO AV: flytlage"
+    end
+    local e = on and hold:error() or nil
+    if on and not why and not finite(e) then why = "HOJDAUTO AV: ingen referens" end
+    if why then
+        hold:let_go()
+        on = false
+    end
+    if on ~= holding then
+        holding = on
+        say(on and "HOJDAUTO PA" or why or "HOJDAUTO AV")
+    end
+    if not on then
+        sway.e, sway.rate = nil, 0
+        return
+    end
+    local lead = 0.8 * swayRate(e, dt) / FULL
+    if math.abs(lead) < 0.03 then lead = 0 end
+    local u = math.max(-1, math.min(1, (math.abs(e) < BAND and 0 or GAIN * e) + lead))
+    machine.ram("mid_raise"):ask(u, 1)
+end
+
 -- Home och End: kor en led till noll. Nytt tryck eller handpaverkan avbryter.
 local homing = {
     bend = { band = 0.003, by = { "frame_bend" } },
@@ -85,6 +139,7 @@ function step(dt)
     if not machine.running() or not machine.occupied() then
         for _, a in pairs(homing) do a.live = false end
         busy.mid_swivel = false
+        holding = false
         for _, row in ipairs(shared) do
             drive(row[2], 0)
             drive(row[3], 0)
@@ -114,5 +169,7 @@ function step(dt)
             machine.ram("mid_raise"):float()
         end
     end
+    -- I extralaget kor lyftreglaget skarvinkeln, da haller automatiken kvar hojden.
+    gradeHold(not extra and not blocked.blade_height and math.abs(lever("blade_height")) > 0.08, dt)
     if floating("gss_float", lever("gss_height")) then machine.ram("gss_raise"):float() end
 end

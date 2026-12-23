@@ -32,6 +32,7 @@ def test_tree():
         assert j["parent"] in hung and j["child"] in B and j["child"] not in hung, j["name"]; hung.add(j["child"])
         if j["kind"] != "articulation":
             lo, hi, st = (j.get(k + "_deg", j.get(k)) for k in ("min", "max", "start")); assert lo <= st <= hi and lo < hi
+    face = next(b for b in doc["body"] if b["name"] == doc["grade_hold"][0]["edge"]["body"]); assert face["origin"] == face["cut"]["face"]["at"], "eggen ska vara kroppens nollpunkt"
     assert hung == set(B) and all(b["part"] in names for b in doc["body"])
     assert sum(1 if j["kind"] != "articulation" else 2 for j in doc["joint"]) + 2 * len(doc["bogie"]) <= 32
     assert {f["body"] for f in doc["model"]["frames"]} == set(B)
@@ -88,11 +89,15 @@ class Ram:
 def test_script():
     from lupa import LuaRuntime
     lua = LuaRuntime(attribute_filter=None); R = {r["name"]: Ram() for r in doc["ram"]}; lev, pr = {}, set(); occ = [True]
+    G = {"on": False, "e": 0.0}; J = {"height": 0.0}
+    def grade(n):
+        assert n in [g["name"] for g in doc["grade_hold"]]
+        return lua.table_from({"engaged": lambda _: G["on"], "locked": lambda _: False, "error": lambda _: G["e"], "let_go": lambda _: G.update(on=False)})
     def ram(n): r = R[n]; return lua.table_from({"ask": lambda _, u, p: r.ask(u, p), "float": lambda _: r.float(), "stroke": lambda _: r.x, "rate": lambda _: .15})
     ctl = {c["name"] for c in doc["control"]}
     def lever(n): assert n in ctl, n; return lev.get(n, 0.0)
     def pressed(n): assert n in ctl, n; return n in pr
-    lua.globals().machine = lua.table_from({"ram": ram, "lever": lever, "pressed": pressed, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: occ[0], "toast": lambda t: None})
+    lua.globals().machine = lua.table_from({"ram": ram, "lever": lever, "pressed": pressed, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: occ[0], "toast": lambda t: None, "grade": grade, "joint": lambda n: J[n]})
     lua.execute(open(os.path.join(D, "work.luau")).read()); step = lua.globals().step
     def go(n=1):
         for _ in range(n):
@@ -106,6 +111,30 @@ def test_script():
     lev.clear(); lev["gss_float"] = 1; go(); assert R["gss_raise"].f; lev.clear()
     R["mid_swivel"].x = .3; R["mid_slide"].x = -.2; R["bend"].x = .1; pr |= {"blade_home", "frame_centre"}; go(); pr.clear(); go(400)
     assert all(abs(R[k].x) < .006 for k in ("mid_swivel", "mid_slide", "bend")), [R[k].x for k in ("mid_swivel", "mid_slide", "bend")]
+    # hojdautomatik
+    lev.clear(); go(2); up = R["mid_raise"]
+    G.update(on=True, e=.05); go(); assert .5 < up.u < .7, "for lagt blad ska lyftas"
+    G["e"] = -.5; go(); assert up.u == -1
+    G["e"] = .002; go(); assert up.u == 0
+    lev["blade_height"] = -.5; go(); assert not G["on"] and up.u == -.5, "handkorning ska ta over direkt"
+    lev.clear(); go(); G.update(on=True, e=.05); lev["extra"] = 1; go(); lev["blade_height"] = 1; go(); assert G["on"] and up.u > .5 and R["mid_tilt"].u == 1
+    lev.clear(); go(2); lev["blade_float"] = 1; go(); assert not G["on"] and up.f
+    lev.clear(); G.update(on=True, e=float("nan")); go(); assert not G["on"] and up.u == 0
+    # korning over 3 cm guppor i 7 km/h: eggen ska halla sig nara referensen, ocksa med trog hydraulik
+    src = open(os.path.join(D, "work.luau")).read(); arm = float(re.search(r"ARM = ([\d.]+)", src)[1])
+    ram_ = next(r for r in doc["ram"] if r["name"] == "mid_raise"); jt = next(x for x in doc["joint"] if x["name"] == "height")
+    assert abs(jt["at"][2] - next(b for b in doc["body"] if b["name"] == "moldboard")["origin"][2] - arm) < .01 and "math.rad(%s)" % ram_["rate_deg"] in src
+    k = math.radians(ram_["rate_deg"]) * arm
+    for lag in (.05, .1, .2):
+        lift = v = 0.0; err = []; still = []; G["on"] = True
+        for i in range(1500):
+            t = i / 60; bump = .03 * math.sin(2 * math.pi * 2.0 * t / 8) * (i < 1100) + (.10 if i < 300 else 0)
+            G["e"] = -(bump + lift); J["height"] = math.degrees(lift / arm); go(); v += (up.u * k - v) / 60 / lag; lift += v / 60
+            if 480 < i < 1100: err.append(abs(G["e"]))
+            if i > 1300: still.append(abs(G["e"]))
+        G["on"] = False; go()
+        print("   hojdautomatik, hydraulik %.2f s: storsta fel %.0f mm pa 30 mm guppor, %.0f mm pa plan mark" % (lag, 1000 * max(err), 1000 * max(still)))
+        assert max(err) < .015 and max(still) < .006, "bladet haller inte hojden"
     lev["slope"] = 1; go(); occ[0] = False; go(); assert R["bank_drive"].u == 0
 
 if __name__ == "__main__":
