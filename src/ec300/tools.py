@@ -1,14 +1,15 @@
 """Redskap till engcon EC333, S80-faste: grävskopa, planeringsskopa och avjamningsbalk. Var sin mesh, hakas pa under rotorn.
 
 KALLA: grävskopan ur Volvos ritning. Planeringsskopan 2,2 m = storsta skopbredd engcon rekommenderar for EC333.
-Avjamningsbalkens matt ar uppskattade. Lokala axlar: x at sidan, y uppat, z langs stiften; oppningen mot -z.
+Avjamningsbalkens matt ar uppskattade. Lokala axlar har: x at sidan, y uppat, z langs stiften; oppningen mot -z.
+main() vander och lyfter dem till redskapets egna axlar i spelet: botten pa y = 0, oppningen mot +z, vagrat golv.
 """
 import math, os
 from mathutils import Matrix
 from meshkit import Model, V
 from spec import *
 
-S = (1, -1); c = "bucket"; PY, PA = -H_PIN, dist(T, B) / 2
+S = (1, -1); c = "bucket"; PY = -H_PIN
 W = Matrix.Translation(M0) @ Matrix(((1, 0, 0), (0, E1[1], E1[0]), (0, -E1[0], E1[1]))).to_4x4()
 
 
@@ -34,10 +35,18 @@ def ear(m, half, foot, y_foot):
             for z in (-PA, PA): m.cyl(c, "vgrey", (s * (x - .024), PY, z), (s * (x + .024), PY, z), .080, n=24, bevel=.004)
 
 
+def bk(px, py):
+    """broschyrens skopa -> (z, y) lokalt. Botten lutar 16 grader mot stiften i ritningen och ratas gradvis ut, sa att golvet ligger plant"""
+    p = on_bucket(px, py); z, y = p[2] - M0[2], p[1] - M0[1]; k = max(0, min(1, -y / 1.15)); return z, y - .293 * z * k - H_PIN
+
+
+SHELL = [bk(*p) for p in ((560, 409), (605, 405), (650, 402), (687, 402), (712, 408), (732, 422), (746, 445), (753, 472), (752, 500), (746, 530), (735, 556))]
+PLAN = [(-.36, -1.24), (.05, -1.20), (.38, -1.24), (.56, -1.36), (.64, -1.56), (.61, -1.78), (.47, -2.00), (.22, -2.12), (-.60, -2.12)]
+
+
 def digging(m):
-    m.xf = W; pins(m); m.xf = None
-    off = V(DOWN) * H_PIN; bk = lambda px, py: tuple((V(on_bucket(px, py)) + off))[:0:-1]
-    shell = [bk(*p) for p in ((560, 409), (605, 405), (650, 402), (687, 402), (712, 408), (732, 422), (746, 445), (753, 472), (752, 500), (746, 530), (735, 556))]
+    m.xf = W; pins(m)
+    shell = SHELL
     HB = .75
     def skin(pts, t):                            # ytterplat med tjocklek inat
         n = len(pts); cen = bk(640, 500); q = []
@@ -63,23 +72,24 @@ def digging(m):
         m.loft(c, "steel", [[p + V((sx * w, 0, 0)) + q * sy * t for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for p, w, t in ((a - d * .02, .050, .036), (a.lerp(b, .5), .042, .024), (b, .034, .006))], .004)
         if i < 4: m.side(c, "dark", [bk(*p) for p in ((538, 407), (570, 403), (570, 414), (538, 419))], x + .09, x + .247, .008)
 
+    m.xf = None
 
 def grading(m):
     """planeringsskopa: bred, tandlos, rak botten och vandbart skar"""
     m.xf = W; pins(m); ear(m, (.31, .355), (-.30, .42), -1.30); hb = 1.10
-    prof = [(-.36, -1.24), (.05, -1.20), (.38, -1.24), (.56, -1.36), (.64, -1.56), (.61, -1.78), (.47, -1.96), (.22, -2.07), (-.60, -2.24)]; cen = (0, -1.65)
+    prof = PLAN; cen = (0, -1.65)
     m.side(c, "vgrey", prof + inward(prof, cen, .020)[::-1], -hb, hb, 0)
-    wall = prof + [(-.50, -2.02), (-.36, -1.62)]
+    wall = prof + [(-.50, -1.98), (-.36, -1.62)]
     for s in S:
         m.side(c, "vgrey", wall, s * (hb - .022), s * (hb + .002), .003)
-        m.side(c, "dark", [(-.62, -2.25), (-.51, -2.02), (-.37, -1.62), (-.37, -1.30), (-.28, -1.30), (-.28, -1.62), (-.40, -2.00), (-.42, -2.20)], s * (hb + .002), s * (hb + .022), .004)
+        m.side(c, "dark", [(-.62, -2.13), (-.51, -2.00), (-.37, -1.62), (-.37, -1.30), (-.28, -1.30), (-.28, -1.62), (-.40, -2.00), (-.42, -2.09)], s * (hb + .002), s * (hb + .022), .004)
         m.tube(c, "vgrey", [(s * .80, -1.21, .10), (s * .80, -1.12, .10), (s * .92, -1.12, .10), (s * .92, -1.21, .10)], .016, 8)
         m.text(c, "white", "VOLVO", (s * (hb + .004), -1.62, .12), (0, 0, -s), (0, 1, 0), .13, .003)
     m.box(c, "vgrey", (0, -1.215, .02), (hb, .030, .10), bevel=.006)                       # styvbalk i ovankanten
     m.cyl(c, "vgrey", (-hb, -1.255, -.35), (hb, -1.255, -.35), .038, n=16)
     for x in (-.80, -.27, .27, .80): st = prof[3:8]; m.side(c, "dark", st + inward(st, cen, -.016)[::-1], x - .04, x + .04, 0)
-    ang = math.atan2(.17, .82); d = (-math.cos(ang), -math.sin(ang)); q = (d[1], -d[0])
-    P = lambda a, b: (-.60 + d[0] * a + q[0] * b, -2.24 + d[1] * a + q[1] * b)
+    ang = 0; d = (-math.cos(ang), -math.sin(ang)); q = (d[1], -d[0])
+    P = lambda a, b: (-.60 + d[0] * a + q[0] * b, -2.12 + d[1] * a + q[1] * b)
     m.side(c, "steel", [P(-.16, -.022), P(-.16, .022), P(.06, .022), P(.13, .004), P(.13, -.022)], -hb - .012, hb + .012, .002)      # skaret
     for i in range(12):
         z, y = P(-.10, .022); m.bolts(c, [(-hb + .10 + i * (2 * hb - .20) / 11, y, z)], (0, q[1], q[0]), .017)
@@ -106,6 +116,14 @@ def beam(m):
 TOOLS = {"grop": digging, "planering": grading, "balk": beam}
 
 
+class Tool(Model):
+    """ritar i verktygets axlar och sparar i redskapets egna"""
+    def main_frame(self, y0):
+        F = Matrix.Translation((0, -y0, 0)) @ Matrix.Rotation(math.pi, 4, "Y") @ Matrix.Translation(-V(M0))
+        for g in self.parts[c].geo.values(): g[0][:] = [F @ v for v in g[0]]
+        lo = min(v.y for g in self.parts[c].geo.values() for v in g[0]); assert abs(lo) < .006, ("FLOOR ska andras med", lo)
+
+
 def main(out):
     for n, f in TOOLS.items():
-        m = Model(); m.part(c, tool(0, 0, H_PIN)); f(m); p = os.path.join(out, "ec300_%s.mesh" % n); print(n, "trianglar", sum(m.write(p).values()))
+        m = Tool(); m.part(c, (0, 0, 0)); f(m); m.main_frame(FLOOR[n]); p = os.path.join(out, "ec300_%s.mesh" % n); print(n, "trianglar", sum(m.write(p).values()))

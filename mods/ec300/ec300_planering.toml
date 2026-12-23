@@ -1,0 +1,63 @@
+# GENERERAD av src/ec300/gen_toml.py
+name = "Planeringsskopa 2,2 m (EC300)"
+
+[[body]]
+name = "bucket"
+part = "bucket"
+mass = 980
+cut = { sharpness = 0.025 }
+shape = [
+  { box = [1.1, 0.025, 0.1], at = [0, 0.025, 0.62], grains = true, mouth = true },
+  { box = [1.1, 0.025, 0.41], at = [0, 0.047, 0.19], rot_deg = [-180.00, 0, 0], grains = true },
+  { box = [1.1, 0.025, 0.1387], at = [0, 0.1045, -0.3342], rot_deg = [-154.36, 0, 0], grains = true },
+  { box = [1.1, 0.025, 0.1304], at = [0, 0.2654, -0.5189], rot_deg = [-122.47, 0, 0], grains = true },
+  { box = [1.1, 0.025, 0.111], at = [0, 0.4754, -0.6002], rot_deg = [-97.77, 0, 0], grains = true },
+  { box = [1.1, 0.025, 0.1077], at = [0, 0.6727, -0.5768], rot_deg = [-68.20, 0, 0], grains = true },
+  { box = [1.1, 0.025, 0.1082], at = [0, 0.8212, -0.4561], rot_deg = [-33.69, 0, 0], grains = true },
+  { box = [1.1, 0.025, 0.1662], at = [0, 0.8972, -0.212], rot_deg = [-6.91, 0, 0], grains = true },
+  { box = [1.1, 0.025, 0.206], at = [0, 0.8971, 0.1526], rot_deg = [5.57, 0, 0], grains = true },
+  { box = [0.025, 0.21, 0.5], at = [1.075, 0.24, -0.05], grains = true },
+  { box = [0.025, 0.21, 0.5], at = [-1.075, 0.24, -0.05], grains = true },
+  { box = [0.025, 0.2, 0.37], at = [1.075, 0.65, -0.05], grains = true },
+  { box = [0.025, 0.2, 0.37], at = [-1.075, 0.65, -0.05], grains = true },
+  { box = [0.04, 0.1, 0.3], at = [0.333, 1.092, 0] },
+  { box = [0.04, 0.1, 0.3], at = [-0.333, 1.092, 0] },
+]
+
+[hooks]
+offset = [0, -1.122, -0.252]
+bar = [0, 0, 0]
+ear_x = 0.333
+seat_radius = 0.06
+
+[bucket]
+half_width = 1.04
+depth = 1.31
+wall_height = 0.892
+heap = 0.22
+load_half_width = 1.02
+floor_y = 0.075
+back_z = -0.54
+lip_z = 0.72
+guard_back = [-0.38, 0.902]
+guard_front = [0.36, 0.902]
+strike_lip = [0.72, 0.03]
+
+[[recovery]]
+body = "bucket"
+side = "rear"
+name = "hook"
+at = [0, 1.122, -0.252]
+through = [1, 0, 0]
+face = [0, 0.8, -0.6]
+drawn = false
+
+[model]
+file = "ec300_planering.mesh"
+axes = ["left", "up", "forward"]
+offset = [0, 0, 0]
+color = [0.235, 0.239, 0.231]
+trim = [0.141, 0.149, 0.165]
+
+[model.paint]
+frame = [0.235, 0.239, 0.231]

@@ -1,0 +1,564 @@
+# GENERERAD av src/ec300/gen_toml.py
+[path]
+points = [[2.00750, 0.07100], [2.10737, 0.08688], [2.19812, 0.13133], [2.27189, 0.20048], [2.32079, 0.28898], [2.34132, 0.38793], [2.33191, 0.48858], [2.29223, 0.58156], [2.22664, 0.65844], [2.14136, 0.71271], [2.04365, 0.73863], [1.94284, 0.75023], [1.84231, 0.76459], [1.74221, 0.78152], [1.64233, 0.79987], [1.54285, 0.82017], [1.44359, 0.84160], [1.34299, 0.85271], [1.24155, 0.85734], [1.14009, 0.86153], [1.03862, 0.86548], [0.93714, 0.86898], [0.83565, 0.87225], [0.73414, 0.87505], [0.63263, 0.87762], [0.53110, 0.87968], [0.42957, 0.88154], [0.32804, 0.88286], [0.22650, 0.88398], [0.12496, 0.88454], [0.02341, 0.88491], [-0.07813, 0.88471], [-0.17968, 0.88434], [-0.28122, 0.88337], [-0.38276, 0.88226], [-0.48429, 0.88054], [-0.58582, 0.87869], [-0.68733, 0.87623], [-0.78885, 0.87366], [-0.89034, 0.87049], [-0.99184, 0.86722], [-1.09331, 0.86335], [-1.19478, 0.85941], [-1.29622, 0.85485], [-1.39766, 0.85022], [-1.49708, 0.83005], [-1.59634, 0.80863], [-1.69616, 0.78998], [-1.79603, 0.77164], [-1.89649, 0.75685], [-1.99701, 0.74250], [-2.09734, 0.72852], [-2.18931, 0.68655], [-2.26490, 0.61948], [-2.31739, 0.53306], [-2.34062, 0.43465], [-2.33397, 0.33381], [-2.29802, 0.23930], [-2.23460, 0.16054], [-2.15086, 0.10398], [-2.05417, 0.07445], [-1.95278, 0.07100], [-1.85123, 0.07100], [-1.74968, 0.07100], [-1.64814, 0.07100], [-1.54659, 0.07100], [-1.44505, 0.07100], [-1.34350, 0.07100], [-1.24196, 0.07100], [-1.14041, 0.07100], [-1.03887, 0.07100], [-0.93732, 0.07100], [-0.83577, 0.07100], [-0.73423, 0.07100], [-0.63268, 0.07100], [-0.53114, 0.07100], [-0.42959, 0.07100], [-0.32805, 0.07100], [-0.22650, 0.07100], [-0.12496, 0.07100], [-0.02341, 0.07100], [0.07813, 0.07100], [0.17968, 0.07100], [0.28123, 0.07100], [0.38277, 0.07100], [0.48432, 0.07100], [0.58586, 0.07100], [0.68741, 0.07100], [0.78895, 0.07100], [0.89050, 0.07100], [0.99204, 0.07100], [1.09359, 0.07100], [1.19514, 0.07100], [1.29668, 0.07100], [1.39823, 0.07100], [1.49977, 0.07100], [1.60132, 0.07100], [1.70286, 0.07100], [1.80441, 0.07100], [1.90595, 0.07100]]
+length = 10.144987
+
+[[track]]
+node = "track_l_00"
+side = 1
+phase_m = 0.101450
+
+[[track]]
+node = "track_l_01"
+side = 1
+phase_m = 0.304350
+
+[[track]]
+node = "track_l_02"
+side = 1
+phase_m = 0.507249
+
+[[track]]
+node = "track_l_03"
+side = 1
+phase_m = 0.710149
+
+[[track]]
+node = "track_l_04"
+side = 1
+phase_m = 0.913049
+
+[[track]]
+node = "track_l_05"
+side = 1
+phase_m = 1.115949
+
+[[track]]
+node = "track_l_06"
+side = 1
+phase_m = 1.318848
+
+[[track]]
+node = "track_l_07"
+side = 1
+phase_m = 1.521748
+
+[[track]]
+node = "track_l_08"
+side = 1
+phase_m = 1.724648
+
+[[track]]
+node = "track_l_09"
+side = 1
+phase_m = 1.927547
+
+[[track]]
+node = "track_l_10"
+side = 1
+phase_m = 2.130447
+
+[[track]]
+node = "track_l_11"
+side = 1
+phase_m = 2.333347
+
+[[track]]
+node = "track_l_12"
+side = 1
+phase_m = 2.536247
+
+[[track]]
+node = "track_l_13"
+side = 1
+phase_m = 2.739146
+
+[[track]]
+node = "track_l_14"
+side = 1
+phase_m = 2.942046
+
+[[track]]
+node = "track_l_15"
+side = 1
+phase_m = 3.144946
+
+[[track]]
+node = "track_l_16"
+side = 1
+phase_m = 3.347846
+
+[[track]]
+node = "track_l_17"
+side = 1
+phase_m = 3.550745
+
+[[track]]
+node = "track_l_18"
+side = 1
+phase_m = 3.753645
+
+[[track]]
+node = "track_l_19"
+side = 1
+phase_m = 3.956545
+
+[[track]]
+node = "track_l_20"
+side = 1
+phase_m = 4.159445
+
+[[track]]
+node = "track_l_21"
+side = 1
+phase_m = 4.362344
+
+[[track]]
+node = "track_l_22"
+side = 1
+phase_m = 4.565244
+
+[[track]]
+node = "track_l_23"
+side = 1
+phase_m = 4.768144
+
+[[track]]
+node = "track_l_24"
+side = 1
+phase_m = 4.971044
+
+[[track]]
+node = "track_l_25"
+side = 1
+phase_m = 5.173943
+
+[[track]]
+node = "track_l_26"
+side = 1
+phase_m = 5.376843
+
+[[track]]
+node = "track_l_27"
+side = 1
+phase_m = 5.579743
+
+[[track]]
+node = "track_l_28"
+side = 1
+phase_m = 5.782642
+
+[[track]]
+node = "track_l_29"
+side = 1
+phase_m = 5.985542
+
+[[track]]
+node = "track_l_30"
+side = 1
+phase_m = 6.188442
+
+[[track]]
+node = "track_l_31"
+side = 1
+phase_m = 6.391342
+
+[[track]]
+node = "track_l_32"
+side = 1
+phase_m = 6.594241
+
+[[track]]
+node = "track_l_33"
+side = 1
+phase_m = 6.797141
+
+[[track]]
+node = "track_l_34"
+side = 1
+phase_m = 7.000041
+
+[[track]]
+node = "track_l_35"
+side = 1
+phase_m = 7.202941
+
+[[track]]
+node = "track_l_36"
+side = 1
+phase_m = 7.405840
+
+[[track]]
+node = "track_l_37"
+side = 1
+phase_m = 7.608740
+
+[[track]]
+node = "track_l_38"
+side = 1
+phase_m = 7.811640
+
+[[track]]
+node = "track_l_39"
+side = 1
+phase_m = 8.014540
+
+[[track]]
+node = "track_l_40"
+side = 1
+phase_m = 8.217439
+
+[[track]]
+node = "track_l_41"
+side = 1
+phase_m = 8.420339
+
+[[track]]
+node = "track_l_42"
+side = 1
+phase_m = 8.623239
+
+[[track]]
+node = "track_l_43"
+side = 1
+phase_m = 8.826139
+
+[[track]]
+node = "track_l_44"
+side = 1
+phase_m = 9.029038
+
+[[track]]
+node = "track_l_45"
+side = 1
+phase_m = 9.231938
+
+[[track]]
+node = "track_l_46"
+side = 1
+phase_m = 9.434838
+
+[[track]]
+node = "track_l_47"
+side = 1
+phase_m = 9.637737
+
+[[track]]
+node = "track_l_48"
+side = 1
+phase_m = 9.840637
+
+[[track]]
+node = "track_l_49"
+side = 1
+phase_m = 10.043537
+
+[[track]]
+node = "track_r_00"
+side = -1
+phase_m = 0.101450
+
+[[track]]
+node = "track_r_01"
+side = -1
+phase_m = 0.304350
+
+[[track]]
+node = "track_r_02"
+side = -1
+phase_m = 0.507249
+
+[[track]]
+node = "track_r_03"
+side = -1
+phase_m = 0.710149
+
+[[track]]
+node = "track_r_04"
+side = -1
+phase_m = 0.913049
+
+[[track]]
+node = "track_r_05"
+side = -1
+phase_m = 1.115949
+
+[[track]]
+node = "track_r_06"
+side = -1
+phase_m = 1.318848
+
+[[track]]
+node = "track_r_07"
+side = -1
+phase_m = 1.521748
+
+[[track]]
+node = "track_r_08"
+side = -1
+phase_m = 1.724648
+
+[[track]]
+node = "track_r_09"
+side = -1
+phase_m = 1.927547
+
+[[track]]
+node = "track_r_10"
+side = -1
+phase_m = 2.130447
+
+[[track]]
+node = "track_r_11"
+side = -1
+phase_m = 2.333347
+
+[[track]]
+node = "track_r_12"
+side = -1
+phase_m = 2.536247
+
+[[track]]
+node = "track_r_13"
+side = -1
+phase_m = 2.739146
+
+[[track]]
+node = "track_r_14"
+side = -1
+phase_m = 2.942046
+
+[[track]]
+node = "track_r_15"
+side = -1
+phase_m = 3.144946
+
+[[track]]
+node = "track_r_16"
+side = -1
+phase_m = 3.347846
+
+[[track]]
+node = "track_r_17"
+side = -1
+phase_m = 3.550745
+
+[[track]]
+node = "track_r_18"
+side = -1
+phase_m = 3.753645
+
+[[track]]
+node = "track_r_19"
+side = -1
+phase_m = 3.956545
+
+[[track]]
+node = "track_r_20"
+side = -1
+phase_m = 4.159445
+
+[[track]]
+node = "track_r_21"
+side = -1
+phase_m = 4.362344
+
+[[track]]
+node = "track_r_22"
+side = -1
+phase_m = 4.565244
+
+[[track]]
+node = "track_r_23"
+side = -1
+phase_m = 4.768144
+
+[[track]]
+node = "track_r_24"
+side = -1
+phase_m = 4.971044
+
+[[track]]
+node = "track_r_25"
+side = -1
+phase_m = 5.173943
+
+[[track]]
+node = "track_r_26"
+side = -1
+phase_m = 5.376843
+
+[[track]]
+node = "track_r_27"
+side = -1
+phase_m = 5.579743
+
+[[track]]
+node = "track_r_28"
+side = -1
+phase_m = 5.782642
+
+[[track]]
+node = "track_r_29"
+side = -1
+phase_m = 5.985542
+
+[[track]]
+node = "track_r_30"
+side = -1
+phase_m = 6.188442
+
+[[track]]
+node = "track_r_31"
+side = -1
+phase_m = 6.391342
+
+[[track]]
+node = "track_r_32"
+side = -1
+phase_m = 6.594241
+
+[[track]]
+node = "track_r_33"
+side = -1
+phase_m = 6.797141
+
+[[track]]
+node = "track_r_34"
+side = -1
+phase_m = 7.000041
+
+[[track]]
+node = "track_r_35"
+side = -1
+phase_m = 7.202941
+
+[[track]]
+node = "track_r_36"
+side = -1
+phase_m = 7.405840
+
+[[track]]
+node = "track_r_37"
+side = -1
+phase_m = 7.608740
+
+[[track]]
+node = "track_r_38"
+side = -1
+phase_m = 7.811640
+
+[[track]]
+node = "track_r_39"
+side = -1
+phase_m = 8.014540
+
+[[track]]
+node = "track_r_40"
+side = -1
+phase_m = 8.217439
+
+[[track]]
+node = "track_r_41"
+side = -1
+phase_m = 8.420339
+
+[[track]]
+node = "track_r_42"
+side = -1
+phase_m = 8.623239
+
+[[track]]
+node = "track_r_43"
+side = -1
+phase_m = 8.826139
+
+[[track]]
+node = "track_r_44"
+side = -1
+phase_m = 9.029038
+
+[[track]]
+node = "track_r_45"
+side = -1
+phase_m = 9.231938
+
+[[track]]
+node = "track_r_46"
+side = -1
+phase_m = 9.434838
+
+[[track]]
+node = "track_r_47"
+side = -1
+phase_m = 9.637737
+
+[[track]]
+node = "track_r_48"
+side = -1
+phase_m = 9.840637
+
+[[track]]
+node = "track_r_49"
+side = -1
+phase_m = 10.043537
+
+[[wheel]]
+node = "sprocket_l"
+side = 1
+radius_m = 0.335
+
+[[wheel]]
+node = "idler_l"
+side = 1
+radius_m = 0.335
+
+[[wheel]]
+node = "sprocket_r"
+side = -1
+radius_m = 0.335
+
+[[wheel]]
+node = "idler_r"
+side = -1
+radius_m = 0.335
+
+[[cylinder]]
+base = "boom_l_base"
+end = "boom_l_end"
+barrel = "boom_l_barrel"
+shaft = "boom_l_rod"
+barrel_length_m = 1.78
+pin_axis = [1, 0, 0]
+
+[[cylinder]]
+base = "boom_r_base"
+end = "boom_r_end"
+barrel = "boom_r_barrel"
+shaft = "boom_r_rod"
+barrel_length_m = 1.78
+pin_axis = [1, 0, 0]
+
+[[cylinder]]
+base = "armc_base"
+end = "armc_end"
+barrel = "armc_barrel"
+shaft = "armc_rod"
+barrel_length_m = 2.05
+pin_axis = [1, 0, 0]
+
+[[cylinder]]
+base = "tilt_l_base"
+end = "tilt_l_end"
+barrel = "tilt_l_barrel"
+shaft = "tilt_l_rod"
+barrel_length_m = 0.14
+pin_axis = [0, 0, 1]
+
+[[cylinder]]
+base = "tilt_r_base"
+end = "tilt_r_end"
+barrel = "tilt_r_barrel"
+shaft = "tilt_r_rod"
+barrel_length_m = 0.14
+pin_axis = [0, 0, 1]

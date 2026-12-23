@@ -17,6 +17,17 @@ Varje punkt är märkt:
 - **[Spelet]** Cirka 160 000 trianglar och en modellfil på 9 MB går bra.
 - **[Tolkning]** Överlappande skärande delar som sitter på olika kroppar bör undvikas. Vi tog bort ett sådant överlapp samtidigt som vikten flyttades, så vi vet inte hur mycket det betydde.
 
+## Bandgrävare
+
+Utläst ur en bandgrävare från Steam Workshop som fungerar i spelet. Vår egen är inte provad än.
+
+- Larver kräver `[[track_pair]]` och `[[hydrostatic_drive]]` ihop. `flat_length` är halva den raka längden, och `radius` räknas från `axle_y` ner till marken.
+- I riggen är `[path]` larvens bana sedd från sidan, med (z, y)-punkter jämnt fördelade från nere fram, framåt, upp och bakåt. Varje platta är en egen del ritad platt mot marken, och `phase_m` är dess plats längs banan.
+- En led klarar inte mer än ±175 grader. Tre leder i rad med lätta mellandelar ger drygt ett varv åt varje håll.
+- Spelets redskap har öppningen framåt. Fästet på en grävare måste därför ritas bakvänt och vridas 180 grader av leder i startläget. Här gör rotorn det.
+- Mellandelar mellan två leder ska få mycket större tröghet än i verkligheten (`inertia`), annars blir kedjan svag när skopan är full.
+- Delar som ett skript vrider med `:turn` behöver en tom underdel med namnet `<del>_axis` som visar axeln, och `<del>_axis2` för en andra axel.
+
 ## Skript
 
 - **[Spelet]** `step`, `render` och `cab` delar inga variabler. Ett sätt att skicka värden är små dolda leder: `step` kör dem till en vinkel och `cab` läser av den. Läs inte värdet förrän leden har stått still i cirka 0,1 s, annars syns mellanlägen.

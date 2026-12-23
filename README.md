@@ -108,10 +108,22 @@ Kräver Python 3.13 med `bpy` (Blender) och `lupa`.
 
 Alla mått, massor, leder och cylindrar finns i `src/fg2428/spec.py`. Filerna i `mods/` är genererade.
 
-## Volvo EC300 med engcon EC333 (påbörjad)
+## Volvo EC300 med engcon EC333 (alfa 1)
 
-Modellen är ritad efter Volvos och engcons måttritningar, med hytt, hydraulik, skoplänkage, tiltrotator och skopa. **Den går inte att ladda i spelet än**, eftersom maskinfilen med larver och skopa saknas.
+Bandgrävare med larver, sväng, bom, sticka, skoplänkage och tiltrotator, och tre redskap som egna föremål: grävskopa 1,5 m, planeringsskopa 2,2 m och avjämningsbalk 3,0 m. **Inte provad i spelet än.** Djupmätning och djupstopp kommer i nästa steg.
 
-- `src/ec300/spec.py`: mått, leder och cylindrar. `src/ec300/check_geometry.py` jämför med Volvos räckvidd, djup och cylinderslag.
-- `src/ec300/build.py`: bygger `mods/ec300/ec300.mesh`.
-- `src/ec300/tools.py`: redskapen, var sin fil i `mods/ec300`: grävskopa 1,5 m, planeringsskopa 2,2 m och avjämningsbalk 3,0 m. De ska hakas på i S80-fästet under tiltrotatorn.
+| Rörelse | Tangent | Spak |
+|---|---|---|
+| Köra, svänga | W/S, A/D | Pedaler |
+| Svänga överbyggnaden | J/L | Vänster x |
+| Sticka ut, in | Upp/Ner | Vänster y |
+| Bom upp, ner | I/K | Höger y |
+| Skopa in, ut | Vänster/Höger | Höger x |
+| Tilt vänster, höger | U/O | Hatt vänster/höger, höger spak |
+| Rotor vänster, höger | Q/E | Knapp 1/2, höger spak |
+| Redskapslås | Y | Knapp 3, höger spak |
+
+- `src/ec300/spec.py`: mått, leder och cylindrar. `check_geometry.py` jämför med Volvos tabell, `check_stability.py` räknar på om ledkedjan håller ihop med full skopa.
+- `src/ec300/build.py` och `tools.py`: bygger maskinens och redskapens `.mesh`.
+- `src/ec300/gen_toml.py`: skriver spelfilerna till `mods/ec300`. Skripten är `work.luau`, `render.luau` (länkaget) och `cab.luau` (spakar och pedaler).
+- Kontroll: `python tests/test_ec300.py`.

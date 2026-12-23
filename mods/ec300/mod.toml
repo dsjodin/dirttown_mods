@@ -1,0 +1,20 @@
+format = 2
+id = "ec300_mod"
+name = "Volvo EC300 engcon - Alfa 1"
+version = 1
+
+[[item]]
+id = "ec300"
+file = "ec300.toml"
+
+[[item]]
+id = "ec300_grop"
+file = "ec300_grop.toml"
+
+[[item]]
+id = "ec300_planering"
+file = "ec300_planering.toml"
+
+[[item]]
+id = "ec300_balk"
+file = "ec300_balk.toml"

@@ -77,8 +77,14 @@ def main():
     for c in spec.CYLS:
         A, B = T[c[1]] @ V(c[2]), T[c[3]] @ V(c[4]); pin = T[c[1]].to_3x3() @ V(c[10]); r = lambda ax: Matrix(spec.aim(ax, pin)).transposed().to_4x4()
         cyl[c[0] + "_barrel"] = Matrix.Translation(A) @ r(B - A) @ Matrix.Translation(-V(c[2])); cyl[c[0] + "_rod"] = Matrix.Translation(B) @ r(A - B) @ Matrix.Translation(-V(c[4]))
+    if not FG:                               # som render.luau och [[track]] i riggen
+        for n, a in spec.link_turns(-q.get("curl", 0)).items():
+            i = names.index(n); par = parts[i][1]; base = cyl.get(names[par], T["arm"]); cyl[n] = base @ Matrix.Translation(piv[i]) @ Matrix.Rotation(math.radians(a), 4, "X") @ Matrix.Translation(-piv[i])
+        for s in "lr":
+            for k, (z, y, a, _) in enumerate(spec.track_shoes()[0]): i = names.index("track_%s_%02d" % (s, k)); cyl[names[i]] = Matrix.Translation(piv[i]) @ Matrix.Rotation(math.radians(a), 4, "X") @ Matrix.Translation(-piv[i])
     jobs = [(names, piv, d, vo, idx, r) for r in rng]
-    if tool: tp, tr_, td, tvo, tidx = load(tool); jobs += [(["head"] * len(tp), [tp[0][2]] * len(tp), td, tvo, tidx, r) for r in tr_]
+    if tool:
+        kind = os.path.basename(tool)[6:-5]; at = V(spec.BAR) - V((0, -spec.H_PIN - spec.FLOOR[kind], spec.PA)); tp, tr_, td, tvo, tidx = load(tool); jobs += [(["head"] * len(tp), [at] * len(tp), td, tvo, tidx, r) for r in tr_]
     for names, piv, d, vo, idx, (pi, slot, i0, ic, v0) in jobs:
         if slot == 5 or names[pi] in dark: continue
         tr = idx[i0:i0 + ic]; nv = max(tr) + 1; vs, no = [], []

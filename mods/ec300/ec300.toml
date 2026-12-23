@@ -1,0 +1,671 @@
+# Volvo EC300 med engcon EC333. GENERERAD av src/ec300/gen_toml.py. Andra i src, inte har.
+# x vanster, y upp, z framat. Marken mitt under svangkransen ar noll.
+name = "Volvo EC300 engcon"
+
+[scripts]
+step = "work.luau"
+render = "render.luau"
+cab = "cab.luau"
+
+[[body]]
+name = "chassis"
+part = "chassis"
+mass = 11000
+center_of_mass = [0, 0.38, 0]
+inertia_box = [1.55, 0.35, 2.4]
+friction = 0.6
+damping = { linear = 0.05, angular = 0.75 }
+hull = true
+shape = [{ box = [0.62, 0.2, 0.78], at = [0, 0.66, 0], grains = true }, { box = [0.3, 0.27, 2.05], at = [1.295, 0.44, 0], grains = true }, { box = [0.3, 0.27, 2.05], at = [-1.295, 0.44, 0], grains = true }, { box = [0.68, 0.04, 0.68], at = [0, 0.95, 0], grains = true }]
+
+[[body]]
+name = "ring_a"
+origin = [0, 1.05, 0]
+mass = 900
+center_of_mass = [0, 1.05, 0]
+inertia = [9000, 13000, 9000]
+friction = 0.2
+damping = { linear = 0.05, angular = 0.5 }
+sleeps = false
+solver = { velocity_steps = 60, position_steps = 12 }
+shape = [{ box = [0.08, 0.04, 0.08], at = [0, 1.05, 0], ground = false }]
+
+[[body]]
+name = "ring_b"
+origin = [0, 1.05, 0]
+mass = 750
+center_of_mass = [0, 1.05, 0]
+inertia = [7000, 10000, 7000]
+friction = 0.2
+damping = { linear = 0.05, angular = 0.5 }
+sleeps = false
+solver = { velocity_steps = 60, position_steps = 12 }
+shape = [{ box = [0.08, 0.04, 0.08], at = [0, 1.05, 0], ground = false }]
+
+[[body]]
+name = "house"
+origin = [0, 1.05, 0]
+part = "house"
+mass = 11900
+center_of_mass = [0, 1.6, -1.05]
+inertia_box = [1.4, 0.85, 2]
+friction = 0.6
+damping = { linear = 0.05, angular = 0.50 }
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
+shape = [{ box = [1.42, 0.11, 1.95], at = [0, 1.29, -0.95], grains = true }, { box = [0.48, 0.82, 0.86], at = [0.94, 2.24, 0.48], grains = true }, { box = [1.42, 0.5, 1.2], at = [0, 1.93, -1.6], grains = true }, { box = [1.25, 0.62, 0.3], at = [0, 1.9, -2.78], grains = true }, { box = [0.44, 0.3, 0.85], at = [-0.98, 1.72, 0.5], grains = true }]
+
+[[body]]
+name = "boom"
+origin = [0, 2.06, 0.16]
+part = "boom"
+drawn = "joint"
+mass = 2450
+center_of_mass = [0, 4.2201, 2.1286]
+inertia = [9500, 9500, 900]
+friction = 0.6
+damping = { linear = 0.05, angular = 0.3 }
+sleeps = false
+solver = { velocity_steps = 60, position_steps = 12 }
+shape = [{ box = [0.19, 0.24, 1.1424], at = [0, 3.3154, 1.0019], rot_deg = [-57.20, 0, 0], ground = false, grains = true }, { box = [0.19, 0.2, 1.614], at = [0, 4.8812, 3.3232], rot_deg = [-17.81, 0, 0], ground = false, grains = true }]
+
+[[body]]
+name = "arm"
+origin = [0, 5.5298, 5.3042]
+part = "arm"
+drawn = "joint"
+mass = 1500
+center_of_mass = [0, 4.4798, 5.5542]
+inertia = [1700, 1700, 300]
+friction = 0.6
+damping = { linear = 0.05, angular = 0.3 }
+sleeps = false
+solver = { velocity_steps = 60, position_steps = 12 }
+shape = [{ box = [0.17, 0.85, 0.17], at = [0, 4.5798, 5.4242], ground = false, grains = true }]
+
+[[body]]
+name = "hitch"
+origin = [0, 2.4898, 5.2482]
+part = "hitch"
+drawn = "joint"
+mass = 500
+center_of_mass = [0, 2.2398, 5.5002]
+inertia = [420, 420, 420]
+friction = 0.2
+damping = { linear = 0.05, angular = 0.5 }
+sleeps = false
+solver = { velocity_steps = 80, position_steps = 16 }
+shape = [{ box = [0.2, 0.08, 0.18], at = [0, 2.3198, 5.5002], ground = false }]
+
+[[body]]
+name = "tilt"
+origin = [0, 1.7828, 5.5002]
+part = "tilt"
+drawn = "joint"
+mass = 420
+center_of_mass = [0, 1.6898, 5.5002]
+inertia = [380, 380, 380]
+friction = 0.2
+damping = { linear = 0.05, angular = 0.5 }
+sleeps = false
+solver = { velocity_steps = 80, position_steps = 16 }
+shape = [{ box = [0.18, 0.05, 0.18], at = [0, 1.6898, 5.5002], ground = false }]
+
+[[body]]
+name = "rot_a"
+origin = [0, 1.6098, 5.5002]
+part = "rot_a"
+drawn = "joint"
+mass = 200
+center_of_mass = [0, 1.6098, 5.5002]
+inertia = [340, 360, 340]
+friction = 0.2
+damping = { linear = 0.05, angular = 0.5 }
+sleeps = false
+solver = { velocity_steps = 80, position_steps = 16 }
+shape = [{ box = [0.05, 0.05, 0.05], at = [0, 1.6098, 5.5002], ground = false }]
+
+[[body]]
+name = "rot_b"
+origin = [0, 1.6098, 5.5002]
+part = "rot_b"
+drawn = "joint"
+mass = 200
+center_of_mass = [0, 1.6098, 5.5002]
+inertia = [340, 360, 340]
+friction = 0.2
+damping = { linear = 0.05, angular = 0.5 }
+sleeps = false
+solver = { velocity_steps = 80, position_steps = 16 }
+shape = [{ box = [0.05, 0.05, 0.05], at = [0, 1.6098, 5.5002], ground = false }]
+
+[[body]]
+name = "head"
+origin = [0, 1.6098, 5.5002]
+part = "head"
+drawn = "joint"
+mass = 250
+center_of_mass = [0, 1.6098, 5.5002]
+inertia = [340, 360, 340]
+friction = 0.2
+damping = { linear = 0.05, angular = 0.5 }
+sleeps = false
+solver = { velocity_steps = 80, position_steps = 16 }
+shape = [{ box = [0.14, 0.05, 0.14], at = [0, 1.6098, 5.5002], ground = false }]
+
+[[joint]]
+name = "slew"
+kind = "hinge"
+parent = "chassis"
+child = "ring_a"
+at = [0, 1.05, 0]
+axis = [0, 1, 0]
+min_deg = -175
+max_deg = 175
+start_deg = 0
+
+[[joint]]
+name = "slew_b"
+kind = "hinge"
+parent = "ring_a"
+child = "ring_b"
+at = [0, 1.05, 0]
+axis = [0, 1, 0]
+min_deg = -175
+max_deg = 175
+start_deg = 0
+
+[[joint]]
+name = "slew_c"
+kind = "hinge"
+parent = "ring_b"
+child = "house"
+at = [0, 1.05, 0]
+axis = [0, 1, 0]
+min_deg = -175
+max_deg = 175
+start_deg = 0
+
+[[joint]]
+name = "boom"
+kind = "hinge"
+parent = "house"
+child = "boom"
+at = [0, 2.06, 0.16]
+axis = [-1, 0, 0]
+min_deg = -84
+max_deg = 23
+start_deg = 0
+
+[[joint]]
+name = "arm"
+kind = "hinge"
+parent = "boom"
+child = "arm"
+at = [0, 5.5298, 5.3042]
+axis = [-1, 0, 0]
+min_deg = -26
+max_deg = 104
+start_deg = 0
+
+[[joint]]
+name = "curl"
+kind = "hinge"
+parent = "arm"
+child = "hitch"
+at = [0, 2.4898, 5.2482]
+axis = [1, 0, 0]
+min_deg = -70.2
+max_deg = 104.8
+start_deg = 0
+
+[[joint]]
+name = "tilt"
+kind = "hinge"
+parent = "hitch"
+child = "tilt"
+at = [0, 1.7828, 5.5002]
+axis = [0, 0, 1]
+min_deg = -45
+max_deg = 45
+start_deg = 0
+
+[[joint]]
+name = "rotor"
+kind = "hinge"
+parent = "tilt"
+child = "rot_a"
+at = [0, 1.6098, 5.5002]
+axis = [0, -1, 0]
+min_deg = -175
+max_deg = 175
+start_deg = 60
+
+[[joint]]
+name = "rotor_b"
+kind = "hinge"
+parent = "rot_a"
+child = "rot_b"
+at = [0, 1.6098, 5.5002]
+axis = [0, -1, 0]
+min_deg = -175
+max_deg = 175
+start_deg = 60
+
+[[joint]]
+name = "rotor_c"
+kind = "hinge"
+parent = "rot_b"
+child = "head"
+at = [0, 1.6098, 5.5002]
+axis = [0, -1, 0]
+min_deg = -175
+max_deg = 175
+start_deg = 60
+
+[[ram]]
+name = "slew_ram"
+joint = "slew"
+pump = "pump"
+ask = "swing.value"
+rate_deg = 16
+relief = 420000
+inertia = 330000
+hung_reach = 7.2
+damping = 5
+yields = false
+
+[[ram]]
+name = "slew_b_ram"
+joint = "slew_b"
+pump = "pump"
+ask = "swing.value"
+rate_deg = 16
+relief = 420000
+inertia = 330000
+hung_reach = 7.2
+damping = 5
+yields = false
+
+[[ram]]
+name = "slew_c_ram"
+joint = "slew_c"
+pump = "pump"
+ask = "swing.value"
+rate_deg = 16
+relief = 420000
+inertia = 330000
+hung_reach = 7.2
+damping = 5
+yields = false
+
+[[ram]]
+name = "boom_ram"
+joint = "boom"
+pump = "pump"
+ask = "boom_ctrl.value"
+rate_deg = 20
+force = 1026000
+lever = 0.9
+inertia = 190000
+hung_reach = 7.6
+damping = 4
+yields = true
+
+[[ram]]
+name = "arm_ram"
+joint = "arm"
+pump = "pump"
+ask = "arm_ctrl.value"
+rate_deg = 30
+force = 588000
+lever = 0.95
+inertia = 21000
+hung_reach = 4
+damping = 2.8
+yields = true
+
+[[ram]]
+name = "curl_ram"
+joint = "curl"
+pump = "pump"
+ask = "bucket_ctrl.value"
+rate_deg = 48
+force = 513000
+lever = 0.62
+inertia = 2600
+hung_reach = 1.9
+damping = 4
+yields = true
+
+[[ram]]
+name = "tilt_ram"
+joint = "tilt"
+pump = "pump"
+ask = "tilt_ctrl.value"
+rate_deg = 32
+relief = 130000
+inertia = 900
+hung_reach = 1.1
+damping = 3
+yields = false
+
+[[ram]]
+name = "rotor_ram"
+joint = "rotor"
+pump = "pump"
+ask = "rotor_ctrl.value"
+rate_deg = 22
+relief = 110000
+inertia = 900
+hung_reach = 1.1
+damping = 3
+yields = false
+
+[[ram]]
+name = "rotor_b_ram"
+joint = "rotor_b"
+pump = "pump"
+ask = "rotor_ctrl.value"
+rate_deg = 22
+relief = 110000
+inertia = 900
+hung_reach = 1.1
+damping = 3
+yields = false
+
+[[ram]]
+name = "rotor_c_ram"
+joint = "rotor_c"
+pump = "pump"
+ask = "rotor_ctrl.value"
+rate_deg = 22
+relief = 110000
+inertia = 900
+hung_reach = 1.1
+damping = 3
+yields = false
+
+[[track_pair]]
+name = "tracks"
+x = 1.295
+axle_y = 0.406
+stations = 16
+spacing = 0.2677
+radius = 0.406
+width = 0.6
+seat = 0.002
+friction = 1.35
+keyed = 1
+shear_gain = 0.15
+wear = 0
+flat_length = 2.0075
+longitudinal_friction = 1.8
+lateral_friction = 0.48
+rolling_resistance = 0.04
+compact_depth = 0.02
+
+[[engine]]
+name = "engine"
+seat = "cab"
+start_s = 1.15
+idle_rpm = 800
+rated_rpm = 1800
+power = 260000
+governor = { range = "range.position", range_rpm = [1150, 1400, 1600], load_rpm = 350, demand = "drive.push", demand_free = 0.25, demand_full = 0.70 }
+
+[[pump]]
+name = "pump"
+engine = "engine"
+
+[[hydrostatic_drive]]
+name = "drive"
+engine = "engine"
+tracks = "tracks"
+left = "track_l.value"
+right = "track_r.value"
+range = { share = "range.value" }
+rimpull = 360000
+top_speed = 1.556
+stroke_s = 0.6
+brake_rise_s = 0.4
+pivot_speed = 0.65
+turn_speed = 0.5
+load_sense = 1
+
+[[seat]]
+name = "cab"
+body = "house"
+eye = [0.938, 2.47, 0.02]
+fov_deg = 80
+tool_forward = "house"
+cab_follow = [0, 0.55, 0.7]
+chase_focus = { body = "house", at = [0, 1.9, 1.6], up = 0.7 }
+chase_set = "work"
+chase_distance_scale = 1.25
+chase_elevation_offset_deg = 8
+
+[[control]]
+name = "swing"
+label = "Swing"
+kind = "axis"
+ends = ["right", "left"]
+key = "J / L"
+pad = "-LS x"
+stick = "-left x"
+
+[[control]]
+name = "arm_ctrl"
+label = "Arm"
+kind = "axis"
+ends = ["in", "out"]
+key = "Up / Down"
+pad = "LS y"
+stick = "left y"
+
+[[control]]
+name = "boom_ctrl"
+label = "Boom"
+kind = "axis"
+ends = ["lower", "raise"]
+key = "I / K"
+pad = "-RS y"
+stick = "-right y"
+
+[[control]]
+name = "bucket_ctrl"
+label = "Bucket"
+kind = "axis"
+ends = ["dump", "curl"]
+key = "Left / Right"
+pad = "-RS x"
+stick = "-right x"
+
+[[control]]
+name = "tilt_ctrl"
+label = "Tilt"
+kind = "axis"
+ends = ["left", "right"]
+key = "O / U"
+stick = "right hat right / right hat left"
+
+[[control]]
+name = "rotor_ctrl"
+label = "Rotate tool"
+kind = "axis"
+ends = ["left", "right"]
+key = "E / Q"
+stick = "right button 2 / right button 1"
+
+[[control]]
+name = "track_l"
+label = "Left track"
+kind = "axis"
+ends = ["reverse", "forward"]
+key = ["W / S", "D / A"]
+pad = "LT / LB"
+stick = "pedals y"
+
+[[control]]
+name = "track_r"
+label = "Right track"
+kind = "axis"
+ends = ["reverse", "forward"]
+key = ["W / S", "A / D"]
+pad = "RT / RB"
+stick = "pedals x"
+
+[[control]]
+name = "range"
+kind = "select"
+positions = [0.35, 0.643, 1]
+start = 2
+
+[[control]]
+name = "lock"
+label = "Attachment lock"
+kind = "press"
+key = "Y"
+stick = "right button 3"
+
+[bracket]
+body = "head"
+bar = [0, 1.4698, 5.7522]
+curl = "curl_ram"
+release = { joint = "arm", min_deg = -30 }
+lock = "lock.value"
+lock_reach = 0.45
+assist_s = 0.5
+ask_reach = 5
+keep_reach = 10
+
+[[recovery]]
+body = "chassis"
+side = "front"
+at = [0.45, 0.6, 0.8]
+through = [1, 0, 0]
+drawn = false
+
+[[recovery]]
+body = "chassis"
+side = "front"
+at = [-0.45, 0.6, 0.8]
+through = [1, 0, 0]
+drawn = false
+
+[[recovery]]
+body = "chassis"
+side = "rear"
+at = [0.45, 0.6, -0.8]
+through = [1, 0, 0]
+drawn = false
+
+[[recovery]]
+body = "chassis"
+side = "rear"
+at = [-0.45, 0.6, -0.8]
+through = [1, 0, 0]
+drawn = false
+
+[model]
+file = "ec300.mesh"
+rig = "ec300_rig.toml"
+axes = ["left", "up", "forward"]
+offset = [0, 0, 0]
+frames = [{ body = "house" }]
+inside = ["cab_stick_l", "cab_stick_r", "cab_pedal_l", "cab_pedal_r"]
+see = true
+color = [0.984, 0.733, 0.063]
+trim = [0.235, 0.239, 0.231]
+
+[model.paint]
+frame = [0.235, 0.239, 0.231]
+hood = [0.984, 0.733, 0.063]
+
+[[lamp]]
+part = "house"
+at = [0.57, 3.16, 1.02]
+aim = [0, -0.2873, 0.9578]
+
+[[lamp]]
+part = "house"
+at = [1.31, 3.16, 1.02]
+aim = [0, -0.2873, 0.9578]
+
+[[lamp]]
+part = "house"
+at = [-0.99, 1.7, 1.46]
+aim = [0, -0.1483, 0.9889]
+
+[[lamp]]
+part = "house"
+at = [-0.77, 1.7, 1.46]
+aim = [0, -0.1483, 0.9889]
+
+[[lamp]]
+part = "boom"
+at = [0.3, 5.0666, 2.7398]
+aim = [0, -0.6, 0.8]
+
+[[lamp]]
+kind = "backup"
+part = "house"
+at = [0.9, 2.45, -2.85]
+aim = [0, -0.2873, -0.9578]
+
+[[lamp]]
+kind = "tail"
+part = "house"
+at = [1.08, 1.56, -2.98]
+aim = [0, 0, -1]
+
+[[lamp]]
+part = "boom"
+at = [-0.3, 5.0666, 2.7398]
+aim = [0, -0.6, 0.8]
+
+[[lamp]]
+kind = "backup"
+part = "house"
+at = [-0.9, 2.45, -2.85]
+aim = [0, -0.2873, -0.9578]
+
+[[lamp]]
+kind = "tail"
+part = "house"
+at = [-1.08, 1.56, -2.98]
+aim = [0, 0, -1]
+
+[warning_light]
+part = "house"
+at = [0.58, 3.24, -0.06]
+
+[exhaust]
+part = "house"
+at = [0.406, 3.11, -2.13]
+aim = [0, 0.75, -0.66]
+
+[[engine_voice]]
+name = "d8"
+engine = "engine"
+cylinders = 6
+strokes = 4
+ignition = "compression"
+gain = 0.46
+pipe_m = 1.4
+muffler_m = 0.8
+stack_m = 0.8
+turbo = 1.1
+fan = 1
+knock = 0.95
+block_modes_hz = [350, 680, 1120, 1600, 2500]
+load_lift = 0.6
+packing_hz = 1000
+intake = 0.3
+intake_hz = 85
+valves = 0.9
+spool_s = 1
+
+[[pump_voice]]
+pump = "pump"
+whine = true

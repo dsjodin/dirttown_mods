@@ -1,24 +1,36 @@
 """Volvos matt mot modellens leder: slag, rackvidd, djup och lankagets hela rorelse"""
 from spec import *
+J = {j[0]: j for j in JOINTS}; R = lambda n: J[n][6:8]
+
+
 def pose(boom, arm, curl=0):
+    """ledvinklar som i spelet -> flyttar punkter pa stickan och pa redskapsfastet"""
     f = lambda p: rot(rot(p, A, arm), BF, boom)
-    return f, lambda p: f(rot(p, T, curl))
-CB, Q, P = (0, *BC), (0, BF[1] + AQ[0], BF[2] + AQ[1]), (0, BF[1] + BP[0], BF[2] + BP[1])
+    return f, lambda p: f(rot(p, T, -curl))
+
+
+CB, P, Q = CYLS[0][2], CYLS[0][4], CYLS[2][2]
+TOOTH = rot((0, T[1] - BUCKET_R, T[2]), T, -LEVEL)          # Volvos skopa direkt pa stickan
+
+
+def lengths(n):
+    """cylinderns kortaste och langsta lage over ledens hela rorelse"""
+    lo, hi = R(n); a = [lo + (hi - lo) * i / 60 for i in range(61)]
+    v = [dist(CB, rot(P, BF, x)) if n == "boom" else dist(Q, rot(C, A, x)) if n == "arm" else dist(D, knee(rot(B, T, -x))) for x in a]
+    return min(v), max(v)
+
+
 if __name__ == "__main__":
-    J = {j[0]: j for j in JOINTS}; r = lambda n: J[n][6:8]
-    cyl = {"bom": [dist(CB, rot(P, BF, a)) for a in r("boom_lift")], "sticka": [dist(Q, rot(C, A, a)) for a in r("arm_reach")]}
-    ks = [(a, knee(rot(B, T, a))) for a in range(r("bucket_curl")[0], r("bucket_curl")[1] + 1, 5)]; cyl["skopa"] = [dist(D, ks[0][1]), dist(D, ks[-1][1])]
-    for n, s in (("bom", 1.480), ("sticka", 1.745), ("skopa", 1.140)): print("%-7s langd %.2f till %.2f, slag %.2f (Volvo %.2f)" % (n, *cyl[n], abs(cyl[n][1] - cyl[n][0]), s))
-    print("skopled:", [(a, round(dist(D, k), 2), *(round(v) for v in linkage(a))) for a, k in ks][::3])
-    tooth = (0, T[1] - BUCKET_R, T[2]); best = {"rackvidd": (0, 10.715), "djup": (0, 7.345), "hojd": (0, 9.99)}
-    for bo in range(-50, 64, 3):
-        for ar in range(r("arm_reach")[0], r("arm_reach")[1] + 1, 4):
-            for cu in range(r("bucket_curl")[0], r("bucket_curl")[1] + 1, 5):
-                p = pose(bo, ar, cu)[1](tooth)
-                for k, v in (("rackvidd", p[2]), ("djup", -p[1]), ("hojd", p[1])): best[k] = (max(best[k][0], v), best[k][1])
+    for n, s in (("boom", 1.480), ("arm", 1.745), ("curl", 1.140)): a, b = lengths(n); print("%-5s cylinder %.2f till %.2f m, slag %.2f (Volvo %.2f)" % (n, a, b, b - a, s))
+    best = {"rackvidd": (0, 10.715), "djup": (0, 7.345), "hojd": (0, 9.99)}
+    steps = lambda n, k: [R(n)[0] + (R(n)[1] - R(n)[0]) * i / k for i in range(k + 1)]
+    for bo in steps("boom", 36):
+        for ar in steps("arm", 32):
+            for cu in steps("curl", 34):
+                p = pose(bo, ar, cu)[1](TOOTH)
+                for k, v in (("rackvidd", p[2] if p[1] < .3 else 0), ("djup", -p[1]), ("hojd", p[1])): best[k] = (max(best[k][0], v), best[k][1])
     print({k: "%.2f m (Volvo %.2f)" % v for k, v in best.items()})
     # bomcylindrarna ska ga fria fran hytten (inre vagg x = 0,454) och bommens livplat (0,207)
     for c in CYLS[:2]:
         x = abs(c[2][0]); r = c[8]; print(c[0], "fritt mot hytt %.3f, mot bom %.3f m" % (.454 - x - r, x - r - .207)); assert .454 - x - r > 0 and x - r > .207
-    s0 = {n: start(n) for n in ("boom_lift", "arm_reach", "bucket_curl")}; tip = tool(0, 0, H_PIN + BUCKET_R); lo = min(pose(s0["boom_lift"], s0["arm_reach"], s0["bucket_curl"])[1](p)[1] for p in (tip, tool(0, -.8, H_PIN + .9), tool(0, .8, H_PIN + .9), tool(0, -.6, H_PIN + 1.4), tool(0, .6, H_PIN + 1.4)))
-    print("startlage: skopans lagsta punkt cirka %.2f m over marken" % lo); assert lo > .05
+    for n, y in FLOOR.items(): print("startlage: %s %.2f m over marken" % (n, M0[1] + y)); assert M0[1] + y > .15

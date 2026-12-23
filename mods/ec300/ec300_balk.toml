@@ -1,0 +1,42 @@
+# GENERERAD av src/ec300/gen_toml.py
+name = "Avjamningsbalk 3,0 m (EC300)"
+
+[[body]]
+name = "bucket"
+part = "bucket"
+mass = 850
+cut = { sharpness = 0.035 }
+shape = [
+  { box = [1.5, 0.13, 0.026], at = [0, 0.13, 0.425], grains = true },
+  { box = [1.5, 0.13, 0.026], at = [0, 0.13, -0.425], grains = true },
+  { box = [1.5, 0.055, 0.055], at = [0, 0.328, 0.34], grains = true },
+  { box = [1.5, 0.055, 0.055], at = [0, 0.328, -0.34], grains = true },
+  { box = [0.4, 0.04, 0.36], at = [0, 0.538, 0] },
+  { box = [0.04, 0.1, 0.3], at = [0.333, 0.868, 0] },
+  { box = [0.04, 0.1, 0.3], at = [-0.333, 0.868, 0] },
+]
+
+[hooks]
+offset = [0, -0.898, -0.252]
+bar = [0, 0, 0]
+ear_x = 0.333
+seat_radius = 0.06
+
+[[recovery]]
+body = "bucket"
+side = "rear"
+name = "hook"
+at = [0, 0.898, -0.252]
+through = [1, 0, 0]
+face = [0, 0.8, -0.6]
+drawn = false
+
+[model]
+file = "ec300_balk.mesh"
+axes = ["left", "up", "forward"]
+offset = [0, 0, 0]
+color = [0.235, 0.239, 0.231]
+trim = [0.141, 0.149, 0.165]
+
+[model.paint]
+frame = [0.235, 0.239, 0.231]

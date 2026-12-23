@@ -1,0 +1,67 @@
+# GENERERAD av src/ec300/gen_toml.py
+name = "Gravskopa 1,5 m (EC300)"
+
+[[body]]
+name = "bucket"
+part = "bucket"
+mass = 1150
+cut = { sharpness = 0.02 }
+shape = [
+  { box = [0.75, 0.025, 0.1], at = [0, 0.025, 0.8], grains = true, mouth = true },
+  { box = [0.75, 0.025, 0.1421], at = [0, 0.049, 0.6643], rot_deg = [-170.12, 0, 0], grains = true },
+  { box = [0.75, 0.025, 0.1415], at = [0, 0.0645, 0.3773], rot_deg = [176.26, 0, 0], grains = true },
+  { box = [0.75, 0.025, 0.1403], at = [0, 0.0494, 0.0965], rot_deg = [177.59, 0, 0], grains = true },
+  { box = [0.75, 0.025, 0.1129], at = [0, 0.0469, -0.1547], rot_deg = [-178.28, 0, 0], grains = true },
+  { box = [0.75, 0.025, 0.0752], at = [0, 0.0753, -0.3298], rot_deg = [-159.23, 0, 0], grains = true },
+  { box = [0.75, 0.025, 0.0745], at = [0, 0.152, -0.4368], rot_deg = [-129.35, 0, 0], grains = true },
+  { box = [0.75, 0.025, 0.0929], at = [0, 0.2899, -0.499], rot_deg = [-102.45, 0, 0], grains = true },
+  { box = [0.75, 0.025, 0.1025], at = [0, 0.4764, -0.5133], rot_deg = [-87.07, 0, 0], grains = true },
+  { box = [0.75, 0.025, 0.1038], at = [0, 0.6718, -0.4785], rot_deg = [-72.84, 0, 0], grains = true },
+  { box = [0.75, 0.025, 0.1099], at = [0, 0.8665, -0.4014], rot_deg = [-64.20, 0, 0], grains = true },
+  { box = [0.75, 0.025, 0.0969], at = [0, 1.0379, -0.2971], rot_deg = [-52.39, 0, 0], grains = true },
+  { box = [0.75, 0.025, 0.2696], at = [0, 1.0469, 0], rot_deg = [12.57, 0, 0], grains = true },
+  { box = [0.025, 0.26, 0.475], at = [0.725, 0.29, 0.025], grains = true },
+  { box = [0.025, 0.26, 0.475], at = [-0.725, 0.29, 0.025], grains = true },
+  { box = [0.025, 0.2, 0.31], at = [0.725, 0.75, -0.09], grains = true },
+  { box = [0.025, 0.2, 0.31], at = [-0.725, 0.75, -0.09], grains = true },
+  { box = [0.04, 0.1, 0.3], at = [0.333, 1.226, 0] },
+  { box = [0.04, 0.1, 0.3], at = [-0.333, 1.226, 0] },
+]
+
+[hooks]
+offset = [0, -1.256, -0.252]
+bar = [0, 0, 0]
+ear_x = 0.333
+seat_radius = 0.06
+
+[bucket]
+half_width = 0.69
+depth = 1.3935
+wall_height = 1.08
+heap = 0.22
+load_half_width = 0.67
+floor_y = 0.075
+back_z = -0.4435
+lip_z = 0.9
+guard_back = [-0.2577, 1.13]
+guard_front = [0.2686, 1.0126]
+strike_lip = [0.9, 0.03]
+
+[[recovery]]
+body = "bucket"
+side = "rear"
+name = "hook"
+at = [0, 1.256, -0.252]
+through = [1, 0, 0]
+face = [0, 0.8, -0.6]
+drawn = false
+
+[model]
+file = "ec300_grop.mesh"
+axes = ["left", "up", "forward"]
+offset = [0, 0, 0]
+color = [0.235, 0.239, 0.231]
+trim = [0.141, 0.149, 0.165]
+
+[model.paint]
+frame = [0.235, 0.239, 0.231]
