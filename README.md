@@ -1,6 +1,6 @@
 # Dirt Town-mods
 
-## Veekmas FG 2428 6WD (alfa 14)
+## Veekmas FG 2428 6WD (alfa 15)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -36,7 +36,7 @@ Linjen är rak. Där vägen byter lutning trycker man J igen. Lämnar marken lin
 
 Håller samma skärkraft: bladet lyfts där det går tungt och sänks där det går lätt.
 
-1. Tryck 0 och sedan J. Extraläget slås av igen av sig självt. Displayen visar VÄNTAR och lyften körs för hand tills bladet har skurit i en och en halv sekund. Då låses den uppmätta medelkraften som MÅL. Under tiden visas råvärden varannan sekund: K = skärkraft i N (medel/störst), M = bladets höjd över marken i cm, D = eggens lägsta ände mot hjulens plan i cm, L = motorlast i procent. Ett frågetecken betyder att spelet inte lämnar värdet.
+1. Tryck 0 och sedan J. Extraläget slås av igen av sig självt. Displayen visar VÄNTAR och lyften körs för hand tills bladet har skurit i en och en halv sekund. Då låses den uppmätta medelkraften som MÅL. Håll in Upp eller Ner i en halv sekund för att ta över bladet, då kopplas trycket ur. När trycket inte är låst visas råvärden varannan sekund under körning: K = skärkraft i N (medel/störst), M = bladets höjd över marken i cm, D = eggens lägsta ände mot hjulens plan i cm, L = motorlast i procent. Ett frågetecken betyder att spelet inte lämnar värdet.
 2. Ner ger mer tryck, Upp mindre.
 3. Tryck J, eller N för flytläge, för att koppla ur.
 

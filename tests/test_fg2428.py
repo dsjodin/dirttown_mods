@@ -145,7 +145,7 @@ def test_script():
     lua = LuaRuntime(attribute_filter=None); R = {r["name"]: Ram() for r in doc["ram"]}; lev, pr = Levers(), set(); occ = [True]
     G = {"on": False, "e": 0.0, "lock": False, "c": 0.0}; J = dict.fromkeys(("height", "crossfall", "turntable", "swing", *(j["name"] for j in doc["joint"])), 0.0); P = {}; Y = {}; said = []; speed = [0.0]; F = [0.0]; J.update(height=12.0, rear_lift=18.0)
     vec = lambda v: lua.table_from(dict(zip("xyz", map(float, v))))
-    H = [None]
+    H = [None]; raw = []
     def body(n): return lua.table_from({"height": lambda _: H[0], "position": lambda _: vec(Y[n]), "up": lambda _: vec(P[n] @ (0, 1, 0)), "forward": lambda _: vec(P[n] @ (0, 0, 1))})
     def grade(n):
         assert n in [g["name"] for g in doc["grade_hold"]]
@@ -154,7 +154,7 @@ def test_script():
     ctl = {c["name"] for c in doc["control"]}
     def lever(n): assert n in ctl, n; return lev.get(n, 0.0)
     def pressed(n): assert n in ctl, n; return n in pr
-    lua.globals().machine = lua.table_from({"ram": ram, "lever": lever, "forward_speed": lambda: speed[0], "cut_force": lambda: F[0], "pressed": pressed, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: occ[0], "toast": said.append, "body": body, "grade": grade, "joint": lambda n: J[n]})
+    lua.globals().machine = lua.table_from({"ram": ram, "lever": lever, "forward_speed": lambda: speed[0], "cut_force": lambda: F[0], "pressed": pressed, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: occ[0], "toast": lambda t: (raw if t.startswith("K ") else said).append(t), "body": body, "grade": grade, "joint": lambda n: J[n]})
     lua.execute(open(os.path.join(D, "work.luau")).read() + "\nfunction auto_get() return auto end\nfunction auto_set(m) auto = m end"); Levers.lua = lua.globals(); step = lua.globals().step
     def go(n=1):
         for _ in range(n):
@@ -279,6 +279,7 @@ def test_script():
     o = press(.03, .1, start=-.15, seconds=20); assert abs(o[-120:, 0].mean() / 30 - 1) < .2, "bladet ska sanka sig till marken"
     speed[0] = 0.0; go(3); assert R["mid_raise"].u == 0 and lev["load_auto"] == 1, "haller still nar maskinen star"
     J["height"] = 0.0; Y.update(front=(0, 0, 0), moldboard=(0, .2, 0))
+    off_ = lambda: lev.lua.auto_get() is None
     def key(with_extra=False):
         if with_extra: lev["extra"] = 1.0; go()
         pr.add("height_auto"); go(); pr.clear(); go(2)
@@ -287,9 +288,9 @@ def test_script():
     key(True); assert off(); key(True); assert "load_auto" in lev
     lev["blade_float"] = 1; go(); assert "load_auto" not in lev and R["mid_raise"].f
     lev.clear(); go(2); speed[0] = 1.5; F[0] = 41200.0; go(240); lev["load_auto"] = 1; said.clear(); go(100); assert num_target() == 41, said
-    lev.clear(); go(2); speed[0] = 0.0; F[0] = 0.0; go(3); lev["load_auto"] = 1; go(90); assert not any(t.startswith("K ") for t in said); speed[0] = 1.5; F[0] = 100.0; H[0] = .31; go(130); assert re.fullmatch(r"K 100/100  M 31  D -?\d+  L \?", said[-1]), said; H[0] = None; go(130); assert "M ?" in said[-1]; speed[0] = 0.0; F[0] = 0.0; go(); assert R["mid_raise"].u == 0, "utan matning ror sig inte bladet"
+    lev.clear(); go(2); speed[0] = 0.0; F[0] = 0.0; go(3); raw.clear(); lev["load_auto"] = 1; go(90); assert not raw; speed[0] = 1.5; F[0] = 100.0; H[0] = .31; go(130); assert re.fullmatch(r"K 100/100  M 31  D -?\d+  L \?", raw[-1]), raw; H[0] = None; go(130); assert "M ?" in raw[-1]; speed[0] = 0.0; F[0] = 0.0; go(); assert R["mid_raise"].u == 0, "utan matning ror sig inte bladet"
     lev["blade_height"] = -1.0; speed[0] = 1.5; go(5); assert R["mid_raise"].u == -1, "lyften gar for hand tills bladet skar"; lev["blade_height"] = 0.0; F[0] = 2600.0; go(240); assert num_target() == 2.6, said
-    lev["blade_height"] = -1.0; go(2); lev["blade_height"] = 0.0; go(); assert num_target() == 2.8; F[0] = 5000.0; go(60); assert R["mid_raise"].u > 0; F[0] = 1000.0; go(60); assert R["mid_raise"].u < 0
+    lev["blade_height"] = -1.0; go(2); lev["blade_height"] = 0.0; go(); assert num_target() == 2.8; lev["blade_height"] = 1.0; speed[0] = 0.0; go(40); assert off_() and R["mid_raise"].u == 1, "inhallen lyft ska ta over bladet, aven stillastaende"; lev["blade_height"] = 0.0; go(); assert R["mid_raise"].u == 0; speed[0] = 1.5; F[0] = 2800.0; go(240); lev["load_auto"] = 1; go(100); assert num_target() == 2.8; F[0] = 5000.0; go(60); assert R["mid_raise"].u > 0; F[0] = 1000.0; go(60); assert R["mid_raise"].u < 0
     G.update(on=True, e=.1); go(); assert not G["on"] and "konstanttryck" in said[-1]
     F[0] = float("nan"); go(); assert "load_auto" not in lev and "ingen signal" in said[-1]; F[0] = 0.0; speed[0] = -1.0; J["height"] = 12.0; lev.clear(); go(5); speed[0] = 0.0; go(2)      # backning tommer spridarens minne
     # spridaren foljer mittbladet. Lederna ror sig med ramarna, strangen mats i ramens led

@@ -216,7 +216,7 @@ local function tooDeep()
     if not h then return low < LOAD_DEEP end
     return h < load.ground - LOAD_DIG or low < LOAD_HOLLOW
 end
--- Felsokning: medan trycket vantar visas ravardena varannan sekund, for i lost grus
+-- Felsokning: nar trycket inte ar last visas ravardena varannan sekund under korning, for i lost grus
 -- ger skarkraften nastan inget. K = kraft i N (medel/storst), M = bladets hojd over
 -- marken och D = eggens lagsta ande under hjulen i cm, L = motorlast i procent.
 local probe = { age = 0, sum = 0, count = 0, top = 0 }
@@ -289,7 +289,6 @@ local function loadHold(dt)
         end
         if load.time < 1.5 then
             load.moving, load.deep = false, false
-            measure(v, dt)
             machine.ram("mid_raise"):ask(by, 1)
             return true
         end
@@ -298,6 +297,14 @@ local function loadHold(dt)
         load.last = 0
         load.ground = overGround()
         say("KONSTANTTRYCK " .. kn(load.target))
+    end
+    -- Kort tryck andrar malet. Halls lyften inne tar foraren over bladet.
+    load.held = by ~= 0 and (load.held or 0) + dt or 0
+    if load.held > 0.5 then
+        load.held = 0
+        loadOff("TRYCK AV: handkorning")
+        machine.ram("mid_raise"):ask(by, 1)
+        return true
     end
     -- Ner = hardare mot marken, som nar man kor bladet for hand.
     local dir = tap(load, by, dt)
@@ -709,5 +716,7 @@ function step(dt)
         machine.ram("gss_swing"):ask(lever("gss_angle"), 1)
         machine.ram("gss_travel"):ask(lever("gss_shift"), 1)
     end
+    local v = machine.forward_speed()
+    measure(finite(v) and not load.target and v or 0, dt)
     display(true)
 end
