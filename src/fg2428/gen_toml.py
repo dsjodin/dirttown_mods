@@ -13,7 +13,7 @@ def table(head, /, **kv):
 q = lambda s: '"%s"' % s
 box = lambda half, at, rot=0, extra="": "{ box = %s, at = %s%s%s }" % (arr(half), arr(at), ", rot_deg = [%.2f, 0, 0]" % rot if rot else "", extra)
 NG = ", ground = false"
-def strips(C, z, y0, half, t=.026):
+def strips(C, z, y0, half, t=.052):
     P = [(y0 + h, z + d) for h, d in C]; out = []
     for (y1, z1), (y2, z2) in zip(P, P[1:]):
         out.append(box((half, math.hypot(y2 - y1, z2 - z1) / 2, t / 2), (0, (y1 + y2) / 2, (z1 + z2) / 2 - t / 2), math.degrees(math.atan2(z2 - z1, y2 - y1)), ", grains = true"))
@@ -27,11 +27,11 @@ SHAPES = {
     "circle": [box((.72, .045, .70), (0, .84, RING_Z), 0, NG), box((.68, .10, .05), (0, .45, 3.47), 0, NG)], "slide": [box((1.3, .12, .04), (0, .40, 3.60), 0, NG)],
     "moldboard": ["{ profile = [%s], width = %s, thickness = 0.05, at = %s, grains = true }" % (", ".join(arr(p) for p in [(0, 0)] + MC[2:]), f(2 * MOLD_HALF), arr((0, 0, BLADE_Z)))],
     "fb_lift": [box((.34, .34, .05), (0, .82, 7.73), 0, NG)], "fb_lean": [box((.46, .24, .04), (0, .70, 7.82), 0, NG)], "front_blade": strips(fbc, FB_Z - .05, 0, FB_HALF),
-    "gss_arm": [box((.36, .05, .60), (0, .72, -2.95), 0, NG)], "gss_swivel": [box((.66, .05, .06), (0, .50, -3.76), 0, NG)], "gss_rail": [box((.95, .06, .04), (0, .45, -3.84), 0, NG)],
-    "gss_r": [box((.80, .21, .02), (-.80, .21, GZ - .05), 0, ", grains = true"), box((.04, .13, .08), (-1.125, .143, GZ - .44))], "gss_l": [box((.80, .21, .02), (.80, .21, GZ - .05), 0, ", grains = true"), box((.04, .13, .08), (1.125, .143, GZ - .44))],
-    "gss_wing": [box((.295, .21, .02), (G_HALF + .30, .21, GZ - .05), 0, ", grains = true")]}
+"gss_swivel": [box((.13, .28, .09), (0, .87, -2.60), 0, NG)], "gss_arm": [box((.36, .06, .50), (0, .62, -3.28), 0, NG)], "gss_rail": [box((.95, .06, .04), (0, .45, -3.84), 0, NG)],
+    **{"gss_" + k: [box((G_HALF / 2, .21, .025), (s * G_HALF / 2, .21, GZ - .05), 0, ", grains = true"), box((.034, .18, .11), (s * 1.08, .185, -4.37))] for k, s in (("r", -1), ("l", 1))},
+    **{"gss_wing_" + k: ["{ box = %s, at = %s, rot_deg = [0, %d, 0], grains = true }" % (arr((G_WING / 2, .21, .025)), arr(wing(s, G_WING / 2, .21, -.05)), -s * G_A0)] for k, s in (("r", -1), ("l", 1))}}
 CUT = {"moldboard": "{ sharpness = 0.016, face = { width = %s, height = %s, thickness = 0.05, at = %s } }" % (f(2 * MOLD_HALF), f(MOLD_H - .02), arr((0, 0, BLADE_Z))),
-       "front_blade": "{ sharpness = 0.029 }", "gss_r": "{ sharpness = 0.045 }", "gss_l": "{ sharpness = 0.045 }", "gss_wing": "{ sharpness = 0.045 }"}
+       "front_blade": "{ sharpness = 0.029 }", "gss_r": "{ sharpness = 0.045 }", "gss_l": "{ sharpness = 0.045 }", "gss_wing_r": "{ sharpness = 0.045 }", "gss_wing_l": "{ sharpness = 0.045 }"}
 w("# Veekmas FG 2428 6WD | frontblad, mittblad och grusstrangspridare\n# GENERERAD av src/fg2428/gen_toml.py. Andra i src, inte har.\n# x vanster, y upp, z framat. Marken mitt under boggin ar noll.")
 w('name = "Veekmas FG 2428 6WD"'); table("scripts", step=q("work.luau"), render=q("render.luau"))
 for i, (n, at, mass, com, inb) in enumerate(BODIES):
@@ -63,7 +63,7 @@ C("extra", "Extra functions", "toggle", "0", None, None, "right button 5")
 C("gss_height", "GSS lift", "axis", "I / K", ("Lower", "Raise"), "d-pad right + -RS y", "right button 9 / right button 10")
 C("gss_angle", "GSS swivel", "axis", "U / O", ("Right end back", "Left end back"), "d-pad right + RS x", "right button 11 / right button 12")
 C("gss_shift", "GSS sideshift", "axis", "Z / X", ("Right", "Left"), "d-pad left + -RS y", "right button 13 / right button 14")
-C("crown", "GSS crown (extra: GSS wing)", "axis", "7 / 8", ("Flat", "Crown"), None, "left button 7 / left button 8")
+C("crown", "GSS crown (extra: GSS wings)", "axis", "7 / 8", ("Flat", "Crown"), None, "left button 7 / left button 8")
 C("gss_float", "GSS float", "toggle", "M", None, "LS click", "left button 3")
 C("blade_float", "Moldboard float", "toggle", "N", None, "B", "right button 4")
 C("service_brake", "Service brake", "hold", "Space", None, "RT", "left button 2")
@@ -83,7 +83,7 @@ w("\n# Cylindrar utan ask styrs av work.luau (extralaget delar reglage)")
 ram("mid_raise", "height", 165000, 4.4, fl=6000); ram("mid_swing", "swing", 95000, 3.5); ram("bank_drive", "crossfall", 103000, 3.3); ram("mid_swivel", "turntable", 103000, 10)
 ram("mid_slide", "traverse", 83000, .235, "sideshift", True); ram("mid_tilt", "pitch", 60000, 6); ram("front_raise", "front_lift", 75000, 11); ram("front_bank", "front_lean", 45000, 5); ram("front_swivel", "front_turn", 60000, 11)
 ram("gss_raise", "rear_lift", 49600, 6.6, "gss_height", fl=1150); ram("gss_swing", "rear_turn", 42200, 8, "gss_angle"); ram("gss_travel", "rear_slide", 35500, .17, "gss_shift", True)
-ram("fold_r", "right_fold", 24500, 1.25); ram("fold_l", "left_fold", 24500, 1.25); ram("gss_wing_ram", "wing_fold", 14000, 18)
+ram("fold_r", "right_fold", 24500, 1.25); ram("fold_l", "left_fold", 24500, 1.25); ram("wing_r", "wing_right", 14000, 12); ram("wing_l", "wing_left", 14000, 12)
 ram("bend", "frame_pin", 650000, 8.5, "frame_bend")
 table("[steer]", name=q("front_turn_steer"), joint=q("guide_pin.yaw"), engine=q("diesel"), ask=q("front_steer.value"), torque=165000, rate_deg=41, held=False)
 table("wheels", radius=R, width=TW, mass=232, rim_radius=.35, tyre_freq=2.36, tyre_damping=.91, friction=1.04, longitudinal_friction=3.0, lateral_friction=3.6, keyed=1.0, tyre_pressure=250, shear_gain=.6, rolling_resistance=.016)
@@ -116,5 +116,5 @@ for p, s, a in (("tandem_l", 1, 1), ("tandem_r", -1, 0)): table("[beam]", part=q
 FRAMES = {"front": 0, "rear": 1}            # samma ordning som [model] frames: rear skrivs som nr 1
 for c in CYLS: table("[cylinder]", base=q(c[0] + "_base"), end=q(c[0] + "_end"), barrel=q(c[0] + "_barrel"), shaft=q(c[0] + "_rod"), barrel_length_m=float(c[5]), pin_axis=c[10])
 open(os.path.join(OUT, "fg2428_rig.toml"), "w").write("\n".join(o).replace("frame = @", "frame = %d" % FRAMES["rear"]) + "\n")
-open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Alfa 1"\nversion = 1\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
+open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Alfa 3"\nversion = 3\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
 for x in ("work.luau", "render.luau"): shutil.copy(os.path.join(ROOT, "src", "fg2428", x), OUT)

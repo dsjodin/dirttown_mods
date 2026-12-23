@@ -6,7 +6,7 @@ local shared = {
     { "slope", { "bank_drive" }, { "mid_swing" } },
     { "blade_angle", { "mid_swivel" }, { "front_swivel" } },
     { "front_height", { "front_raise" }, { "front_bank" } },
-    { "crown", { "fold_r", "fold_l" }, { "gss_wing_ram" } },
+    { "crown", { "fold_r", "fold_l" }, { "wing_r", "wing_l" } },
 }
 local extra = false
 local blocked = {}
@@ -31,7 +31,7 @@ local function layer()
     if now ~= extra then
         extra = now
         for _, row in ipairs(shared) do blocked[row[1]] = true end
-        say(extra and "EXTRA: skarvinkel, sidosving, frontblad vrid/lutning, GSS-vinge" or "NORMAL: lyft, tvarfall, ring, frontblad lyft, GSS bombering")
+        say(extra and "EXTRA: skarvinkel, sidosving, frontblad vrid/lutning, GSS-vingar" or "NORMAL: lyft, tvarfall, ring, frontblad lyft, GSS bombering")
     end
 end
 

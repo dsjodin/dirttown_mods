@@ -38,6 +38,12 @@ def test_tree():
     m = sum(b["mass"] for b in doc["body"]); tools = sum(b["mass"] for b in doc["body"] if b["name"].startswith(("fb_", "front_blade", "gss")))
     assert abs(m - tools - 21900) < 1, m - tools
 
+def test_shapes():
+    for b in doc["body"]:
+        for h in b["shape"]:
+            if "cut" in b and "box" in h: assert min(h["box"]) >= .02 - 1e-9, ("skarande kropp: varje halvmatt minst 0,02 m", b["name"], h["box"])
+            assert min(h.get("box", [1])) > 0
+
 def test_names():
     units = [r["name"] for k in ("seat", "engine", "control", "pump", "ram", "steer", "wheel_drive") for r in doc[k]]
     assert len(units) == len(set(units)) and len(doc["control"]) <= 33

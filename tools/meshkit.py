@@ -23,6 +23,7 @@ MATS = {
     "white": (10, None, "e9ebec"), "lampw": (10, None, "f4f3e6"), "blue": (10, None, "2050b0"),
     "window": (10, None, "25323d"), "screen": (10, None, "15506a"), "seat": (10, None, "2b2d31"),
     "panel": (10, None, "33363a"), "floor": (10, None, "1f2022"), "oil": (10, None, "9a6420"),
+    "mred": (10, None, "d8201a"), "wrap": (10, None, "f2c811"),
     "mirror": (11, None, "aab6bd"), "volume": (5, None, "8899aa"),
 }
 
@@ -39,6 +40,7 @@ class Part:
 class Model:
     def __init__(self):
         self.parts = {}
+        self.xf = None      # valfri 4x4-matris som laggs pa allt som ritas
 
     def part(self, name, pivot=(0, 0, 0), parent=None):
         assert name not in self.parts, name
@@ -48,6 +50,8 @@ class Model:
 
     # -- grunden: slutet stycke, normaler utat, ev. fasade kanter
     def add(self, part, mat, verts, faces, bevel=0.0, closed=True, seg=1):
+        if self.xf:
+            verts = [self.xf @ V(v) for v in verts]
         bm = bmesh.new()
         vs = [bm.verts.new(v) for v in verts]
         for f in faces:

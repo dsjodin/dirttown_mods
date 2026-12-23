@@ -158,19 +158,19 @@ barrel_length_m = 0.38
 pin_axis = [0, 1, 0]
 
 [[cylinder]]
-base = "grear_l_base"
-end = "grear_l_end"
-barrel = "grear_l_barrel"
-shaft = "grear_l_rod"
-barrel_length_m = 0.56
+base = "glift_base"
+end = "glift_end"
+barrel = "glift_barrel"
+shaft = "glift_rod"
+barrel_length_m = 0.4
 pin_axis = [1, 0, 0]
 
 [[cylinder]]
-base = "grear_r_base"
-end = "grear_r_end"
-barrel = "grear_r_barrel"
-shaft = "grear_r_rod"
-barrel_length_m = 0.56
+base = "glink_base"
+end = "glink_end"
+barrel = "glink_barrel"
+shaft = "glink_rod"
+barrel_length_m = 0.62
 pin_axis = [1, 0, 0]
 
 [[cylinder]]
@@ -178,7 +178,7 @@ base = "gswing_base"
 end = "gswing_end"
 barrel = "gswing_barrel"
 shaft = "gswing_rod"
-barrel_length_m = 0.52
+barrel_length_m = 0.34
 pin_axis = [0, 1, 0]
 
 [[cylinder]]
@@ -198,9 +198,17 @@ barrel_length_m = 0.52
 pin_axis = [0, 0, 1]
 
 [[cylinder]]
-base = "gwing_base"
-end = "gwing_end"
-barrel = "gwing_barrel"
-shaft = "gwing_rod"
-barrel_length_m = 0.52
+base = "gwing_r_base"
+end = "gwing_r_end"
+barrel = "gwing_r_barrel"
+shaft = "gwing_r_rod"
+barrel_length_m = 0.5
+pin_axis = [0, 1, 0]
+
+[[cylinder]]
+base = "gwing_l_base"
+end = "gwing_l_end"
+barrel = "gwing_l_barrel"
+shaft = "gwing_l_rod"
+barrel_length_m = 0.5
 pin_axis = [0, 1, 0]

@@ -1,8 +1,8 @@
 # Dirt Town-mods
 
-## Veekmas FG 2428 6WD (alfa 1, inte testad i spelet)
+## Veekmas FG 2428 6WD (alfa 3, inte testad i spelet)
 
-Väghyvel med frontblad, mittblad och bakmonterad grussträngspridare. Gjord för spelets eget modformat (format 2), utan Mod Loader.
+Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
 **Installera:** kopiera mappen `mods/fg2428` till mappen som visas på spelets MODS-sida och tryck Reload.
 
@@ -18,7 +18,7 @@ Väghyvel med frontblad, mittblad och bakmonterad grussträngspridare. Gjord fö
 | Mittblad sidoförskjutning, centrera | Y/P, End | |
 | Frontblad lyft | PageUp/PageDown | Frontblad lutning |
 | Spridare lyft, sväng, sida | I/K, U/O, Z/X | |
-| Spridare bombering | 7/8 | Vinge |
+| Spridare bombering 0-6° | 7/8 | Vingar in/ut (3,2-3,8 m) |
 | Flytläge mittblad, spridare | N, M | |
 
 Alla funktioner har även knappar för två joysticks.

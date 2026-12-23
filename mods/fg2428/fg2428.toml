@@ -127,28 +127,28 @@ origin = [0, 0.6, 7.95]
 mass = 980
 center_of_mass = [0, 0.45, 8.27]
 inertia_box = [1.37, 0.5, 0.35]
-shape = [{ box = [1.372, 0.065, 0.013], at = [0, 0.06, 8.382], rot_deg = [-22.62, 0, 0], grains = true }, { box = [1.372, 0.0882, 0.013], at = [0, 0.1975, 8.3149], rot_deg = [-28.52, 0, 0], grains = true }, { box = [1.372, 0.0789, 0.013], at = [0, 0.3525, 8.258], rot_deg = [-10.81, 0, 0], grains = true }, { box = [1.372, 0.0779, 0.013], at = [0, 0.5075, 8.2513], rot_deg = [6.02, 0, 0], grains = true }, { box = [1.372, 0.0824, 0.013], at = [0, 0.6625, 8.2875], rot_deg = [19.86, 0, 0], grains = true }, { box = [1.372, 0.0882, 0.013], at = [0, 0.8175, 8.3575], rot_deg = [28.47, 0, 0], grains = true }, { box = [1.372, 0.0915, 0.013], at = [0, 0.9725, 8.4483], rot_deg = [32.15, 0, 0], grains = true }]
+shape = [{ box = [1.372, 0.065, 0.026], at = [0, 0.06, 8.369], rot_deg = [-22.62, 0, 0], grains = true }, { box = [1.372, 0.0882, 0.026], at = [0, 0.1975, 8.3019], rot_deg = [-28.52, 0, 0], grains = true }, { box = [1.372, 0.0789, 0.026], at = [0, 0.3525, 8.245], rot_deg = [-10.81, 0, 0], grains = true }, { box = [1.372, 0.0779, 0.026], at = [0, 0.5075, 8.2383], rot_deg = [6.02, 0, 0], grains = true }, { box = [1.372, 0.0824, 0.026], at = [0, 0.6625, 8.2745], rot_deg = [19.86, 0, 0], grains = true }, { box = [1.372, 0.0882, 0.026], at = [0, 0.8175, 8.3445], rot_deg = [28.47, 0, 0], grains = true }, { box = [1.372, 0.0915, 0.026], at = [0, 0.9725, 8.4353], rot_deg = [32.15, 0, 0], grains = true }]
 cut = { sharpness = 0.029 }
-
-[[body]]
-name = "gss_arm"
-part = "gss_arm"
-origin = [0, 0.75, -2.35]
-mass = 130
-center_of_mass = [0, 0.72, -2.95]
-inertia_box = [0.5, 0.25, 0.7]
-solver = { velocity_steps = 16, position_steps = 6 }
-shape = [{ box = [0.36, 0.05, 0.6], at = [0, 0.72, -2.95], ground = false }]
 
 [[body]]
 name = "gss_swivel"
 part = "gss_swivel"
-origin = [0, 0.6, -3.65]
-mass = 80
-center_of_mass = [0, 0.58, -3.7]
-inertia_box = [0.6, 0.2, 0.25]
+origin = [0, 0.88, -2.52]
+mass = 90
+center_of_mass = [0, 0.87, -2.6]
+inertia_box = [0.25, 0.3, 0.15]
 solver = { velocity_steps = 16, position_steps = 6 }
-shape = [{ box = [0.66, 0.05, 0.06], at = [0, 0.5, -3.76], ground = false }]
+shape = [{ box = [0.13, 0.28, 0.09], at = [0, 0.87, -2.6], ground = false }]
+
+[[body]]
+name = "gss_arm"
+part = "gss_arm"
+origin = [0, 0.72, -2.74]
+mass = 130
+center_of_mass = [0, 0.62, -3.4]
+inertia_box = [0.5, 0.25, 0.5]
+solver = { velocity_steps = 16, position_steps = 6 }
+shape = [{ box = [0.36, 0.06, 0.5], at = [0, 0.62, -3.28], ground = false }]
 
 [[body]]
 name = "gss_rail"
@@ -164,30 +164,40 @@ shape = [{ box = [0.95, 0.06, 0.04], at = [0, 0.45, -3.84], ground = false }]
 name = "gss_r"
 part = "gss_r"
 origin = [0, 0.42, -3.82]
-mass = 120
-center_of_mass = [-0.8, 0.25, -3.87]
-inertia_box = [0.8, 0.22, 0.27]
-shape = [{ box = [0.8, 0.21, 0.02], at = [-0.8, 0.21, -3.77], grains = true }, { box = [0.04, 0.13, 0.08], at = [-1.125, 0.143, -4.16] }]
+mass = 110
+center_of_mass = [-0.7, 0.25, -3.87]
+inertia_box = [0.7, 0.22, 0.27]
+shape = [{ box = [0.6863, 0.21, 0.025], at = [-0.6863, 0.21, -3.77], grains = true }, { box = [0.034, 0.18, 0.11], at = [-1.08, 0.185, -4.37] }]
 cut = { sharpness = 0.045 }
 
 [[body]]
 name = "gss_l"
 part = "gss_l"
 origin = [0, 0.42, -3.82]
-mass = 120
-center_of_mass = [0.8, 0.25, -3.87]
-inertia_box = [0.8, 0.22, 0.27]
-shape = [{ box = [0.8, 0.21, 0.02], at = [0.8, 0.21, -3.77], grains = true }, { box = [0.04, 0.13, 0.08], at = [1.125, 0.143, -4.16] }]
+mass = 110
+center_of_mass = [0.7, 0.25, -3.87]
+inertia_box = [0.7, 0.22, 0.27]
+shape = [{ box = [0.6863, 0.21, 0.025], at = [0.6863, 0.21, -3.77], grains = true }, { box = [0.034, 0.18, 0.11], at = [1.08, 0.185, -4.37] }]
 cut = { sharpness = 0.045 }
 
 [[body]]
-name = "gss_wing"
-part = "gss_wing"
-origin = [1.6, 0.2, -3.72]
-mass = 70
-center_of_mass = [1.9, 0.22, -3.72]
-inertia_box = [0.3, 0.2, 0.12]
-shape = [{ box = [0.295, 0.21, 0.02], at = [1.9, 0.21, -3.77], grains = true }]
+name = "gss_wing_r"
+part = "gss_wing_r"
+origin = [-1.3725, 0.2, -3.72]
+mass = 50
+center_of_mass = [-1.6323, 0.22, -3.57]
+inertia_box = [0.3, 0.2, 0.2]
+shape = [{ box = [0.305, 0.21, 0.025], at = [-1.6616, 0.21, -3.6108], rot_deg = [0, 30, 0], grains = true }]
+cut = { sharpness = 0.045 }
+
+[[body]]
+name = "gss_wing_l"
+part = "gss_wing_l"
+origin = [1.3725, 0.2, -3.72]
+mass = 50
+center_of_mass = [1.6323, 0.22, -3.57]
+inertia_box = [0.3, 0.2, 0.2]
+shape = [{ box = [0.305, 0.21, 0.025], at = [1.6616, 0.21, -3.6108], rot_deg = [0, -30, 0], grains = true }]
 cut = { sharpness = 0.045 }
 
 [[joint]]
@@ -301,31 +311,31 @@ max_deg = 40
 start_deg = 0
 
 [[joint]]
-name = "rear_lift"
-kind = "hinge"
-parent = "rear"
-child = "gss_arm"
-at = [0, 0.75, -2.35]
-axis = [1, 0, 0]
-min_deg = -5
-max_deg = 20
-start_deg = 17
-
-[[joint]]
 name = "rear_turn"
 kind = "hinge"
-parent = "gss_arm"
+parent = "rear"
 child = "gss_swivel"
-at = [0, 0.6, -3.65]
+at = [0, 0.88, -2.52]
 axis = [0, 1, 0]
 min_deg = -26
 max_deg = 26
 start_deg = 16
 
 [[joint]]
+name = "rear_lift"
+kind = "hinge"
+parent = "gss_swivel"
+child = "gss_arm"
+at = [0, 0.72, -2.74]
+axis = [1, 0, 0]
+min_deg = -6
+max_deg = 22
+start_deg = 18
+
+[[joint]]
 name = "rear_slide"
 kind = "slider"
-parent = "gss_swivel"
+parent = "gss_arm"
 child = "gss_rail"
 at = [0, 0.42, -3.82]
 axis = [1, 0, 0]
@@ -356,14 +366,25 @@ max_deg = 3
 start_deg = 0
 
 [[joint]]
-name = "wing_fold"
+name = "wing_right"
+kind = "hinge"
+parent = "gss_r"
+child = "gss_wing_r"
+at = [-1.3725, 0.2, -3.72]
+axis = [0, 1, 0]
+min_deg = 0
+max_deg = 38
+start_deg = 0
+
+[[joint]]
+name = "wing_left"
 kind = "hinge"
 parent = "gss_l"
-child = "gss_wing"
-at = [1.6, 0.2, -3.72]
+child = "gss_wing_l"
+at = [1.3725, 0.2, -3.72]
 axis = [0, -1, 0]
 min_deg = 0
-max_deg = 75
+max_deg = 38
 start_deg = 0
 
 [[joint]]
@@ -491,7 +512,7 @@ stick = "right button 13 / right button 14"
 
 [[control]]
 name = "crown"
-label = "GSS crown (extra: GSS wing)"
+label = "GSS crown (extra: GSS wings)"
 kind = "axis"
 ends = ["Flat", "Crown"]
 key = "7 / 8"
@@ -685,12 +706,20 @@ damping = 1.1
 rate_deg = 1.25
 
 [[ram]]
-name = "gss_wing_ram"
-joint = "wing_fold"
+name = "wing_r"
+joint = "wing_right"
 pump = "implement"
 relief = 14000
 damping = 1.1
-rate_deg = 18
+rate_deg = 12
+
+[[ram]]
+name = "wing_l"
+joint = "wing_left"
+pump = "implement"
+relief = 14000
+damping = 1.1
+rate_deg = 12
 
 [[ram]]
 name = "bend"
@@ -795,7 +824,7 @@ inside = ["cabwheel", "lever_", "pedal_", "wiper_arm"]
 file = "fg2428.mesh"
 axes = ["left", "up", "forward"]
 rig = "fg2428_rig.toml"
-frames = [{ body = "front", at = [0, 0, 0] }, { body = "rear", at = [0, 1, 2.5] }, { body = "guide_carrier", at = [0, 0.675, 6.5] }, { body = "lift", at = [0, 0.95, 6] }, { body = "sway", at = [0, 0.95, 6] }, { body = "bank", at = [0, 0.93, 3.85] }, { body = "circle", at = [0, 0.8, 3.85] }, { body = "slide", at = [0, 0.4, 3.6] }, { body = "moldboard", at = [0, 0.3, 3.7] }, { body = "fb_lift", at = [0, 0.72, 7.35] }, { body = "fb_lean", at = [0, 0.72, 7.8] }, { body = "front_blade", at = [0, 0.6, 7.95] }, { body = "gss_arm", at = [0, 0.75, -2.35] }, { body = "gss_swivel", at = [0, 0.6, -3.65] }, { body = "gss_rail", at = [0, 0.42, -3.82] }, { body = "gss_r", at = [0, 0.42, -3.82] }, { body = "gss_l", at = [0, 0.42, -3.82] }, { body = "gss_wing", at = [1.6, 0.2, -3.72] }]
+frames = [{ body = "front", at = [0, 0, 0] }, { body = "rear", at = [0, 1, 2.5] }, { body = "guide_carrier", at = [0, 0.675, 6.5] }, { body = "lift", at = [0, 0.95, 6] }, { body = "sway", at = [0, 0.95, 6] }, { body = "bank", at = [0, 0.93, 3.85] }, { body = "circle", at = [0, 0.8, 3.85] }, { body = "slide", at = [0, 0.4, 3.6] }, { body = "moldboard", at = [0, 0.3, 3.7] }, { body = "fb_lift", at = [0, 0.72, 7.35] }, { body = "fb_lean", at = [0, 0.72, 7.8] }, { body = "front_blade", at = [0, 0.6, 7.95] }, { body = "gss_swivel", at = [0, 0.88, -2.52] }, { body = "gss_arm", at = [0, 0.72, -2.74] }, { body = "gss_rail", at = [0, 0.42, -3.82] }, { body = "gss_r", at = [0, 0.42, -3.82] }, { body = "gss_l", at = [0, 0.42, -3.82] }, { body = "gss_wing_r", at = [-1.3725, 0.2, -3.72] }, { body = "gss_wing_l", at = [1.3725, 0.2, -3.72] }]
 color = [0.969, 0.737, 0]
 trim = [0.26, 0.275, 0.3]
 

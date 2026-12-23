@@ -4,7 +4,7 @@ function render(dt)
     if dt <= 0 then return end
     local h, v = machine.joint("rear_lift"), machine.forward_speed()
     if type(h) == "number" and h <= 3.5 and type(v) == "number" and v == v then
-        spin = (spin + math.deg(v * dt / 0.143)) % 360
+        spin = (spin + math.deg(v * dt / 0.198)) % 360
     end
     machine.part("roller_r"):turn(spin)
     machine.part("roller_l"):turn(spin)
