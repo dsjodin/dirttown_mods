@@ -108,9 +108,9 @@ Kräver Python 3.13 med `bpy` (Blender) och `lupa`.
 
 Alla mått, massor, leder och cylindrar finns i `src/fg2428/spec.py`. Filerna i `mods/` är genererade.
 
-## Volvo EC300 med engcon EC333 (alfa 3)
+## Volvo EC300 med engcon EC333 (alfa 4)
 
-Bandgrävare med larver, sväng, bom, sticka, skoplänkage och tiltrotator, och tre redskap som egna föremål: grävskopa 1,5 m, planeringsskopa 2,2 m och avjämningsbalk 3,0 m. **Inte provad i spelet än.** Djupmätning och djupstopp kommer i nästa steg.
+Bandgrävare med larver, sväng, bom, sticka, skoplänkage och tiltrotator, och tre redskap som egna föremål: grävskopa 1,5 m, planeringsskopa 2,2 m och avjämningsbalk 3,0 m. Laddar och går att köra i spelet. Djupmätning och djupstopp är inte provade i spelet än.
 
 | Rörelse | Tangent | Spak |
 |---|---|---|
@@ -122,8 +122,14 @@ Bandgrävare med larver, sväng, bom, sticka, skoplänkage och tiltrotator, och 
 | Tilt vänster, höger | U/O | Hatt vänster/höger, höger spak |
 | Rotor vänster, höger | Q/E | Knapp 1/2, höger spak |
 | Redskapslås | Y | Knapp 3, höger spak |
+| Nolla djupet där skäret är | 0 | Knapp 4, höger spak |
+| Djupstopp av och på | 9 | Knapp 5, höger spak |
+| Måldjup, 5 cm djupare eller grundare | Page Down/Page Up | Hatt ner/upp, höger spak |
+| Välj redskap för mätningen | 8 | Knapp 6, höger spak |
+
+Djupet är skärets lägsta punkt under nollan, som är en höjd i världen och gäller även när maskinen flyttas. Stoppet bromsar bom, sticka, skopa, tilt och rotor, men inte sväng och körning. Spelet talar inte om vilket redskap som sitter på, så det väljs med 8. Nollan försvinner när spelet laddas om.
 
 - `src/ec300/spec.py`: mått, leder och cylindrar. `check_geometry.py` jämför med Volvos tabell, `check_stability.py` räknar på om ledkedjan håller ihop med full skopa.
 - `src/ec300/build.py` och `tools.py`: bygger maskinens och redskapens `.mesh`.
-- `src/ec300/gen_toml.py`: skriver spelfilerna till `mods/ec300`. Skripten är `work.luau`, `render.luau` (länkaget) och `cab.luau` (spakar och pedaler).
+- `src/ec300/gen_toml.py`: skriver spelfilerna till `mods/ec300`. Skripten är `work.luau`, `render.luau` (länkaget) och `cab.luau` (spakar, pedaler och djupdisplay).
 - Kontroll: `python tests/test_ec300.py`.

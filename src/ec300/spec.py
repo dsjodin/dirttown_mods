@@ -97,8 +97,10 @@ RING = (0, SLEW_Y, 0)
 BODIES = [
     ("chassis", (0, .38, 0), 11000, (0, 0, 0)), ("ring_a", RING, 900, RING), ("ring_b", RING, 750, RING), ("house", (0, 1.60, -1.05), 11900, RING),
     ("boom", rot((0, 2.75, 3.0), BF, BOOM0), 2450, BF), ("arm", on_arm(1.05, .25), 1500, A), ("hitch", tool(0, 0, .25), 500, T),
-    ("tilt", tool(0, 0, .80), 420, TILT_O), ("rot_a", ROTOR_O, 200, ROTOR_O), ("rot_b", ROTOR_O, 200, ROTOR_O), ("rot_c", ROTOR_O, 200, ROTOR_O), ("head", ROTOR_O, 200, BAR),
+    ("tilt", tool(0, 0, .80), 420, TILT_O), ("rot_a", ROTOR_O, 200, ROTOR_O), ("rot_b", ROTOR_O, 200, ROTOR_O), ("rot_c", ROTOR_O, 200, ROTOR_O), ("head", BAR, 200, BAR),       # tyngdpunkt = ritpunkt: da spelar det ingen roll vilken av dem position() ger
 ]
+SIGNALS = [("depth", -.15), ("goal", 0.0), ("code", .15)]     # givare till hyttens djupdisplay
+BODIES += [("sig_" + n, (x, 1.45, -1.60), 5, (x, 1.45, -1.60)) for n, x in SIGNALS]
 UP, X = (-1, 0, 0), (1, 0, 0)
 JOINTS = [   # namn, sort, foralder, barn, punkt, axel, min, max, start. Tre leder i rad for svang och rotor: en led klarar bara +-180 grader
     ("slew", "hinge", "chassis", "ring_a", RING, (0, 1, 0), -175, 175, 0), ("slew_b", "hinge", "ring_a", "ring_b", RING, (0, 1, 0), -175, 175, 0), ("slew_c", "hinge", "ring_b", "house", RING, (0, 1, 0), -175, 175, 0),
@@ -108,7 +110,7 @@ JOINTS = [   # namn, sort, foralder, barn, punkt, axel, min, max, start. Tre led
     ("tilt", "hinge", "hitch", "tilt", TILT_O, ALONG, -45, 45, 0),
     ("rotor", "hinge", "tilt", "rot_a", ROTOR_O, DOWN, -175, 175, 60), ("rotor_b", "hinge", "rot_a", "rot_b", ROTOR_O, DOWN, -175, 175, 60), ("rotor_c", "hinge", "rot_b", "rot_c", ROTOR_O, DOWN, -175, 175, 60),
     ("grip", "hinge", "rot_c", "head", BAR, UP, -.5, .5, 0),   # spelet kraver att redskapsfastet hanger direkt i en led med egen skopcylinder. Halva grader syns inte
-]
+] + [("show_" + n, "hinge", "house", "sig_" + n, (x, 1.45, -1.60), (0, 0, 1), -100, 100, 0) for n, x in SIGNALS]
 on_boom = lambda x, p: rot((x, BF[1] + p[0], BF[2] + p[1]), BF, BOOM0)
 CYLS = [     # namn, kropp fast, punkt, kropp rorlig, punkt, cylinderror, kolvstang, bakat, ror-radie, stang-radie, stiftaxel
     ("boom_l", "house", (.330, *BC), "boom", on_boom(.330, BP), 1.78, 1.83, 0, .090, .050, X),
@@ -149,7 +151,7 @@ def aim(axis, pin):
 VIEWS = {
     "sida": ((26, 2.6, 2.6), (0, 2.3, 2.6), 62), "fram": ((9.5, 4.2, 12.5), (0, 1.9, 2.0), 36), "bak": ((-8.6, 4.4, -9.0), (0, 1.9, .6), 38),
     "bakv": ((8.0, 3.6, -8.2), (0, 1.7, .4), 40), "hoger": ((-26, 2.6, 2.6), (0, 2.3, 2.6), 62), "nara": ((5.6, 3.0, 4.2), (0, 1.9, -.3), 34),
-    "skopa": ((3.8, 2.2, 8.6), (0, 1.35, 5.4), 36), "skopa2": ((3.6, 2.6, 2.4), (0, 1.3, 5.4), 36), "skopa3": ((-3.4, 1.9, 8.8), (0, 1.4, 5.4), 36), "hytt": ((.96, 2.52, .02), (.85, 1.95, 1.6), 17), "hytt2": ((1.30, 2.75, 1.15), (.85, 1.75, -.1), 17),
+    "skopa": ((3.8, 2.2, 8.6), (0, 1.35, 5.4), 36), "skopa2": ((3.6, 2.6, 2.4), (0, 1.3, 5.4), 36), "skopa3": ((-3.4, 1.9, 8.8), (0, 1.4, 5.4), 36), "hytt": ((.96, 2.52, .02), (.85, 1.95, 1.6), 17), "spel": ((.938, 2.47, .02), (.938, 2.20, 1.6), 12), "skarm": ((.938, 2.47, .02), (.585, 2.40, .84), 50), "hytt2": ((1.30, 2.75, 1.15), (.85, 1.75, -.1), 17),
 }
 
 

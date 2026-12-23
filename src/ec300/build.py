@@ -19,7 +19,7 @@ def pw(t, x):
 
 
 def warp(part, v):
-    if part in ("house", "cab_stick_l", "cab_stick_r", "cab_pedal_l", "cab_pedal_r"): return V((v[0] * 2.89 / 2.99, pw(YW, v[1]), pw(ZW, v[2])))
+    if part in ("house", "cab_stick_l", "cab_stick_r", "cab_pedal_l", "cab_pedal_r") or part.startswith("hud_"): return V((v[0] * 2.89 / 2.99, pw(YW, v[1]), pw(ZW, v[2])))
     if part == "chassis" and v[1] < .9: return V((v[0], v[1], v[2] * TUMBLER / 4.24))
     return V(v)
 
@@ -251,13 +251,43 @@ for s, nm in ((1, "l"), (-1, "r")):
 def screen(at, n, w, h, mat="screen"):
     n = V(n).normalized(); u = V((0, 1, 0)).cross(n).normalized(); q = n.cross(u); p = V(at); R = Matrix((u, q, n)).transposed()
     old = m.xf; m.xf = Matrix.Translation(p) @ R.to_4x4(); m.box(c, "black", (0, 0, -.014), (w / 2 + .014, h / 2 + .014, .014), bevel=.006); m.box(c, mat, (0, 0, .001), (w / 2, h / 2, .0008), bevel=0); return p, u, q, n
-p, *_ = screen((.555, 2.42, .98), (.62, .20, -1), .165, .275, "hudx")
-for i in range(12): m.box(c, "hudb", (-.050 + (i % 3) * .050, .085 - (i // 3) * .050, .002), (.018, .018, .0006), bevel=0)
-m.text(c, "hudw", "VOLVO CO-PILOT", (0, .120, .003), (1, 0, 0), (0, 1, 0), .011); m.box(c, "hudl", (0, -.115, .002), (.07, .010, .0006), bevel=0); m.xf = None
+# Djupdisplayen. Varje tecken ar en egen del som cab.luau vrider 180 grader for att slacka (docs/lardomar.md).
+HO, HN = V((.585, 2.40, .84)), V((.40, .08, -.80)).normalized(); HV = (V((0, 1, 0)) - HN * HN.y).normalized(); HR = HV.cross(HN)
+def hp(x, y, z=0.0): return HO + HR * x + HV * y + HN * z
+def oct8(w, h, k, y=0.0): return [(-w + k, y - h), (w - k, y - h), (w, y - h + k), (w, y + h - k), (w - k, y + h), (-w + k, y + h), (-w, y + h - k), (-w, y - h + k)]
+def poly(part, mat, pts, z=.0022): m.add(part, mat, [hp(x, y, z) for x, y in pts], [tuple(range(len(pts)))], closed=False)
+def hud(name): return m.part("hud_" + name, (.50, 1.35, .10), c)
+def word(part, t, x, y, size, mat, left=True, z=.0022):
+    m.align = "LEFT" if left else "CENTER"; m.text(part, mat, t, hp(x, y, z), HR, HV, size, size * .022); m.align = "CENTER"
+def number(n, x, y, h, mat, face):
+    """tre sjusegmentsiffror med lutning, och minustecken"""
+    w = h * .5; t = h * .155
+    def bar(ax, ay, bx, by):
+        d = math.hypot(bx - ax, by - ay); ux, uy = (bx - ax) / d, (by - ay) / d; g = t * .22
+        return [(X + ax + ux * a - uy * b + .10 * (ay + uy * a + ux * b), y + ay + uy * a + ux * b) for a, b in ((g, 0), (g + t, -t), (d - g - t, -t), (d - g, 0), (d - g - t, t), (g + t, t))]
+    for i in range(3):
+        X = x + i * h * 1.75
+        for k, e in {"a": (-w, h, w, h), "b": (w, 0, w, h), "c": (w, -h, w, 0), "d": (-w, -h, w, -h), "e": (-w, -h, -w, 0), "f": (-w, 0, -w, h), "g": (-w, 0, w, 0)}.items():
+            poly(face, "hudx", bar(*e), .0012); poly(hud("%s%d_%s" % (n, i + 1, k)), mat, bar(*e))
+    if n != "g": poly(hud(n + "_minus"), mat, [(x - h * 1.45 + a * h * .38, y + b * t) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+def pill(n, t, x, y, w, col):
+    p = hud(n); poly(p, col, [(x + a, b) for a, b in oct8(w, .0150, .005, y)]); word(p, t, x, y - .0004, .0215, "hudw" if col == "hudq" else "hudb", False, .0032)
+W, H = .128, .138
+m.loft(c, "black", [[hp(a * k, b * k, z) for a, b in oct8(W, H, .016)] for z, k in ((-.034, .90), (-.022, 1), (-.004, 1), (0, .98))], .002)
+poly(c, "hudb", oct8(W - .010, H - .010, .010), .0005); face = hud("face")
+word(face, "DJUP", -.108, .104, .027, "hudw")
+for i, t in enumerate(("SKOPA", "PLAN", "BALK")): pill("t_%d" % (i + 1), t, .060, .104, .046, "hudq")
+number("d", -.062, .045, .030, "hudw", face); word(face, "cm", .066, .024, .017, "hudd")
+word(face, "M\u00c5L", -.108, -.022, .022, "hudd"); number("g", -.012, -.022, .0165, "hudg", face); word(face, "cm", .062, -.029, .017, "hudd")
+word(face, "KVAR", -.108, -.066, .022, "hudd"); number("r", -.012, -.066, .0165, "hudo", face); word(face, "cm", .062, -.073, .017, "hudd")
+for i, (t, k) in enumerate((("EJ NOLLAD", "hudo"), ("STOPP AV", "hudq"), ("STOPP P\u00c5", "hudg"), ("VID DJUP", "hudo"))): pill("s_%d" % i, t, -.020, -.108, .088, k)
+for i in range(10):
+    q = [(.098 + a, .070 - i * .0205 + b) for a, b in ((0, -.0078), (.013, -.0078), (.013, .0078), (0, .0078))]; poly(face, "hudl", q, .0012); poly(hud("bar_%d" % (i + 1)), "hudg" if i < 8 else "hudo", q)
+for n, x in SIGNALS: m.box("sig_" + n, "dark", (x, 1.45, -1.60), (.008, .008, .008), bevel=0)
 screen((.575, 2.14, .92), (.55, .35, -1), .11, .17, "hudb")
 for i in range(9): t = math.pi * (.15 + .7 * i / 8); m.box(c, "hudg" if i < 6 else "hudo", (-.036 * math.cos(t), .010 + .036 * math.sin(t), .002), (.004, .006, .0006), (0, 0, math.degrees(math.pi / 2 - t) * -1 * -1), 0)
 m.text(c, "hudw", "1600", (0, .012, .003), (1, 0, 0), (0, 1, 0), .020); m.xf = None
-m.tube(c, "black", [(.51, 2.05, 1.02), (.53, 2.20, 1.02), (.54, 2.42, 1.01)], .014, 8, 3)
+m.tube(c, "black", [(.51, 2.05, 1.02), (.53, 2.20, .98), tuple(HO - HN * .040)], .014, 8, 3)
 m.box(c, "panel", (SX, 2.10, h2(1232, 0)[0] + .06), (.42, .38, .03), bevel=.01); m.box(c, "panel", (SX, 3.08, .40), (.42, .015, .62), bevel=.005)
 
 # ================================================================ BOM

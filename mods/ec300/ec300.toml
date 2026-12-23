@@ -159,13 +159,43 @@ origin = [0, 1.4698, 5.7522]
 part = "head"
 drawn = "joint"
 mass = 200
-center_of_mass = [0, 1.6098, 5.5002]
+center_of_mass = [0, 1.4698, 5.7522]
 inertia = [340, 360, 340]
 friction = 0.2
 damping = { linear = 0.05, angular = 0.5 }
 sleeps = false
 solver = { velocity_steps = 80, position_steps = 16 }
 shape = [{ box = [0.14, 0.05, 0.14], at = [0, 1.6098, 5.5002], ground = false }]
+
+[[body]]
+name = "sig_depth"
+origin = [-0.15, 1.45, -1.6]
+part = "sig_depth"
+drawn = "joint"
+mass = 5
+center_of_mass = [-0.15, 1.45, -1.6]
+inertia_box = [0.18, 0.18, 0.18]
+shape = [{ box = [0.02, 0.02, 0.02], at = [-0.15, 1.45, -1.6], ground = false }]
+
+[[body]]
+name = "sig_goal"
+origin = [0, 1.45, -1.6]
+part = "sig_goal"
+drawn = "joint"
+mass = 5
+center_of_mass = [0, 1.45, -1.6]
+inertia_box = [0.18, 0.18, 0.18]
+shape = [{ box = [0.02, 0.02, 0.02], at = [0, 1.45, -1.6], ground = false }]
+
+[[body]]
+name = "sig_code"
+origin = [0.15, 1.45, -1.6]
+part = "sig_code"
+drawn = "joint"
+mass = 5
+center_of_mass = [0.15, 1.45, -1.6]
+inertia_box = [0.18, 0.18, 0.18]
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.15, 1.45, -1.6], ground = false }]
 
 [[joint]]
 name = "slew"
@@ -288,6 +318,39 @@ min_deg = -0.5
 max_deg = 0.5
 start_deg = 0
 
+[[joint]]
+name = "show_depth"
+kind = "hinge"
+parent = "house"
+child = "sig_depth"
+at = [-0.15, 1.45, -1.6]
+axis = [0, 0, 1]
+min_deg = -100
+max_deg = 100
+start_deg = 0
+
+[[joint]]
+name = "show_goal"
+kind = "hinge"
+parent = "house"
+child = "sig_goal"
+at = [0, 1.45, -1.6]
+axis = [0, 0, 1]
+min_deg = -100
+max_deg = 100
+start_deg = 0
+
+[[joint]]
+name = "show_code"
+kind = "hinge"
+parent = "house"
+child = "sig_code"
+at = [0.15, 1.45, -1.6]
+axis = [0, 0, 1]
+min_deg = -100
+max_deg = 100
+start_deg = 0
+
 [[ram]]
 name = "slew_ram"
 joint = "slew"
@@ -328,7 +391,6 @@ yields = false
 name = "boom_ram"
 joint = "boom"
 pump = "pump"
-ask = "boom_ctrl.value"
 rate_deg = 20
 force = 1026000
 lever = 0.9
@@ -341,7 +403,6 @@ yields = true
 name = "arm_ram"
 joint = "arm"
 pump = "pump"
-ask = "arm_ctrl.value"
 rate_deg = 30
 force = 588000
 lever = 0.95
@@ -354,7 +415,6 @@ yields = true
 name = "curl_ram"
 joint = "curl"
 pump = "pump"
-ask = "bucket_ctrl.value"
 rate_deg = 48
 force = 513000
 lever = 0.62
@@ -367,7 +427,6 @@ yields = true
 name = "tilt_ram"
 joint = "tilt"
 pump = "pump"
-ask = "tilt_ctrl.value"
 rate_deg = 32
 relief = 130000
 inertia = 900
@@ -379,7 +438,6 @@ yields = false
 name = "rotor_ram"
 joint = "rotor"
 pump = "pump"
-ask = "rotor_ctrl.value"
 rate_deg = 22
 relief = 110000
 inertia = 900
@@ -391,7 +449,6 @@ yields = false
 name = "rotor_b_ram"
 joint = "rotor_b"
 pump = "pump"
-ask = "rotor_ctrl.value"
 rate_deg = 22
 relief = 110000
 inertia = 900
@@ -403,7 +460,6 @@ yields = false
 name = "rotor_c_ram"
 joint = "rotor_c"
 pump = "pump"
-ask = "rotor_ctrl.value"
 rate_deg = 22
 relief = 110000
 inertia = 900
@@ -422,6 +478,30 @@ inertia = 900
 hung_reach = 1.1
 damping = 3
 yields = false
+
+[[ram]]
+name = "send_depth"
+joint = "show_depth"
+pump = "pump"
+rate_deg = 120
+relief = 100
+damping = 1.1
+
+[[ram]]
+name = "send_goal"
+joint = "show_goal"
+pump = "pump"
+rate_deg = 120
+relief = 100
+damping = 1.1
+
+[[ram]]
+name = "send_code"
+joint = "show_code"
+pump = "pump"
+rate_deg = 120
+relief = 100
+damping = 1.1
 
 [[track_pair]]
 name = "tracks"
@@ -553,6 +633,35 @@ pad = "RT / RB"
 stick = "pedals x"
 
 [[control]]
+name = "depth_zero"
+label = "Zero depth"
+kind = "press"
+key = "0"
+stick = "right button 4"
+
+[[control]]
+name = "depth_stop"
+label = "Depth stop on/off"
+kind = "press"
+key = "9"
+stick = "right button 5"
+
+[[control]]
+name = "depth_goal"
+label = "Target depth"
+kind = "axis"
+ends = ["shallower", "deeper"]
+key = "PageDown / PageUp"
+stick = "right hat down / right hat up"
+
+[[control]]
+name = "depth_tool"
+label = "Depth: which tool"
+kind = "press"
+key = "8"
+stick = "right button 6"
+
+[[control]]
 name = "range"
 kind = "select"
 positions = [0.35, 0.643, 1]
@@ -610,7 +719,8 @@ rig = "ec300_rig.toml"
 axes = ["left", "up", "forward"]
 offset = [0, 0, 0]
 frames = [{ body = "house" }]
-inside = ["cab_stick_l", "cab_stick_r", "cab_pedal_l", "cab_pedal_r"]
+inside = ["cab_stick_l", "cab_stick_r", "cab_pedal_l", "cab_pedal_r", "hud_"]
+lit = ["hud_"]
 see = true
 color = [0.984, 0.733, 0.063]
 trim = [0.235, 0.239, 0.231]

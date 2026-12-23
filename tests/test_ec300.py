@@ -48,7 +48,7 @@ def lua(name, env):
 
 def parts_env(L_, turn):
     def part(n):
-        assert n in PIV and n + "_axis" in PIV, n
+        assert n in PIV and (n + "_axis" in PIV or n.startswith("hud_")), n
         return L_.table_from({"turn": lambda self, a, b=0: turn.__setitem__(n, (a, b))})
     return part
 
@@ -67,10 +67,95 @@ def test_linkage():
 
 def test_cab():
     turn = {}; lev = {"swing": 1, "arm_ctrl": .5, "boom_ctrl": 1, "bucket_ctrl": -1}
-    def env(L_): return {"part": parts_env(L_, turn), "hands": lambda: L_.table_from({"lever": lambda s, n: lev[n], "travel": lambda s: (1.0, -1.0)}), "joint_ask": lambda n: 0}
+    def env(L_): return {"part": parts_env(L_, turn), "running": lambda: True, "joint": lambda n: 0.0, "hands": lambda: L_.table_from({"lever": lambda s, n: lev[n], "travel": lambda s: (1.0, -1.0)}), "joint_ask": lambda n: 0}
     g = lua("cab.luau", env); g.cab(1 / 60, True)
     assert turn["cab_stick_l"] == (8, 16) and turn["cab_stick_r"] == (-16, -16) and turn["cab_pedal_l"][0] == 13 and turn["cab_pedal_r"][0] == -13, turn
-    lua("work.luau", lambda L_: {}).step(1 / 60)
+
+
+def rmat(axis, deg):
+    a = math.radians(deg); c, s_ = math.cos(a), math.sin(a); x, y, z = axis; C_ = 1 - c
+    return [[c + x * x * C_, x * y * C_ - z * s_, x * z * C_ + y * s_], [y * x * C_ + z * s_, c + y * y * C_, y * z * C_ - x * s_], [z * x * C_ - y * s_, z * y * C_ + x * s_, c + z * z * C_]]
+mul = lambda a, b: [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+app = lambda m, v: [sum(m[i][k] * v[k] for k in range(3)) for i in range(3)]
+START = {j[0]: float(j[8]) for j in JOINTS}; LIM = {j[0]: j[6:8] for j in JOINTS}
+
+
+class Digger:
+    """maskinen som work.luau och cab.luau ser den. Skopans lage raknas har med egna matriser, inte skriptets formler"""
+    def __init__(self, tool="grop", ground=None, lag=.18):
+        self.q = dict(START); self.v = {}; self.u = {}; self.lev = {}; self.hit = set(); self.toast = []; self.turn = {}; self.base = ground or [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; self.lag = lag; self.at = (3.0, 41.7, -8.0)
+        self.rate = {r["name"][:-4] if r["name"].endswith("_ram") else "show_" + r["name"][5:]: r["rate_deg"] for r in doc["ram"]}; self.names = {r["name"]: r["joint"] for r in doc["ram"]}
+        hook = [-x for x in toml("ec300_" + tool)["hooks"]["offset"]]; self.edge = [[p[k] - hook[k] + BAR[k] for k in range(3)] for p in {tuple(round(x, 2) for x in p) for p in load("ec300_" + tool)[0]["bucket"]}]
+        self.work, self.cab = lua("work.luau", self.env), lua("cab.luau", self.env)
+    def env(self, L_):
+        v = lambda p: L_.table_from(dict(zip("xyz", p)))
+        def body(n):
+            R_, o = self.frame()[n]; return L_.table_from({"position": lambda s: v(o), "up": lambda s: v([r[1] for r in R_]), "forward": lambda s: v([r[2] for r in R_])})
+        def ram(n): j = self.names[n]; return L_.table_from({"ask": lambda s, u, k=1: self.u.__setitem__(j, u)})
+        def pressed(n): h = n in self.hit; self.hit.discard(n); return h
+        return {"body": body, "ram": ram, "pressed": pressed, "lever": lambda n: self.lev.get(n, 0.0), "joint": lambda n: self.q[n], "toast": self.toast.append, "running": lambda: True, "hands": lambda: None, "joint_ask": lambda n: self.u.get(n, 0.0), "part": parts_env(L_, self.turn)}
+    def frame(self):
+        F = {"chassis": (self.base, self.at)}
+        for n, kind, p, c, at, ax, *_ in JOINTS:           # kroppens ritpunkt flyttas med: x -> o + R (x - ritpunkt)
+            R_, o = F[p][:2]; org = next(b[3] for b in BODIES if b[0] == p); w = [a + b for a, b in zip(o, app(R_, [x - y for x, y in zip(at, org)]))]
+            Q = mul(R_, rmat(ax, self.q[n])); org = next(b[3] for b in BODIES if b[0] == c); F[c] = (Q, [a + b for a, b in zip(w, app(Q, [x - y for x, y in zip(org, at)]))])
+        return F
+    def low(self): R_, o = self.frame()["head"]; return min(o[1] + sum(R_[1][k] * (p[k] - BAR[k]) for k in range(3)) for p in self.edge)
+    def go(self, s, dt=1 / 60, **lev):
+        self.lev = lev; out = []
+        for _ in range(round(s / dt)):
+            self.work.step(dt)
+            for j, u in self.u.items():
+                lag = .02 if j.startswith("show_") else self.lag; self.v[j] = self.v.get(j, 0) + (u * self.rate[j] - self.v.get(j, 0)) * min(1, dt / lag); lo, hi = LIM[j]; self.q[j] = max(lo, min(hi, self.q[j] + self.v[j] * dt))
+            out.append(self.low()) if _ % 3 == 0 else None; self.cab.cab(dt, False)
+        return out
+    def press(self, n): self.hit.add(n); self.go(.7)
+    def lit(self): return {n[4:] for n, a in self.turn.items() if n.startswith("hud_") and a[0] == 0}
+    def number(self, n):
+        seg = dict(zip(("abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcfgd"), range(10))); seg = {frozenset(k): v for k, v in seg.items()}; L_ = self.lit(); t = ""
+        for i in "123": s = frozenset(x[-1] for x in L_ if x.startswith(n + i + "_")); t += str(seg[s]) if s else ""
+        return (-1 if n + "_minus" in L_ else 1) * int(t)
+
+
+SLOPE = mul(rmat((0, 0, 1), 6), rmat((1, 0, 0), -8))         # maskinen star snett
+
+
+def test_depth():
+    """nolla, matning och display pa plan och lutande mark, for alla redskap, aven tiltat och roterat"""
+    for k, t in enumerate(("grop", "planering", "balk")):
+        for ground in (None, SLOPE):
+            d = Digger(t, ground); d.go(.4); assert "s_0" in d.lit() and "d1_g" in d.lit()
+            for _ in range(k): d.press("depth_tool")
+            d.go(.6, tilt_ctrl=.8, rotor_ctrl=.5, bucket_ctrl=.4); d.go(1.2); d.press("depth_zero"); zero = d.low(); assert "s_1" in d.lit()
+            for lev in (dict(boom_ctrl=-.5), dict(arm_ctrl=.6, rotor_ctrl=-1), dict(boom_ctrl=.7, bucket_ctrl=.6), dict(tilt_ctrl=-1, bucket_ctrl=-.8)):
+                d.go(.8, **lev); d.go(.8); real = (zero - d.low()) * 100; assert abs(d.number("d") - real) < 2, (t, lev, d.number("d"), real); assert d.number("r") == 100 - d.number("d") and "t_%d" % (k + 1) in d.lit()
+    print("   djupet stammer inom 2 cm for alla redskap, aven i 8 graders lutning")
+
+
+def stop(ground):
+    """djupstoppet haller malet i varje rorelse, bara nedat bromsas, och gar att sla av"""
+    worst = 0
+    for _ in "x":
+        for goal, lev in ((100, dict(boom_ctrl=-1)), (100, dict(boom_ctrl=-1, arm_ctrl=1)), (60, dict(boom_ctrl=-1, bucket_ctrl=1)), (100, dict(boom_ctrl=-1, tilt_ctrl=1, rotor_ctrl=1))):
+            d = Digger("grop", ground); d.go(.9, boom_ctrl=-.12); d.go(1.2); d.press("depth_zero"); zero = d.low(); d.press("depth_stop"); assert "s_2" in d.lit(), d.toast
+            while d.number("g") != goal: d.go(.1, depth_goal=1 if d.number("g") < goal else -1); d.go(.2)
+            y = d.go(8, **lev); over = (zero - goal / 100 - min(y)) * 100; worst = max(worst, over); assert over < 2 and zero - goal / 100 - y[-1] > -.12, (goal, lev, over, zero - y[-1]); assert "s_3" in d.lit()
+            for l2 in (dict(arm_ctrl=1), dict(arm_ctrl=-1), dict(bucket_ctrl=1), dict(bucket_ctrl=-1), dict(tilt_ctrl=-1)): y = d.go(1.5, **l2); worst = max(worst, (zero - goal / 100 - min(y)) * 100)
+            a = d.low(); d.go(1.0, boom_ctrl=1); assert d.u["boom"] == 1 and d.low() - a > .5, ("uppat ar fritt", goal, lev, d.low() - a, {k: (round(v, 1), d.u.get(k)) for k, v in d.q.items()})
+            d.press("depth_stop"); d.go(3, boom_ctrl=-1); assert d.low() < zero - goal / 100 - .3 and "s_1" in d.lit() and d.number("r") < 0
+    assert worst < 4, worst; print("   gick som mest %.1f cm for djupt" % worst)
+
+
+def test_stop_flat(): stop(None)
+def test_stop_slope(): stop(SLOPE)
+
+
+def test_stop_keys():
+    """nolla forst, maldjup med tangent, och fria rorelser nar stoppet ar av"""
+    d = Digger(); d.go(.3); d.press("depth_stop"); d.go(1.5); assert any("NOLLA FORST" in t for t in d.toast) and "s_0" in d.lit()
+    d.go(.1, depth_goal=1); d.go(1.2); assert d.number("g") == 105; d.go(1.3, depth_goal=-1); d.go(.3); assert d.number("g") < 95
+    # samma rorelser som forut nar stoppet ar av
+    d.go(.5, boom_ctrl=.5, arm_ctrl=-1, bucket_ctrl=.3, tilt_ctrl=1, rotor_ctrl=-1); assert (d.u["boom"], d.u["arm"], d.u["curl"], d.u["tilt"], d.u["rotor"], d.u["rotor_c"]) == (.5, -1, .3, 1, -1, -1)
 
 
 def test_names():
@@ -80,7 +165,7 @@ def test_names():
     seen = {doc["body"][0]["name"]}
     for j in doc["joint"]: assert j["parent"] in seen and j["child"] in names["body"] and j["min_deg"] <= j["start_deg"] <= j["max_deg"] and -180 < j["min_deg"] and j["max_deg"] < 180, j; seen.add(j["child"])
     assert seen == names["body"]
-    asks = [r["ask"] for r in doc["ram"]] + [doc["hydrostatic_drive"][0]["left"], doc["hydrostatic_drive"][0]["right"], doc["bracket"]["lock"]]; assert {a.split(".")[0] for a in asks} <= names["control"]
+    asks = [r["ask"] for r in doc["ram"] if "ask" in r] + [doc["hydrostatic_drive"][0]["left"], doc["hydrostatic_drive"][0]["right"], doc["bracket"]["lock"]]; assert {a.split(".")[0] for a in asks} <= names["control"]
     assert {r["joint"] for r in doc["ram"]} == names["joint"] and doc["bracket"]["body"] in names["body"]
     cj = next(j for j in doc["joint"] if j["name"] == next(r["joint"] for r in doc["ram"] if r["name"] == doc["bracket"]["curl"])); assert cj["child"] == doc["bracket"]["body"] and cj["kind"] == "hinge" and near(cj["at"], doc["bracket"]["bar"])   # spelet nekar annars
     keys = [k for c in doc["control"] for v in [c.get("key", [])] for k in (v if isinstance(v, list) else [v])]; one = [k for s in keys for k in s.split(" / ")]

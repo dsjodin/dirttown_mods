@@ -45,8 +45,8 @@ def poses(q):
 def hud(show):
     """slackta delar enligt modens eget cab.luau. show = givarnas vinklar"""
     from lupa import LuaRuntime
-    lua = LuaRuntime(); turn = {}
-    lua.globals().machine = lua.table_from({"running": lambda: True, "forward_speed": lambda: 1.7, "joint": lambda n: show.get(n[5:], 9.0) if n.startswith("show_") else {"rear_turn": 16.5, "rear_slide": -.12}.get(n, 9.0), "part": lambda n: lua.table_from({"turn": lambda _, d: turn.__setitem__(n, d)})})
+    lua = LuaRuntime(); turn = {}; lua.execute("math.clamp=function(x,a,b) return math.max(a,math.min(b,x)) end")
+    lua.globals().machine = lua.table_from({"running": lambda: True, "hands": lambda: None, "joint_ask": lambda n: 0.0, "forward_speed": lambda: 1.7, "joint": lambda n: show.get(n[5:], 9.0) if n.startswith("show_") else {"rear_turn": 16.5, "rear_slide": -.12}.get(n, 9.0), "part": lambda n: lua.table_from({"turn": lambda _, d, e=0: turn.__setitem__(n, d)})})
     lua.execute(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "cab.luau")).read()); [lua.globals().cab(1 / 20, i == 0) for i in range(12)]
     return {n for n, d in turn.items() if n.startswith("hud_") and d == 180}
 
@@ -60,9 +60,10 @@ def main():
     show = None
     for x in a[3:]:
         k, v = x.split("=")
-        if k == "hud": show = dict(zip(("mode", "moved", "dev", "want", "now", "gss", "aim", "bite"), map(float, v.split(","))))
+        if k == "hud" and not FG: show = dict(zip(("depth", "goal", "code"), map(float, v.split(","))))
+        elif k == "hud": show = dict(zip(("mode", "moved", "dev", "want", "now", "gss", "aim", "bite"), map(float, v.split(","))))
         else: q[k] = float(v)
-    dark = hud(show or dict(mode=0.0, moved=0.0, dev=0.0, want=0.0, now=0.0, gss=4.0, aim=-95.0, bite=-95.0)) if FG else set()
+    dark = hud(show or dict(mode=0.0, moved=0.0, dev=0.0, want=0.0, now=0.0, gss=4.0, aim=-95.0, bite=-95.0)) if FG else hud(show or dict(depth=0.0, goal=20.0, code=0.0))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     parts, rng, d, vo, idx = load(path); T = poses(q); W = Matrix.Rotation(math.pi / 2, 4, "X"); names = [p[0] for p in parts]
     piv = []

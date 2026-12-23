@@ -1,10 +1,10 @@
 """Skriver spelfilerna for EC300: maskinen, riggen, tre redskap och mod.toml. Andra tal i spec.py, inte i mods/."""
-import math, os, shutil, sys
+import math, os, shutil, struct, sys
 import bpy  # noqa: laddas fore mathutils
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
 from spec import *
 from tools import SHELL, PLAN, bk
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 3
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 4
 f = lambda v: (("%.4f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v).lower() if isinstance(v, bool) else str(v)).replace("-0,", "0,") if v != 0 or isinstance(v, bool) else "0"
 arr = lambda t: "[" + ", ".join(f(float(x)) for x in t) + "]"
 o = []; w = o.append; q = lambda s: '"%s"' % s
@@ -26,6 +26,7 @@ SHAPES = {
     "arm": [box((.17, .85, .17), on_arm(.95, .12), 0, NG + G)],
     "hitch": [box((.20, .08, .18), tool(0, 0, .17), 0, NG)], "tilt": [box((.18, .05, .18), tool(0, 0, .80), 0, NG)], "head": [box((.14, .05, .14), ROTOR_O, 0, NG)],
     **{k: [box((.08, .04, .08), RING, 0, NG)] for k in ("ring_a", "ring_b")}, **{k: [box((.05, .05, .05), ROTOR_O, 0, NG)] for k in ("rot_a", "rot_b", "rot_c")},
+    **{"sig_" + n: [box((.02, .02, .02), (x, 1.45, -1.60), 0, NG)] for n, x in SIGNALS},
 }
 INERTIA = {  # de sma mellandelarna far storre troghet an i verkligheten, annars skakar kedjan nar skopan ar full (docs/lardomar.md)
     "ring_a": (9000, 13000, 9000), "ring_b": (7000, 10000, 7000), "boom": (9500, 9500, 900), "arm": (1700, 1700, 300), "hitch": (420, 420, 420), "tilt": (380, 380, 380), "rot_a": (340, 360, 340), "rot_b": (340, 360, 340), "rot_c": (340, 360, 340), "head": (340, 360, 340)}
@@ -36,24 +37,27 @@ for n, com, mass, at in BODIES:
     kv = dict(name=q(n))
     if n != "chassis": kv["origin"] = at
     if n not in ("ring_a", "ring_b"): kv["part"] = q(n)
-    if n in ("boom", "arm", "hitch", "tilt", "rot_a", "rot_b", "rot_c", "head"): kv["drawn"] = q("joint")
+    if n in ("boom", "arm", "hitch", "tilt", "rot_a", "rot_b", "rot_c", "head") or n.startswith("sig_"): kv["drawn"] = q("joint")
     kv.update(mass=mass, center_of_mass=com)
     if n == "chassis": kv.update(inertia_box=(1.55, .35, 2.4), friction=.6, damping="{ linear = 0.05, angular = 0.75 }", hull=True)
     elif n == "house": kv.update(inertia_box=(1.40, .85, 2.0), friction=.6, damping="{ linear = 0.05, angular = 0.50 }", sleeps=False, solver="{ velocity_steps = 40, position_steps = 8 }")
+    elif n.startswith("sig_"): kv.update(inertia_box=(.18, .18, .18))
     else: kv.update(inertia=INERTIA[n], friction=.2 if n in SMALL else .6, damping="{ linear = 0.05, angular = %s }" % (.5 if n in SMALL else .3), sleeps=False, solver="{ velocity_steps = %d, position_steps = %d }" % ((80, 16) if n in SMALL[2:] else (60, 12)))
     kv["shape"] = "[" + ", ".join(SHAPES[n]) + "]"; table("[body]", **kv)
 for n, kind, p, c, at, ax, lo, hi, st in JOINTS: table("[joint]", name=q(n), kind=q(kind), parent=q(p), child=q(c), at=at, axis=ax, min_deg=lo, max_deg=hi, start_deg=st)
 def ram(n, ask, rate, inertia, hung, damping, yields=None, **force):
-    kv = dict(name=q(n + "_ram"), joint=q(n), pump=q("pump"), ask=q(ask + ".value"), rate_deg=rate, **force, inertia=inertia, hung_reach=hung, damping=damping)
+    kv = dict(name=q(n + "_ram"), joint=q(n), pump=q("pump"), **({"ask": q(ask + ".value")} if ask else {}), rate_deg=rate, **force, inertia=inertia, hung_reach=hung, damping=damping)
     if yields is not None: kv["yields"] = yields
     table("[ram]", **kv)
 for n in ("slew", "slew_b", "slew_c"): ram(n, "swing", 16.0, 330000, 7.2, 5.0, False, relief=420000)
-ram("boom", "boom_ctrl", 20.0, 190000, 7.6, 4.0, True, force=1026000, lever=.90)
-ram("arm", "arm_ctrl", 30.0, 21000, 4.0, 2.8, True, force=588000, lever=.95)
-ram("curl", "bucket_ctrl", 48.0, 2600, 1.9, 4.0, True, force=513000, lever=.62)
-ram("tilt", "tilt_ctrl", 32.0, 900, 1.1, 3.0, False, relief=130000)
-for n in ("rotor", "rotor_b", "rotor_c"): ram(n, "rotor_ctrl", 22.0, 900, 1.1, 3.0, False, relief=110000)
+# bom, sticka, skopa, tilt och rotor styrs av work.luau, som laser reglagen och kan bromsa vid maldjupet
+ram("boom", None, 20.0, 190000, 7.6, 4.0, True, force=1026000, lever=.90)
+ram("arm", None, 30.0, 21000, 4.0, 2.8, True, force=588000, lever=.95)
+ram("curl", None, 48.0, 2600, 1.9, 4.0, True, force=513000, lever=.62)
+ram("tilt", None, 32.0, 900, 1.1, 3.0, False, relief=130000)
+for n in ("rotor", "rotor_b", "rotor_c"): ram(n, None, 22.0, 900, 1.1, 3.0, False, relief=110000)
 ram("grip", "bucket_ctrl", 5.0, 900, 1.1, 3.0, False, relief=600000)
+for n, x in SIGNALS: table("[ram]", name=q("send_" + n), joint=q("show_" + n), pump=q("pump"), rate_deg=120, relief=100, damping=1.1)
 table("[track_pair]", name=q("tracks"), x=GAUGE / 2, axle_y=AXLE_Y, stations=16, spacing=round(TUMBLER / 15, 4), radius=AXLE_Y, width=SHOE, seat=.002, friction=1.35, keyed=1.0, shear_gain=.15, wear=0, flat_length=TUMBLER / 2,
       longitudinal_friction=1.8, lateral_friction=.48, rolling_resistance=.04, compact_depth=.02)
 table("[engine]", name=q("engine"), seat=q("cab"), start_s=1.15, idle_rpm=800, rated_rpm=1800, power=260000, governor='{ range = "range.position", range_rpm = [1150, 1400, 1600], load_rpm = 350, demand = "drive.push", demand_free = 0.25, demand_full = 0.70 }')
@@ -73,12 +77,16 @@ control("tilt_ctrl", "Tilt", "axis", "O / U", ("left", "right"), None, "right ha
 control("rotor_ctrl", "Rotate tool", "axis", "E / Q", ("left", "right"), None, "right button 2 / right button 1")
 control("track_l", "Left track", "axis", ("W / S", "D / A"), ("reverse", "forward"), "LT / LB", "pedals y")
 control("track_r", "Right track", "axis", ("W / S", "A / D"), ("reverse", "forward"), "RT / RB", "pedals x")
+control("depth_zero", "Zero depth", "press", "0", stick="right button 4")
+control("depth_stop", "Depth stop on/off", "press", "9", stick="right button 5")
+control("depth_goal", "Target depth", "axis", "PageDown / PageUp", ("shallower", "deeper"), None, "right hat down / right hat up")
+control("depth_tool", "Depth: which tool", "press", "8", stick="right button 6")
 control("range", None, "select", positions=(.35, .643, 1.0), start=2)
 control("lock", "Attachment lock", "press", "Y", stick="right button 3")
 table("bracket", body=q("head"), bar=BAR, curl=q("grip_ram"), release='{ joint = "arm", min_deg = %d }' % (JOINTS[4][6] - 4), lock=q("lock.value"), lock_reach=.45, assist_s=.5, ask_reach=5.0, keep_reach=10.0)
 for z, side in ((.80, "front"), (-.80, "rear")):
     for s in (1, -1): table("[recovery]", body=q("chassis"), side=q(side), at=(s * .45, .60, z), through=(1, 0, 0), drawn=False)
-table("model", file=q("ec300.mesh"), rig=q("ec300_rig.toml"), axes='["left", "up", "forward"]', offset=(0, 0, 0), frames='[{ body = "house" }]', inside='["cab_stick_l", "cab_stick_r", "cab_pedal_l", "cab_pedal_r"]', see=True, color=(.984, .733, .063), trim=(.235, .239, .231))
+table("model", file=q("ec300.mesh"), rig=q("ec300_rig.toml"), axes='["left", "up", "forward"]', offset=(0, 0, 0), frames='[{ body = "house" }]', inside='["cab_stick_l", "cab_stick_r", "cab_pedal_l", "cab_pedal_r", "hud_"]', lit='["hud_"]', see=True, color=(.984, .733, .063), trim=(.235, .239, .231))
 table("model.paint", frame=(.235, .239, .231), hood=(.984, .733, .063))
 def lamp(part, at, aim_, kind=None): n = math.hypot(*aim_); table("[lamp]", **{k: v for k, v in dict(kind=kind and q(kind), part=q(part), at=at, aim=[a / n for a in aim_]).items() if v})
 for x in (.57, 1.31): lamp("house", (x, 3.16, 1.02), (0, -.3, 1))
@@ -135,7 +143,22 @@ item("planering", "Planeringsskopa 2,2 m (EC300)", 980, sh, "{ sharpness = 0.025
 y0 = FLOOR["balk"]
 item("balk", "Avjamningsbalk 3,0 m (EC300)", 850, [box((1.50, .13, .026), (0, .13, s * .425), 0, G) for s in (1, -1)] + [box((1.50, .055, .055), (0, -1.59 - y0, s * .34), 0, G) for s in (1, -1)] + [box((.40, .04, .36), (0, -1.38 - y0, 0))], "{ sharpness = 0.035 }", None)
 open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "ec300_mod"\nname = "Volvo EC300 engcon - Alfa %d"\nversion = %d\n' % (VERSION, VERSION) + "".join('\n[[item]]\nid = "%s"\nfile = "%s.toml"\n' % (n, n) for n in ("ec300", "ec300_grop", "ec300_planering", "ec300_balk")))
-for x in ("work.luau", "cab.luau"): shutil.copy(os.path.join(HERE, x), OUT)
+shutil.copy(os.path.join(HERE, "cab.luau"), OUT)
+def outline(kind):
+    """redskapets kontur ur modellen: de punkter (x, y, z fran stiftet) som kan bli lagst nar det vrids"""
+    d = open(os.path.join(OUT, "ec300_%s.mesh" % kind), "rb").read(); _, _, np_, nr, nv, _ = struct.unpack_from("<4s5I", d); o = 24 + 64 * np_ + 20 * nr
+    piv = struct.unpack_from("<3f", d, 24 + 36); bar = (0, -H_PIN - FLOOR[kind], PA); P = [tuple(a + b - c for a, b, c in zip(struct.unpack_from("<3f", d, o + 28 * i), piv, bar)) for i in range(nv)]
+    out = []
+    P = list({tuple(round(v, 3) for v in p) for p in P})
+    for i in range(500):                     # riktningar jamnt over hela klotet: skopan kan vara bade tiltad, roterad och inkrokad
+        y = 1 - (2 * i + 1) / 500; r = math.sqrt(1 - y * y); a = i * 2.39996; d = (r * math.cos(a), y, r * math.sin(a)); out.append(max(P, key=lambda p: p[0] * d[0] + p[1] * d[1] + p[2] * d[2]))
+    keep = []
+    for p in out:
+        if all(math.dist(p, k) > .012 for k in keep): keep.append(p)
+    return keep
+lua = open(os.path.join(HERE, "work.luau")).read(); num = lambda p: "{ %s }" % ", ".join("%.3f" % v for v in p)
+lua = lua.replace("@PIVOTS@", ", ".join(num(p) for p in (BF, A, T, TILT_O, ROTOR_O, BAR))).replace("@ENDS@", "{ false, %s }" % ", ".join("{ %.1f, %.1f }" % next(j[6:8] for j in JOINTS if j[0] == n) for n in ("tilt", "curl", "arm", "boom"))).replace("@TOOLS@", "\n".join("    { %s }," % ", ".join(map(num, outline(k))) for k in ("grop", "planering", "balk")))
+open(os.path.join(OUT, "work.luau"), "w").write(lua)
 lua = open(os.path.join(HERE, "render.luau")).read()
 for k, p in (("@L@", L), ("@D@", D), ("@B@", B)): lua = lua.replace(k, "%.5f, %.5f" % (p[2] - T[2], p[1] - T[1]))
 open(os.path.join(OUT, "render.luau"), "w").write(lua.replace("@LK@", str(LK)).replace("@KB@", str(KB)))
