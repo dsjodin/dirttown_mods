@@ -45,6 +45,28 @@ def test_shapes():
             if "cut" in b and "box" in h: assert min(h["box"]) >= .02 - 1e-9, ("skarande kropp: varje halvmatt minst 0,02 m", b["name"], h["box"])
             assert min(h.get("box", [1])) > 0
 
+def test_keys():
+    """spelets egna tangenter lases ur listan i spelet (F1) och far inte ateranvandas"""
+    own = [k for c in doc["control"] for k in str(c.get("key", "")).split(" / ") if k]
+    assert len(own) == len(set(own)), "tva reglage pa samma tangent"
+    assert not set(own) & {"B", "H", "F", "-", ",", ".", "Backspace", "F1", *"123456"}, own
+
+def test_display():
+    """slackta tecken ska hamna utom synhall for alla tre vridaxlarna"""
+    o = 24 + 64 * np_; at = {}
+    for i, n in enumerate(names): at[n] = [parts[i][2 + k] + (at[names[parts[i][1]]][k] if parts[i][1] >= 0 else 0) for k in range(3)]
+    seen = set()
+    for i in range(nr):
+        pi, slot, a, n, v0 = struct.unpack_from("<5I", d, o + 20 * i); name = names[pi]
+        if not name.startswith("hud_"): continue
+        seen.add(name); ix = struct.unpack_from("<%dI" % n, d, o + 20 * nr + 28 * nv + 4 * a)
+        for v in {v0 + k for k in ix}:
+            r = struct.unpack_from("<3f", d, o + 20 * nr + 28 * v); lit = [at[name][k] + r[k] for k in range(3)]; assert lit[1] > 1.85 and lit[2] > 1.8, (name, lit)
+            for ax in range(3):
+                x, y, z = (at[name][k] + (r[k] if k == ax else -r[k]) for k in range(3)); assert y < 1.2 or z < .4, (name, ax, x, y, z)
+    assert seen == {n for n in names if n.startswith("hud_")} and doc["scripts"]["cab"] == "cab.luau"
+    assert "hud_" in doc["model"]["inside"] and "hud_" not in open(os.path.join(D, "render.luau")).read(), "bara hyttskriptet nar delar i inside"
+
 def test_stability():
     import check_stability as c
     for joint, limit in c.LIMIT.items(): assert c.rate(doc, joint) < limit, joint + ": redskapet kan borja skaka"
@@ -185,14 +207,14 @@ def test_script():
     J["crossfall"] = float("nan"); go(); assert "slope_auto" not in lev and "ingen signal" in said[-1]; J["crossfall"] = 0.0
     lev.clear(); go(2); G.update(on=True, lock=True, c=.01, e=0.0); go(); assert abs(bank.u + .36) < 1e-9
     lev["slope"] = 1; go(); assert not G["on"]; lev.clear(); go(2); G["lock"] = False
-    # displayen: riktiga render.luau laser givarna som work.luau staller
+    # displayen: riktiga cab.luau laser givarna som work.luau staller
     eye = LuaRuntime(attribute_filter=None); turn = {}; run = [True]
     def part(n): assert n in names, n; return eye.table_from({"turn": lambda _, a: turn.__setitem__(n, a)})
     eye.globals().machine = eye.table_from({"running": lambda: run[0], "forward_speed": lambda: 0.0, "joint": lambda n: J.get(n, 9.0), "part": part})
-    eye.execute(open(os.path.join(D, "render.luau")).read())
+    eye.execute(open(os.path.join(D, "cab.luau")).read())
     SEG = dict(zip(("abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg", ""), "0123456789 "))
     def shown():
-        for _ in range(60): go(); eye.globals().render(1 / 60)
+        for _ in range(60): go(); eye.globals().cab(1 / 60, False)
         lit = {n[4:] for n, a in turn.items() if n.startswith("hud_") and a == 0}
         num = lambda d_: SEG["".join(sorted(k[3:] for k in lit if k.startswith(d_ + "_")))]
         return lit, num

@@ -372,13 +372,13 @@ for (at, half, rot) in (((-.56, 1.74, 1.96), (.09, .06, .02), -38),):
         logo(B, lab, c + M @ V((.04 if half[0] > .1 else 0, .05 - i * .045 if half[0] > .1 else .02, -.002)), M @ V((-1, 0, 0)), M @ V((0, 1, 0)), .022, col)
         for k in range(5): m.box(B, col, c + M @ V((-.02 - k * .015, .05 - i * .045 if half[0] > .1 else -.015, -.001)), (.005, .009, .001), (12, rot, 0), .0003)
 m.tube(B, "black", [(-.60, 1.40, 1.98), (-.62, 1.75, 2.0), (-.56, 2.02, 2.12)], .014, 8)
-# Forardisplay. Varje tecken ar en ensidig yta i en egen del: render.luau vrider den 180 grader for att slacka.
-# Normalen pekar mot foraren och ar vald sa att ytan slacks vilken axel delen an vrids kring.
+# Forardisplay. Varje tecken ar en egen del som cab.luau vrider 180 grader for att slacka.
+# Vridpunkten ligger sa att tecknet hamnar utom synhall vilken axel spelet an vrider kring.
 HC, HN = V((-.50, 2.03, 2.04)), V((.50, .46, -.73)).normalized(); HV = (V((0, 1, 0)) - HN * HN.y).normalized(); HR = HV.cross(HN)
 def hp(x, y, z=0.0): return HC + HR * x + HV * y + HN * z
 def slab(mat, w, h, z0, z1, bevel): m.loft(B, mat, [[hp(a * w, b * h, z) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for z in (z0, z1)], bevel)
 slab("black", .155, .115, -.034, 0, .008); m.quad(B, "window", [hp(a * .144, b * .104, .0006) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
-def hud(name, x, y): return sub("hud_" + name, B, hp(x, y, .002))
+def hud(name, x, y): return sub("hud_" + name, B, (HC.x, 1.13, 1.0))
 def patch(part, mat, x, y, w, h): m.quad(part, mat, [hp(x + a * w, y + b * h, .002) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
 def word(name, t, x, y, size, mat): logo(hud(name, x, y), t, hp(x, y, .002), HR, HV, size, mat, .0004)
 def digit(name, x, y, mat, h=.015, w=.0085, t=.0021):

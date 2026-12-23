@@ -325,7 +325,7 @@ local function home(id, dt)
     return true
 end
 
--- Spridarautomatik (pa fran start, tangent B). Nar mittbladet skar och maskinen rullar
+-- Spridarautomatik (pa fran start, tangent L). Nar mittbladet skar och maskinen rullar
 -- framat gar spridaren ner i flytlage, vinklas at motsatt hall och laggs over strangen
 -- som mittbladet lamnat. Den foljer det blad som passerade samma stalle, inte det
 -- nuvarande, och lyfts forst nar den kommit fram till dar mittbladet slutade.
@@ -382,7 +382,7 @@ local function rearFollow(dt)
     end
     if not gss.auto then return false end
     if math.abs(lever("gss_height")) > 0.08 or machine.lever("gss_float") > 0.5 then
-        gssOff("GSS HAND, tryck B for auto")
+        gssOff("GSS HAND, tryck L for auto")
         return false
     end
     local v, j = machine.forward_speed(), {}

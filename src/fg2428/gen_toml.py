@@ -34,7 +34,7 @@ SHAPES.update({"sig_" + n: [box((.02, .02, .02), (x, 1.12, 1.90), 0, NG)] for n,
 CUT = {"moldboard": "{ sharpness = 0.016, face = { width = %s, height = %s, thickness = 0.05, at = %s } }" % (f(2 * MOLD_HALF), f(MOLD_H - .02), arr((0, 0, BLADE_Z))),
        "front_blade": "{ sharpness = 0.029 }", "gss_r": "{ sharpness = 0.045 }", "gss_l": "{ sharpness = 0.045 }", "gss_wing_r": "{ sharpness = 0.045 }", "gss_wing_l": "{ sharpness = 0.045 }"}
 w("# Veekmas FG 2428 6WD | frontblad, mittblad och grusstrangspridare\n# GENERERAD av src/fg2428/gen_toml.py. Andra i src, inte har.\n# x vanster, y upp, z framat. Marken mitt under boggin ar noll.")
-w('name = "Veekmas FG 2428 6WD"'); table("scripts", step=q("work.luau"), render=q("render.luau"))
+w('name = "Veekmas FG 2428 6WD"'); table("scripts", step=q("work.luau"), render=q("render.luau"), cab=q("cab.luau"))
 for i, (n, at, mass, com, inb) in enumerate(BODIES):
     kv = dict(name=q(n), part=q(n))
     if i: kv["origin"] = at
@@ -66,7 +66,7 @@ C("gss_height", "GSS lift", "axis", "I / K", ("Lower", "Raise"), "d-pad right + 
 C("gss_angle", "GSS swivel", "axis", "U / O", ("Right end back", "Left end back"), "d-pad right + RS x", "right button 11 / right button 12")
 C("gss_shift", "GSS sideshift", "axis", "Z / X", ("Right", "Left"), "d-pad left + -RS y", "right button 13 / right button 14")
 C("crown", "GSS crown (extra: GSS wings)", "axis", "7 / 8", ("Flat", "Crown"), None, "left button 7 / left button 8")
-C("gss_auto", "Automatic GSS on/off", "press", "B", None, None, "right button 6")
+C("gss_auto", "Automatic GSS on/off", "press", "L", None, None, "right button 6")
 C("gss_float", "GSS float", "toggle", "M", None, "LS click", "left button 3")
 C("blade_float", "Moldboard float", "toggle", "N", None, "B", "right button 4")
 C("height_auto", "Automatic blade height", "toggle", "J", None, None, "left button 9")
@@ -124,5 +124,5 @@ for p, s, a in (("tandem_l", 1, 1), ("tandem_r", -1, 0)): table("[beam]", part=q
 FRAMES = {"front": 0, "rear": 1}            # samma ordning som [model] frames: rear skrivs som nr 1
 for c in CYLS: table("[cylinder]", base=q(c[0] + "_base"), end=q(c[0] + "_end"), barrel=q(c[0] + "_barrel"), shaft=q(c[0] + "_rod"), barrel_length_m=float(c[5]), pin_axis=c[10])
 open(os.path.join(OUT, "fg2428_rig.toml"), "w").write("\n".join(o).replace("frame = @", "frame = %d" % FRAMES["rear"]) + "\n")
-open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Alfa 8"\nversion = 8\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
-for x in ("work.luau", "render.luau"): shutil.copy(os.path.join(ROOT, "src", "fg2428", x), OUT)
+open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Alfa 9"\nversion = 9\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
+for x in ("work.luau", "render.luau", "cab.luau"): shutil.copy(os.path.join(ROOT, "src", "fg2428", x), OUT)

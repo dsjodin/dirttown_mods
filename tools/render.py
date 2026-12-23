@@ -41,11 +41,11 @@ def poses(q):
     return T
 
 def hud(show):
-    """slackta delar enligt modens eget render.luau. show = givarnas vinklar"""
+    """slackta delar enligt modens eget cab.luau. show = givarnas vinklar"""
     from lupa import LuaRuntime
     lua = LuaRuntime(); turn = {}
     lua.globals().machine = lua.table_from({"running": lambda: True, "forward_speed": lambda: 0.0, "joint": lambda n: show.get(n[5:], 9.0), "part": lambda n: lua.table_from({"turn": lambda _, d: turn.__setitem__(n, d)})})
-    lua.execute(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "render.luau")).read()); lua.globals().render(1 / 60)
+    lua.execute(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "cab.luau")).read()); lua.globals().cab(1 / 60, True)
     return {n for n, d in turn.items() if n.startswith("hud_") and d == 180}
 
 def main():

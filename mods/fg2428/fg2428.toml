@@ -6,6 +6,7 @@ name = "Veekmas FG 2428 6WD"
 [scripts]
 step = "work.luau"
 render = "render.luau"
+cab = "cab.luau"
 
 [[body]]
 name = "front"
@@ -648,7 +649,7 @@ stick = "left button 7 / left button 8"
 name = "gss_auto"
 label = "Automatic GSS on/off"
 kind = "press"
-key = "B"
+key = "L"
 stick = "right button 6"
 
 [[control]]
