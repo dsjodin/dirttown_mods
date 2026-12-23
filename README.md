@@ -1,6 +1,8 @@
 # Dirt Town-mods
 
-## Veekmas FG 2428 6WD (alfa 21)
+Vad vi har lärt oss om att bygga mods till spelet finns i [docs/lardomar.md](docs/lardomar.md).
+
+## Veekmas FG 2428 6WD (alfa 22)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -11,11 +13,12 @@ Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med piv
 | Funktion | Tangent | Med extraläge (0) |
 |---|---|---|
 | Köra, styra, broms, parkering | W/S, A/D, Space, G | |
-| Ramstyrning, centrera | T/R, Home | |
+| Ramstyrning, centrera | T/R, Home | Home: centrera ring och sidoförskjutning |
 | Mittblad lyft | Upp/Ner | Skärvinkel |
 | Mittblad tvärfall | Vänster/Höger | Ringens sidosväng |
 | Ringvridning | Q/E | Frontblad vridning |
-| Mittblad sidoförskjutning, centrera | Y/P, End | |
+| Mittblad sidoförskjutning | Y/P | |
+| Dragautomatik, avsluta och starta drag | End | Bomberad väg av/på |
 | Frontblad lyft | PageUp/PageDown | Frontblad lutning |
 | Spridare lyft, sväng, sida | I/K, U/O, Z/X | |
 | Spridare bombering 0-6° | 7/8 | Vingar in/ut (3,2-3,8 m) |
@@ -52,41 +55,17 @@ Håller vägens lutning i sidled, även när bladet är snedställt.
 
 Fungerar för sig eller ihop med höjdautomatiken. Fallet räknas från maskinen, så sidan byts när man vänder.
 
-### 3D-maskinstyrning
+### Dragautomatik
 
-Hyveln håller höjd och tvärfall mot en linje som man själv lägger ut längs vägen.
+**End** avslutar och startar ett drag, så att bladet inte behöver ställas in på nytt efter varje vändning.
 
-- **0 och sedan L** markerar en punkt: mittbladets läge, höjd och tvärfall just då. Är höjd- eller tvärfallsautomatiken på används deras inställda värden. En ny punkt inom 2 m ersätter den förra. Högst 80 punkter.
-- **0 och sedan 9** slår på och av. Minst två punkter krävs.
-- **0 och sedan Home** rensar linjen.
+- **Bladet nere:** skärdjup, bladvinkel, sidoläge, tvärfall och vald automatik (höjd eller tryck med samma mål) sparas. Bladet lyfts.
+- **Bladet uppe:** bladet sänks till samma djup som förra draget, tvärfallsautomatiken slås på och höjd- eller tryckautomatiken startar igen.
+- **När hyveln har vänt** speglas bladvinkel och tvärfall, så att materialet flyttas åt samma håll på vägen. Ringen vrids medan bladet är uppe. Kör man tillbaka åt samma håll som förra draget behålls vinkeln.
+- **0 och sedan End** växlar till bomberad väg: samma vinkel och fall åt båda hållen. Samma tryck växlar tillbaka.
+- **Upp/Ner** avbryter och låter föraren ta över. Vrids ringen för hand (**Q/E**) mellan dragen används den vinkeln. **End** medan bladet sänks lyfter det igen.
 
-Mellan punkterna läggs en mjuk kurva i plan och höjd, och tvärfallet övergår jämnt. Tre punkter i en kurva räcker oftast. Hyveln kan köra linjen åt båda hållen, och upp till 8 m i sidled: höjden följer då tvärfallet ut från linjen.
-
-**Upp/Ner** flyttar hela linjen 1 cm per tryck och **Vänster/Höger** ändrar fallet 0,5 %. Hålls Upp/Ner inne längre än en halv sekund stängs 3D av. Displayen visar 3D i grönt när bladet följer linjen, och i orange när hyveln väntar: bladet är utanför linjen eller mer än 35 cm från den i höjd. Då körs bladet för hand. Linjen finns kvar tills spelet eller modden laddas om.
-
-### Surfplattan: planera vägen till fots
-
-Valfritt tillägg. Kräver [Mod Loader](https://github.com/veilednet/DirtTownModLoader) 4.1 eller senare. Hyveln fungerar som vanligt utan det.
-
-1. Lägg Mod Loaders `version.dll` bredvid `dirttown.exe` och starta spelet en gång.
-2. Sätt `extended luau = true` i `mod_configs/mod_loader.ini`. Det gäller alla skript, så slå av det innan du går med i någon annans session som du inte litar på.
-3. Packa upp `FG2428_surfplatta.zip` i mappen där `dirttown.exe` ligger. Då hamnar tillägget i `mods/fg2428_plan`. Det är en annan mapp än den som spelets MODS-sida visar.
-4. Starta om spelet och ta in en hyvel. Surfplattan körs av hyvelns skript, så det måste finnas en på banan.
-
-| Tangent (Num Lock på) | Gör |
-|---|---|
-| Num 0 | Öppnar och stänger surfplattan |
-| Num 5 | Sätter en punkt där du står, efter den valda. Inom 1,5 m mäts den valda om |
-| Num 4 / 6 | Förra och nästa punkt |
-| Num 7 / 9 | Förra och nästa fält: höjd, fall, bredd, fart, sträcka |
-| Num 8 / 2 | Ökar och minskar värdet |
-| Num / | Kopierar värdet till alla punkter |
-| Num , | Tar bort vald punkt |
-| Num * | Skickar sträckan till hyveln |
-
-Tangenterna ändras i `mod_configs/fg2428_plan.ini`. Höjden anges mot marken där punkten sattes, och fallet räknas i riktning från punkt 1. Plattan visar största skärning och fyllning och ungefärlig volym. Nio sträckor med upp till 80 punkter sparas mellan spelstarterna, men de gäller bara den bana där de mättes in.
-
-Hyveln hämtar den skickade sträckan när någon sitter i den, och **0 och sedan 9** startar 3D som vanligt. Den håller sig inom planerad bredd och påminner om farten överskrids, men styr inte farten själv.
+Det första draget ställs in för hand. Ringen och sidoförskjutningen centreras med **0 och sedan Home**.
 
 ### Spridarautomatik
 

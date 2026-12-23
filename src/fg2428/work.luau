@@ -51,7 +51,7 @@ local function layer()
     if now ~= extra then
         extra = now
         for _, row in ipairs(shared) do blocked[row[1]] = true end
-        say(extra and "EXTRA: skarvinkel, sidosving, frontblad, vingar, J tryck, L/9 3D" or "NORMAL: lyft, tvarfall, ring, frontblad lyft, GSS bombering")
+        say(extra and "EXTRA: skarvinkel, sidosving, frontblad vrid/lutning, GSS-vingar" or "NORMAL: lyft, tvarfall, ring, frontblad lyft, GSS bombering")
     end
 end
 
@@ -114,21 +114,20 @@ local lift = tracker("height", ARM, 0.02)
 -- alltsa en tankt linje som laser eller GPS ger. Foljer korstrackan, aven i kurva.
 local GRADE_STEP, HEIGHT_STEP = 0.005, 0.01
 local AWAY = 0.35                           -- m: sa langt far marken lamna referensen
-local auto                                  -- "height", "load", "road" (3D) eller av
+local auto                                  -- "height", "load" eller av
 local level = { age = 0, last = 0 }
 local path = {}
-local road = { points = {}, age = 0, last = 0, moved = 0, tilt = 0 }
 
 local function place()
     local edge, front = machine.body("moldboard"):position(), machine.body("front")
     local p, f = front:position(), front:forward()
     local n = math.sqrt(f.x * f.x + f.z * f.z)
-    return edge.y, p.x, p.y, p.z, f.x / n, f.z / n, f.y / n, edge.x, edge.z
+    return edge.y, p.x, p.y, p.z, f.x / n, f.z / n, f.y / n
 end
 -- Medellutning over de senaste cirka 8 m, sa att en grop vid start inte blir referens.
 local function travel()
-    local ok, e, x, y, z, hx, hz, g, bx, bz
-    if pcall then ok, e, x, y, z, hx, hz, g, bx, bz = pcall(place) end
+    local ok, e, x, y, z, hx, hz, g
+    if pcall then ok, e, x, y, z, hx, hz, g = pcall(place) end
     if not ok or not (finite(e) and finite(x) and finite(y) and finite(z) and finite(hx) and finite(hz) and finite(g)) then
         path.edge, path.x = nil, nil
         return
@@ -138,7 +137,7 @@ local function travel()
     if not path.x then path.grade = g end
     path.grade = path.grade + (g - path.grade) * math.min(1, math.abs(path.step) / 8)
     path.edge, path.x, path.y, path.z = e, x, y, z
-    path.hx, path.hz, path.bx, path.bz = hx, hz, bx, bz
+    path.hx, path.hz = hx, hz
 end
 
 local function levelOff(text)
@@ -245,13 +244,13 @@ end
 -- J valjer hojdautomatik, J i extralaget konstanttryck. De delar cylindrar, sa bara en ar pa.
 -- Trycket haller aven tvarfallet: hanger bladet pa ett horn blir kraften nastan noll.
 local function chooseCross()
-    if machine.pressed("slope_auto") and not road.key and auto ~= "road" then cross.on, cross.mine = not cross.on, nil end
+    if machine.pressed("slope_auto") then cross.on, cross.mine = not cross.on, nil end
     if auto == "load" and not load.paired then
         load.paired = true
         if not cross.on then cross.on, cross.mine = true, true end
     elseif auto ~= "load" then
         load.paired = nil
-        if cross.mine and auto ~= "road" then cross.on, cross.mine = nil, nil end
+        if cross.mine then cross.on, cross.mine = nil, nil end
     end
 end
 local function chooseLift()
@@ -273,6 +272,7 @@ local function loadHold(dt)
     local v = machine.forward_speed()
     if not finite(v) then v = 0 end
     if auto ~= "load" then
+        load.preset = nil
         if load.target then say("TRYCK AV") elseif load.wait then say("TRYCK AV: LASTES ALDRIG") end
         load.target, load.wait, load.time, load.above = nil, nil, nil, nil
         if v >= 0.1 then
@@ -303,6 +303,9 @@ local function loadHold(dt)
         -- Medelkraften over 2,5 s: kraften kommer och gar aven nar bladet skar.
         if v < 0.15 or by ~= 0 or not load.time then load.time, load.sum = 0, 0 end
         load.time, load.sum = load.time + dt, load.sum + (load.raw or 0) * dt
+        if load.preset and v >= 0.15 then               -- dragautomatiken: samma mal som forra draget
+            load.time, load.sum, load.preset = 3, 3 * load.preset, nil
+        end
         local mean = load.sum / load.time
         if load.time >= 2.5 and mean < LOAD_MIN then load.time, load.sum = 0, 0 end
         if load.time < 2.5 then
@@ -353,10 +356,7 @@ end
 
 local function gradeHold(manual, dt)
     local pressing = loadHold(dt)
-    local own = levelError(dt) or road.error
-    if auto == "road" and not own then              -- utanfor linjen kors lyften for hand
-        machine.ram("mid_raise"):ask(not extra and not blocked.blade_height and lever("blade_height") or 0, 1)
-    end
+    local own = levelError(dt)
     local hold = machine.grade("survey")
     local on = hold ~= nil and hold:engaged()
     local why = nil
@@ -447,13 +447,8 @@ local function crossStep(u, dt)
     cross.age = dir == cross.last and cross.age + dt or 0
     if dir ~= 0 and (dir ~= cross.last or cross.age > 0.4) then
         cross.age = 0
-        if cross.road then
-            road.tilt = math.max(-0.03, math.min(0.03, road.tilt + dir * CROSS_STEP))
-            say(string.format("3D FALL %+.1f %%", 100 * road.tilt))
-        else
-            cross.target = math.max(-CROSS_MAX, math.min(CROSS_MAX, cross.target + dir * CROSS_STEP))
-            say(crossText())
-        end
+        cross.target = math.max(-CROSS_MAX, math.min(CROSS_MAX, cross.target + dir * CROSS_STEP))
+        say(crossText())
     end
     cross.last = dir
 end
@@ -465,13 +460,6 @@ local function crossHold(dt)
             crossOff("TVARFALLSAUTO AV: ingen signal")
             cross.on, cross.mine = nil, nil
             return
-        end
-        if road.fall then
-            if not cross.road then cross.last, cross.age = 0, 0 end
-            cross.road, cross.frame = true, frame
-            cross.target = math.max(-CROSS_MAX, math.min(CROSS_MAX, road.fall + road.tilt))
-        elseif cross.road then
-            cross.road, cross.target = nil, nil         -- 3D slapper: las tvarfallet som det ar
         end
         if not cross.target then
             cross.target = math.max(-CROSS_MAX, math.min(CROSS_MAX, math.floor(now / CROSS_STEP + 0.5) * CROSS_STEP))
@@ -486,7 +474,6 @@ local function crossHold(dt)
         machine.ram("bank_drive"):ask(valve(tilt, cross.target - now, 50, 0.0015, CROSS_FULL, dt), 1)
         return
     end
-    cross.road = nil
     crossOff("TVARFALLSAUTO AV")
     -- Spelets egen lasning (H): folj aven referensens tvarfall.
     local hold = machine.grade("survey")
@@ -498,177 +485,6 @@ local function crossHold(dt)
     local c = hold:cross_error()
     if not finite(c) then return end
     machine.ram("bank_drive"):ask(math.abs(c) < 0.002 and 0 or math.max(-1, math.min(1, -36 * c)), 1)
-end
-
--- 3D-maskinstyrning. Foraren markerar punkter langs vagen (0 och L): bladets lage, hojd och
--- tvarfall. Mellan punkterna laggs en mjuk linje. Hyveln haller linjens hojd och tvarfall
--- (0 och 9), at bada hallen, och raknar med fallet i sidled sa att drag bredvid varandra passar.
-local ROAD_SIDE = 8                         -- m i sidled fran linjen
-local ROAD_NEAR, ROAD_LOST = 0.35, 0.50     -- m i hojd: sa nara for att borja, sa langt for att slappa
-local ROAD_MAX = 80                         -- punkter
-local function markRoad()
-    local n = #road.points
-    local now = slopeNow()
-    if road.on then return say("3D: stang av (0 och 9) innan du markerar") end
-    if road.loaded then return say("3D: rensa den hamtade strackan forst (0 och Home)") end
-    if not path.edge or not finite(path.bx) or not finite(path.bz) or not now then return say("3D: ingen signal") end
-    local p = {
-        x = path.bx, z = path.bz, hx = path.hx, hz = path.hz,
-        y = auto == "height" and level.y or path.edge,
-        fall = math.max(-CROSS_MAX, math.min(CROSS_MAX, cross.on and cross.target or now)),
-    }
-    local a = road.points[n]
-    local d = a and math.sqrt((p.x - a.x) ^ 2 + (p.z - a.z) ^ 2) or 0
-    if a and d < 2 then
-        road.points[n] = p                  -- samma stalle: rattar den senaste punkten
-    elseif n >= ROAD_MAX then
-        return say(string.format("3D: hogst %d punkter", ROAD_MAX))
-    else
-        n = n + 1
-        road.points[n] = p
-    end
-    road.line = nil
-    say(string.format("3D PUNKT %d  FALL %.1f %%  %d M", n, 100 * math.abs(p.fall), math.floor(d + 0.5)))
-end
---@include road.luau
--- Hojd och tvarfall i bladets lage, eller nil och varfor.
-local function onRoad()
-    local L, x, z = road.line, path.bx, path.bz
-    local best, at = math.huge, nil
-    local from, to = 1, #L
-    if road.at then from, to = math.max(1, road.at - 12), math.min(#L, road.at + 12) end
-    for i = from, to do
-        local d = (L[i].x - x) ^ 2 + (L[i].z - z) ^ 2
-        if d < best then best, at = d, i end
-    end
-    local hit, near
-    for i = math.max(1, at - 1), math.min(#L - 1, at) do
-        local a, b = L[i], L[i + 1]
-        local dx, dz = b.x - a.x, b.z - a.z
-        local m = math.sqrt(dx * dx + dz * dz)
-        if m > 1e-6 then
-            dx, dz = dx / m, dz / m
-            local s = ((x - a.x) * dx + (z - a.z) * dz) / m
-            local out = (s < 0 and i == 1 and -s or s > 1 and i == #L - 1 and s - 1 or 0) * m
-            s = math.max(0, math.min(1, s))
-            local ex, ez = x - a.x - s * m * dx, z - a.z - s * m * dz
-            local d = ex * ex + ez * ez
-            if not near or d < near then
-                near = d
-                local side = (x - a.x) * dz - (z - a.z) * dx            -- plus = till vanster om linjen
-                hit = { a = a, b = b, s = s, out = out, side = side, along = path.hx * dx + path.hz * dz }
-            end
-        end
-    end
-    if not hit or hit.out > 0.5 then return nil, "utanfor linjens ande" end
-    road.speed = hit.a.speed
-    if math.abs(hit.side) > (hit.a.wide and hit.a.wide / 2 + 0.5 or ROAD_SIDE) then return nil, "for langt i sidled" end
-    if math.abs(hit.along) < 0.5 then return nil, "kor langs linjen" end
-    local fall = hit.a.fall + (hit.b.fall - hit.a.fall) * hit.s
-    local y = hit.a.y + (hit.b.y - hit.a.y) * hit.s + fall * hit.side
-    return y, hit.along < 0 and -fall or fall, at
-end
-local function roadOff(text)
-    say(text)
-    if auto == "road" then auto = nil end
-    road.on, road.error, road.fall, road.at, road.why = nil, nil, nil, nil, nil
-    if cross.mine then cross.on, cross.mine = nil, nil end
-end
-local function chooseRoad()
-    if not extra then return end
-    local mark, go, wipe = machine.pressed("gss_auto"), machine.pressed("slope_auto"), machine.pressed("frame_centre")
-    if not (mark or go or wipe) then return end
-    machine.release("extra")
-    if mark then
-        markRoad()
-    elseif wipe then
-        if road.on then roadOff("3D AV") end
-        road.points, road.line, road.loaded = {}, nil, nil
-        say("3D: linjen rensad")
-    elseif auto == "road" then
-        auto = nil
-    elseif #road.points < 2 then
-        say("3D: markera minst 2 punkter (0 och L)")
-    else
-        auto = "road"
-    end
-end
--- Hamtar strackan som skickats fran surfplattan (plan.luau, kraver Mod Loader).
-local function fetchRoad(dt)
-    road.look = (road.look or 0) - dt
-    if road.look > 0 or not store then return end
-    road.look = 0.5
-    local n = store.get("fg2428_plan", "sent")
-    if n == nil or n == road.sent then return end
-    if road.on then
-        if road.told ~= n then say("3D: ny stracka hamtas nar 3D ar av") end
-        road.told = n
-        return
-    end
-    road.sent = n
-    local P = decodeRoute(store.get("fg2428_plan", "road"))
-    if #P < 2 then return end
-    road.points, road.line, road.loaded = P, nil, true
-    say(string.format("3D: STRACKA %d HAMTAD, %d PUNKTER", store.get("fg2428_plan", "roadname") or 1, #P))
-end
-local function followRoad(dt)
-    if auto ~= "road" then
-        if road.on then roadOff("3D AV") end
-        return
-    end
-    if not road.on then
-        if machine.lever("blade_float") > 0.5 then machine.release("blade_float") end
-        road.on, road.moved, road.tilt, road.held, road.last, road.age = true, 0, 0, 0, 0, 0
-        road.line = road.line or buildLine(road.points)
-        blocked.blade_height = lever("blade_height") ~= 0 or nil
-        say(string.format("3D PA  %d PUNKTER", #road.points))
-    elseif machine.lever("blade_float") > 0.5 then
-        return roadOff("3D AV: flytlage")
-    end
-    if not path.edge or not finite(path.bx) or not finite(path.bz) then return roadOff("3D AV: ingen signal") end
-    local by = not extra and not blocked.blade_height and lever("blade_height") or 0
-    local y, fall, at = onRoad()
-    local why = y == nil and fall or nil
-    if y then
-        y = y + road.moved * HEIGHT_STEP
-        local e = y - path.edge
-        if math.abs(e) > (road.error and ROAD_LOST or ROAD_NEAR) then
-            why = string.format("%s bladet %d CM", e > 0 and "hoj" or "sank", math.floor(100 * math.abs(e) + 0.5))
-        end
-        road.at = at
-        road.error = not why and e or nil
-    else
-        road.error, road.at = nil, nil
-    end
-    if why then
-        -- Vantar: bladet kors for hand och 3D tar vid nar det ar pa linjen.
-        local kind = why:match("^%a+")
-        if kind ~= road.why then say("3D VANTAR: " .. why) end
-        road.why, road.fall, road.held = kind, nil, 0
-        if cross.mine then cross.on, cross.mine = nil, nil end
-        return
-    end
-    if road.why then
-        say("3D FOLJER LINJEN")
-        if by ~= 0 then blocked.blade_height, by = true, 0 end      -- slapp reglaget forst
-    end
-    road.why = nil
-    road.held = by ~= 0 and road.held + dt or 0
-    if road.held > 0.5 then return roadOff("3D AV: handkorning") end
-    local dir = tap(road, by, dt)
-    if dir ~= 0 then
-        road.moved = road.moved + dir
-        say(string.format("3D HOJD %+d CM", road.moved))
-    end
-    road.fall = fall
-    -- Planerad fart: pamin nar den overskrids tydligt.
-    local v = machine.forward_speed()
-    road.fast = road.speed and finite(v) and v * 3.6 > road.speed + 1 and (road.fast or 0) + dt or math.min(0, (road.fast or 0) + dt)
-    if road.fast > 1 then
-        road.fast = -10
-        say(string.format("3D FART: planerat %d KM/H", road.speed))
-    end
-    if not cross.on then cross.on, cross.mine = true, true end
 end
 
 -- Home och End: kor en led till noll. Nytt tryck eller handpaverkan avbryter.
@@ -755,7 +571,7 @@ local function gssOff(text)
 end
 local JOINTS = { "swing", "crossfall", "height", "turntable", "traverse", "frame_pin", "wing_left", "wing_right", "rear_lift", "rear_turn", "rear_slide" }
 local function rearFollow(dt)
-    if machine.pressed("gss_auto") and not road.key then
+    if machine.pressed("gss_auto") then
         if gss.auto then
             gssOff("GSS HAND")
         else
@@ -845,11 +661,7 @@ local function scale(f)
 end
 local function display(live)
     local h, s = 0, 0
-    if live and auto == "road" then
-        h = road.error and 3 or 4                       -- 3: 3D, 4: 3D vantar pa linjen
-    elseif live and level.error then
-        h = level.pins and 2 or 1
-    end
+    if live and level.error then h = level.pins and 2 or 1 end
     local p = live and (load.wait and 2 or load.target and (not load.moving and 2 or load.deep and 3 or load.loose and 4 or 1)) or 0        -- 2: vantar, 3: djupgrans, 4: haller djup
     if live and cross.target then
         s = cross.frame and 2 or 1
@@ -857,12 +669,12 @@ local function display(live)
         s = 3
     end
     local float = live and machine.lever("blade_float") > 0.5 and 1 or 0
-    send("mode", 1.2 * (h + 5 * s + 20 * float + 40 * (live and extra and 1 or 0)))
+    send("mode", 2 * (h + 3 * s + 12 * float + 24 * (live and extra and 1 or 0)))
     send("gss", (gss.auto and (gss.down and 8 or 4) or 0) + 12 * p)
     send("aim", scale(p > 0 and load.target or 0))
     send("bite", scale(live and load.shown or 0))
-    send("moved", h == 1 and 2 * level.moved or h == 3 and 2 * road.moved or 0)
-    send("dev", h > 0 and h < 4 and level.error and 0.8 * round(-1000 * level.error) or 0)
+    send("moved", h == 1 and 2 * level.moved or 0)
+    send("dev", h > 0 and 0.8 * round(-1000 * level.error) or 0)
     send("want", (s == 1 or s == 2) and round(1000 * cross.target) or 0)
     send("now", cross.now and round(1000 * cross.now) or 0)
 end
@@ -919,20 +731,122 @@ local function judge(dt)
     local t = load.target
     rate("load", t, load.shown, t and not load.loose and load.shown and load.shown - t or nil, t and 0.4 * t, dt)
     local own = auto == "height" and level.y and level.error
-    local key = own and level.moved
-    if auto == "road" and road.error then own, key = road.error, "3D" .. road.moved end
-    rate("height", own and key or nil, 0, own and 1000 * own, 15, dt)
+    rate("height", own and level.moved or nil, 0, own and 1000 * own, 15, dt)
     local c = cross.on and cross.target or nil
-    rate("cross", c and cross.road and "3D" .. road.tilt or c, 0, c and cross.now and 100 * (cross.now - c), 0.5, dt)
+    rate("cross", c, 0, c and cross.now and 100 * (cross.now - c), 0.5, dt)
     report("load", "TRYCK", function(r) return string.format("MEDEL %.1f MAL %.1f", r.mean, r.key) end)
     report("height", "HOJD", function(r) return string.format("FEL %d MM", round(r.wrong)) end)
     report("cross", "FALL", function(r) return string.format("FEL %.1f", r.wrong) end)
 end
---@include plan.luau
+-- Dragautomatik (End). Vid dragets slut sparas skardjup, bladvinkel, sidolage, tvarfall och vilken
+-- automatik som var pa, och bladet lyfts. Nasta tryck stallar allt som forra draget. Har hyveln
+-- vant speglas vinkel och fall, sa att materialet flyttas at samma hall pa vagen. Pa en bomberad
+-- vag (0 och End) ar det i stallet samma vinkel och fall i bada riktningarna.
+local pass = { crown = false }
+local PASS_LIFT = 0.35                      -- m under lagsta anden nar bladet ar uppe
+local PASS_TURN = 0.20                      -- m: sa hogt innan ringen vrids
+local function passStop(text)
+    if pass.phase then say(text) end
+    pass.phase, pass.time = nil, nil
+end
+-- Speglat nar maskinen star at andra hallet an i det sparade draget.
+local function passSide()
+    if path.hx and pass.hx then
+        local d = path.hx * pass.hx + path.hz * pass.hz
+        if d < -0.3 then pass.back = true elseif d > 0.3 then pass.back = false end
+    end
+    return pass.back and not pass.crown and -1 or 1
+end
+local function passEnd()
+    local a, x, s = machine.joint("turntable"), machine.joint("traverse"), machine.joint("swing")
+    local now = slopeNow()
+    if not (path.edge and now and finite(a) and finite(x) and finite(s)) then return say("DRAG: ingen signal") end
+    pass.saved, pass.hx, pass.hz, pass.back = true, path.hx, path.hz, false
+    pass.gap, pass.angle, pass.slide, pass.swing = path.edge - path.y, a, x, s
+    pass.fall = cross.on and cross.target or math.floor(now / CROSS_STEP + 0.5) * CROSS_STEP
+    pass.fall = math.max(-CROSS_MAX, math.min(CROSS_MAX, pass.fall))
+    pass.mode, pass.target = auto, load.target
+    auto, cross.on, cross.mine = nil, nil, nil
+    pass.phase, pass.time, pass.hand = "up", 0, false
+    say("DRAG KLART: bladet lyfts. End startar nasta")
+end
+local function passKey()
+    if not machine.pressed("blade_home") then return end
+    if extra then
+        machine.release("extra")
+        pass.crown = not pass.crown
+        return say(pass.crown and "DRAG: bomberad vag, samma vinkel at bada hallen" or "DRAG: ensidigt fall, vinkeln speglas nar du vant")
+    end
+    local low = bladeLow()
+    if not low then return say("DRAG: ingen signal") end
+    if machine.lever("blade_float") > 0.5 then machine.release("blade_float") end
+    blocked.blade_height = lever("blade_height") ~= 0 or nil
+    if pass.phase == "down" or pass.phase == "ready" then
+        pass.phase, pass.time = "up", 0                 -- angrade sig: upp igen, behall det sparade
+        auto, cross.on, cross.mine = nil, nil, nil
+        say("DRAG AVBRUTET: bladet lyfts")
+    elseif low < 0.12 and pass.phase ~= "up" then
+        passEnd()
+    elseif not pass.saved then
+        say("DRAG: kor forsta draget for hand, End avslutar det")
+    else
+        local side = passSide()
+        auto = nil
+        cross.on, cross.mine = true, nil
+        cross.target, cross.frame, cross.last, cross.age = side * pass.fall, select(2, slopeNow()), 0, 0
+        blocked.slope = lever("slope") ~= 0 or nil
+        pass.phase, pass.time = "ready", 0
+        say(string.format("DRAG: sanker bladet, fall %.1f %%", 100 * math.abs(pass.fall)))
+    end
+end
+-- Satts fore reglagen, sa att de inte kor samma cylindrar.
+local function passBusy()
+    local on = pass.phase ~= nil
+    if on and not extra and not blocked.blade_height and lever("blade_height") ~= 0 then
+        passStop("DRAG: handkorning")
+        on = false
+    end
+    if on and not extra and (lever("blade_angle") ~= 0 or lever("sideshift") ~= 0) then pass.hand = true end
+    if on and not pass.hand then
+        homing.mid_swivel.live, homing.mid_slide.live = false, false
+        busy.mid_swivel = true
+    end
+    if on then busy.mid_raise, busy.mid_swing = true, not pass.hand end
+    if not on then busy.mid_swing = false end
+end
+local function passRun(dt)
+    if not pass.phase then return end
+    pass.time = pass.time + dt
+    local low = bladeLow()
+    local a, x, s = machine.joint("turntable"), machine.joint("traverse"), machine.joint("swing")
+    if not (low and path.edge and finite(a) and finite(x) and finite(s)) then return passStop("DRAG AV: ingen signal") end
+    local side = passSide()
+    local there = pass.hand or math.abs(side * pass.angle - a) < 1.5 and math.abs(side * pass.slide - x) < 0.02 and math.abs(side * pass.swing - s) < 0.5
+    -- Ringen vrids bara nar bladet ar fritt fran marken.
+    if not pass.hand then
+        local free = low > PASS_TURN
+        toward("mid_swivel", 10, a, free and side * pass.angle or a, 0.3)
+        toward("mid_slide", 0.235, x, free and side * pass.slide or x, 0.004)
+        toward("mid_swing", 3.5, s, free and side * pass.swing or s, 0.12)
+    end
+    if pass.phase == "up" or pass.phase == "ready" and not there then
+        machine.ram("mid_raise"):ask(low < PASS_LIFT - 0.01 and clamp((PASS_LIFT - low) * 12, 1) or 0, 1)
+        if pass.phase == "ready" and pass.time > 14 then passStop("DRAG AV: vinkeln naddes inte") end
+        return
+    end
+    if pass.phase == "ready" then pass.phase, pass.time = "down", 0 end
+    local e = path.y + pass.gap - path.edge
+    machine.ram("mid_raise"):ask(clamp(e * 10, 1), 1)
+    if math.abs(e) > 0.012 and pass.time < 8 then return end
+    pass.phase, pass.time = nil, nil
+    auto = pass.mode
+    if auto == "load" then load.preset = pass.target end
+    say("DRAG IGANG" .. (auto == "height" and ": hojdauto" or auto == "load" and ": konstanttryck" or ""))
+end
+
 function step(dt)
     if not finite(dt) or dt <= 0 then return end
     talk(dt)
-    plan()
     if not machine.running() or not machine.occupied() then
         for _, a in pairs(homing) do a.live = false end
         busy.mid_swivel = false
@@ -942,7 +856,7 @@ function step(dt)
         load.target, load.force, load.shown, load.wait, load.time = nil, nil, nil, nil, nil
         level.y, level.error, path.x = nil, nil, nil
         cross.on, cross.mine, cross.target, load.paired = nil, nil, nil, nil
-        road.on, road.error, road.fall, road.at, road.why, cross.road = nil, nil, nil, nil, nil, nil
+        pass.phase, load.preset, busy.mid_swing = nil, nil, false
         gssClear()
         for _, id in ipairs({ "gss_raise", "gss_swing", "gss_travel" }) do machine.ram(id):ask(0, 1) end
         forget(lift)
@@ -955,16 +869,16 @@ function step(dt)
         judge(dt)
         return
     end
-    travel()
-    fetchRoad(dt)
-    road.key = extra                                    -- L, 9 och Home hor till 3D i extralaget
     chooseLift()
-    chooseRoad()
     chooseCross()
+    travel()
+    passKey()
+    local ring = extra and machine.pressed("frame_centre")
+    if ring then machine.release("extra") end
+    if machine.pressed("frame_centre") and not ring then start("bend") end
     layer()
-    followRoad(dt)
-    if machine.pressed("frame_centre") and not road.key then start("bend") end
-    if machine.pressed("blade_home") then
+    if ring then
+        passStop("DRAG AV: ringen centreras")
         start("mid_swivel")
         homing.mid_slide.live = not homing.mid_swivel.live
         start("mid_slide")
@@ -974,6 +888,7 @@ function step(dt)
     busy.mid_swivel = home("mid_swivel", dt)
     busy.bank_drive = cross.on == true
     busy.mid_raise = auto ~= nil
+    passBusy()
     for _, row in ipairs(shared) do
         local u = lever(row[1])
         if blocked[row[1]] then
@@ -990,6 +905,7 @@ function step(dt)
     crossHold(dt)
     -- I extralaget kor lyftreglaget skarvinkeln, da haller automatiken kvar hojden.
     gradeHold(not extra and not blocked.blade_height and math.abs(lever("blade_height")) > 0.08, dt)
+    passRun(dt)
     if not rearFollow(dt) then
         local u = lever("gss_height")
         if floating("gss_float", u) then

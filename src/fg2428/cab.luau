@@ -5,7 +5,7 @@ local SEGMENTS = {
 }
 local DIGITS = { "ma", "mb", "da", "db", "wa", "wb", "na", "nb", "ta", "tb", "fa", "fb", "aa", "ab", "xa", "xb", "ka", "kb" }
 local WORDS = {
-    "face", "face2", "face3", "poff", "pauto", "pwait", "pmax", "pdepth", "t_dot", "f_dot", "hoff", "hauto", "hpins", "hroad", "hwait", "soff", "sauto", "sframe", "spins",
+    "face", "face2", "face3", "poff", "pauto", "pwait", "pmax", "pdepth", "t_dot", "f_dot", "hoff", "hauto", "hpins", "soff", "sauto", "sframe", "spins",
     "float", "extra", "gman", "gup", "gdown", "m_minus", "m_plus", "d_minus", "d_plus", "w_left", "w_right", "n_left", "n_right", "w_dot", "n_dot", "a_left", "a_right", "x_left", "x_right",
 }
 local parts = {}
@@ -82,15 +82,15 @@ local function draw()
     if not (gss and mode and moved and dev and want and now and aim and bite) then return end
     -- mittbladet
     on.face = true
-    local code = math.max(0, round(mode / 1.2))
-    local h, s = code % 5, math.floor(code / 5) % 4
+    local code = math.max(0, round(mode / 2))
+    local h, s = code % 3, math.floor(code / 3) % 4
     dev, want, now = round(dev / 0.8), round(want), round(now)
-    on.float = math.floor(code / 20) % 2 == 1
-    on.extra = math.floor(code / 40) % 2 == 1
-    on[h == 0 and "hoff" or h == 1 and "hauto" or h == 2 and "hpins" or h == 3 and "hroad" or "hwait"] = true
+    on.float = math.floor(code / 12) % 2 == 1
+    on.extra = math.floor(code / 24) % 2 == 1
+    on[h == 0 and "hoff" or h == 1 and "hauto" or "hpins"] = true
     on[s == 0 and "soff" or s == 1 and "sauto" or s == 2 and "sframe" or "spins"] = true
-    if h == 1 or h == 3 then signed("m", "ma", "mb", round(moved / 2)) end
-    if h > 0 and h < 4 then signed("d", "da", "db", dev) end
+    if h == 1 then signed("m", "ma", "mb", round(moved / 2)) end
+    if h > 0 then signed("d", "da", "db", dev) end
     slope("n", "na", "nb", now)
     if s == 1 or s == 2 then slope("w", "wa", "wb", want) end
     -- tryck och spridare

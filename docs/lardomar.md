@@ -1,0 +1,77 @@
+# Lärdomar om att bygga mods till Dirt Town
+
+Det här är sådant vi har kommit fram till genom att bygga FG 2428 och prova i spelet, och som inte gick att läsa sig till. Grunderna i formatet finns i [Mod Loaders dokumentation](https://github.com/veilednet/DirtTownModLoader/tree/main/docs), främst `MODELS.md`, `OFFICIAL_MODS.md` och `LUAU.md`.
+
+Gäller Dirt Town 0.2.0, version `8bc760ee0dcf`, mod-format 2, december 2026. Spelet ändras ofta, så prova igen om något inte stämmer.
+
+Varje punkt är märkt:
+
+- **[Spelet]** sett i spelet, i loggen eller i en debug dump.
+- **[Tolkning]** stämmer med det vi har sett, men orsaken är vår slutsats.
+
+## Modell och fysik
+
+- **[Spelet]** Skärande delar (`cut`) måste vara minst 4 cm tjocka. Lådans halva mått får inte understiga 0,02 m, annars nekas hela modden. Våra skär var 2,6 cm och nekades, 5,2 cm fungerar.
+- **[Spelet]** Spelet riktar hydraulcylindrarna självt. Rita röret längs +z i sin egen del, mot kolvstången, och kolvstången längs +z mot röret. Ritar man dem färdigriktade vrids de två gånger och sticker ut som pinnar.
+- **[Tolkning]** Fysiken löses stegvis, och en lätt kropp som bär en tung kommer inte till ro. Vår spridare på 620 kg hängde i en svängdel på 90 kg och gungade i sidled hela tiden. När vikten flyttades till delen närmast maskinen, med samma totalvikt, stod den still. `src/fg2428/check_stability.py` räknar ut ett mått på detta: håll det under 0,985.
+- **[Spelet]** Cirka 160 000 trianglar och en modellfil på 9 MB går bra.
+- **[Tolkning]** Överlappande skärande delar som sitter på olika kroppar bör undvikas. Vi tog bort ett sådant överlapp samtidigt som vikten flyttades, så vi vet inte hur mycket det betydde.
+
+## Skript
+
+- **[Spelet]** `step`, `render` och `cab` delar inga variabler. Ett sätt att skicka värden är små dolda leder: `step` kör dem till en vinkel och `cab` läser av den. Läs inte värdet förrän leden har stått still i cirka 0,1 s, annars syns mellanlägen.
+- **[Spelet]** Delar som står i `[model] inside` kan bara styras från `cab`. Från `render` händer ingenting, och inget fel visas.
+- **[Spelet]** Meddelanden (`machine.toast`) som kommer inom 1 sekund från modens förra kastas. Det syns bara i loggen: `a toast within 1 s of its last was dropped`. Lägg dem i en kö.
+- **[Spelet]** Reglage av typen `press` tillsammans med ett läge i skriptet räcker för att slå funktioner av och på. Då behövs ingen `toggle` för varje funktion.
+- **[Spelet]** Kroppars `position()`, `up()` och `forward()` går att läsa i `step`. Med dem kan man räkna ut vägens verkliga tvärfall, också när bladet är snedställt och det lutar framåt.
+- **[Tolkning]** Hydrauliken släpar efter. Enbart gain på felet gav för stora höjdfel i våra simuleringar. Det som hjälpte var att mäta maskinens egen gungning och korrigera för den direkt.
+
+## Mätvärden från marken
+
+- **[Spelet]** `machine.cut_force()` är kraften från att skära, inte från att skjuta material. I en debug dump tryckte gruset på bladet med 20 till 30 kN medan `cut_force` var nära noll. I löst, redan bearbetat grus går den därför inte att styra på.
+- **[Spelet]** Kraften kommer i stötar. När hela eggen skar i grått grus var medlet 3 till 5 kN och topparna ungefär dubbla medelvärdet. Räkna medel över ett par sekunder innan ett mål låses.
+- **[Spelet]** Skär bara ena hörnet blir kraften nära noll. Tryckautomatik behöver därför tvärfallsautomatik samtidigt.
+- **[Spelet]** `body:height()` på bladet är inte noll när bladet är i marken. Vi fick cirka 30 cm med ena hörnet nere och 120 cm med bladet uppe. Använd skillnaden mot ett känt läge, inte värdet i sig.
+- **[Tolkning]** Räkna djupgränser från marken vid bladet, inte från hjulens plan. Annars stannar bladet i luften över en svacka.
+- **[Tolkning]** Försvinner kraften ska bladet hålla sitt djup. Sänker man det för att hitta kraften gräver det sig ner till stoppet.
+
+## Tangenter
+
+- **[Spelet]** Upptagna av spelet i en maskin: B (varningsljus), H (tilt lock), minus (Hold grade), komma och punkt (förskjutning), 1 till 6 (växlar), F (gå ur), F1, C, V, Tab och Backspace. Listan i hytten (F1) visar vad som gäller.
+- **[Spelet]** Spelets eget höjdläge för markpinnar ligger på **minus** i en moddad maskin. Guider på nätet säger J, men det gäller bulldozern.
+- Bokstäverna tar snabbt slut. Ett extraläge på en knapp (vi använder 0) dubblar antalet funktioner. Spärra reglage som hålls inne när läget byts tills de har släppts, annars rycker fel cylinder.
+- Låt föraren ta över genom att hålla inne lyftreglaget. Utan det upplevs automatiken som att bladet har låst sig.
+
+## Displayer i hytten
+
+- **[Spelet]** Modeller har inga texturer eller texter som går att ändra. Bygg siffrorna av segment som egna delar, och göm de släckta genom att vrida dem runt en punkt långt bort.
+- **[Spelet]** Hyttkameran är vidvinklig. Streck under 4 till 5 mm blir en pixel breda och går inte att läsa på normalt avstånd.
+- Ljusa tecken på nästan svart botten, med färgade fält för lägen, var lättast att läsa.
+
+## Felsökning
+
+- **Nekas modden** står orsaken på MODS-sidan och på raderna med `mod:` i `log/run.*.log`.
+- **[Spelet] Debug dump** (knappen uppe till vänster, F8) sparar en mapp med bland annat:
+
+| Fil | Innehåll |
+|---|---|
+| `log.txt`, `run.*.log` | Alla meddelanden från modden, även de som kastades |
+| `state.txt` | Varje kropps läge, hjulkrafter, motor, `cut_depth` |
+| `history.txt` | De senaste 20 sekunderna, 60 gånger per sekund: lägen, markkontakt (`C`) och materialets kraft på varje redskap (`P`) |
+| `shot.jpg`, `shot_ui.jpg` | Skärmbild utan och med gränssnitt |
+
+- `history.txt` är det bästa sättet att se vad ett redskap verkligen gör. Dumpa direkt efter körningen, för äldre data försvinner.
+- Loggen har `<home>` i stället för användarnamnet i de sökvägar vi såg. Titta ändå igenom den före delning.
+- Skriv ut råvärden på skärmen tidigt. Våra första gissningar om kraft var flera gånger för höga.
+- Låt automatiken betygsätta sig själv (tid inom gräns, medelfel). Det är svårt att bedöma med ögat om den gör rätt.
+- Ta alltid in en ny maskin efter Reload när man provar.
+
+## Arbetssätt som fungerade
+
+- Kör skripten utanför spelet, i Python med `lupa`, mot en enkel simulering av maskin och mark. Det fångar fel i logiken, men inte hur spelets mark beter sig.
+- Jämför filerna mot en mod som spelet redan godkänner. Använd bara inställningar som finns där, i samma format.
+- Ett steg i taget: en funktion, ett prov i spelet, sedan nästa.
+
+## Provat och bortvalt
+
+3D-styrning längs egna punkter, och planering till fots med Mod Loader, byggdes i alfa 20 och 21 och togs bort i alfa 22. Det blev mer merjobb än nytta när man själv måste mäta in vägen. Koden finns i commit `94b3ddb`. Den provades bara i simulering, aldrig i spelet.

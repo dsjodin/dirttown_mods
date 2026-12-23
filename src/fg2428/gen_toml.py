@@ -1,5 +1,5 @@
 """Skriver spelfilen, riggen och mod.toml fran spec.py. Andra tal i spec.py, inte i mods/."""
-import re, math, os, shutil
+import math, os, shutil
 import bpy  # noqa: laddas fore mathutils
 from spec import *
 from build import MC, FC, GC, ROOT
@@ -66,17 +66,17 @@ C("gss_height", "GSS lift", "axis", "I / K", ("Lower", "Raise"), "d-pad right + 
 C("gss_angle", "GSS swivel", "axis", "U / O", ("Right end back", "Left end back"), "d-pad right + RS x", "right button 11 / right button 12")
 C("gss_shift", "GSS sideshift", "axis", "Z / X", ("Right", "Left"), "d-pad left + -RS y", "right button 13 / right button 14")
 C("crown", "GSS crown (extra: GSS wings)", "axis", "7 / 8", ("Flat", "Crown"), None, "left button 7 / left button 8")
-C("gss_auto", "Automatic GSS on/off (extra: 3D mark point)", "press", "L", None, None, "right button 6")
+C("gss_auto", "Automatic GSS on/off", "press", "L", None, None, "right button 6")
 C("gss_float", "GSS float", "toggle", "M", None, "LS click", "left button 3")
 C("blade_float", "Moldboard float", "toggle", "N", None, "B", "right button 4")
 C("height_auto", "Automatic blade height (extra: pressure)", "press", "J", None, None, "left button 9")
-C("slope_auto", "Automatic cross slope (extra: 3D on/off)", "press", "9", None, None, "left button 4")
+C("slope_auto", "Automatic cross slope", "press", "9", None, None, "left button 4")
 C("service_brake", "Service brake", "hold", "Space", None, "RT", "left button 2")
 C("frame_bend", "Frame articulation", "axis", "T / R", ("Rear left", "Rear right"), "RB + RS x", "left button 6 / left button 5")
 table("[control]", name=q("range"), kind=q("select"), positions="[0.1, 0.15, 0.225, 0.325, 0.6, 1.0]", start=0)
 C("park", "Parking brake", "hold", "G", None, "LT", "left button 1")
-C("frame_centre", "Centre frame articulation (extra: 3D clear)", "press", "Home", None, "d-pad up", "left button 10")
-C("blade_home", "Centre circle and sideshift", "press", "End", None, "A", "right button 3")
+C("frame_centre", "Centre frame articulation (extra: circle)", "press", "Home", None, "d-pad up", "left button 10")
+C("blade_home", "Blade pass end / start (extra: crowned road)", "press", "End", None, "A", "right button 3")
 table("[pump]", name=q("implement"), engine=q("diesel"))
 def ram(n, joint, relief, rate, ask=None, slider=False, fl=None):
     kv = dict(name=q(n), joint=q(joint), pump=q("implement"))
@@ -124,13 +124,5 @@ for p, s, a in (("tandem_l", 1, 1), ("tandem_r", -1, 0)): table("[beam]", part=q
 FRAMES = {"front": 0, "rear": 1}            # samma ordning som [model] frames: rear skrivs som nr 1
 for c in CYLS: table("[cylinder]", base=q(c[0] + "_base"), end=q(c[0] + "_end"), barrel=q(c[0] + "_barrel"), shaft=q(c[0] + "_rod"), barrel_length_m=float(c[5]), pin_axis=c[10])
 open(os.path.join(OUT, "fg2428_rig.toml"), "w").write("\n".join(o).replace("frame = @", "frame = %d" % FRAMES["rear"]) + "\n")
-open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Alfa 21"\nversion = 21\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
-def read(x): return open(os.path.join(ROOT, "src", "fg2428", x)).read()
-def script(x): return re.sub(r"--@include (\S+)\n", lambda m: read(m[1]), read(x))
-for x in ("work.luau", "render.luau", "cab.luau"): open(os.path.join(OUT, x), "w").write(script(x))
-# Tillagget for Mod Loader: bara tangenter. Laggs i mods/ bredvid spelets exe, inte i profilens mods.
-KEYS = [("surfplatta", "Numpad 0", "Oppna eller stang surfplattan"), ("markera", "Numpad 5", "Satt en punkt dar du star"), ("forra", "Numpad 4", "Forra punkten"), ("nasta", "Numpad 6", "Nasta punkt"),
-        ("upp", "Numpad 8", "Oka vardet"), ("ner", "Numpad 2", "Minska vardet"), ("falt bak", "Numpad 7", "Forra faltet"), ("falt fram", "Numpad 9", "Nasta falt"),
-        ("ta bort", "NumpadDot", "Ta bort vald punkt"), ("till alla", "NumpadSlash", "Kopiera vardet till alla punkter"), ("ladda", "NumpadStar", "Skicka strackan till hyveln")]
-PLAN = os.path.join(ROOT, "loader", "fg2428_plan"); os.makedirs(PLAN, exist_ok=True)
-open(os.path.join(PLAN, "mod.toml"), "w").write('name = "FG 2428 surfplatta"\nversion = "1.0"\nloader = "4.1"\n' + "".join('\n[[setting]]\nname = "%s"\ndefault = "%s"\nhelp = "%s"\n' % k for k in KEYS))
+open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Alfa 22"\nversion = 22\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
+for x in ("work.luau", "render.luau", "cab.luau"): shutil.copy(os.path.join(ROOT, "src", "fg2428", x), OUT)
