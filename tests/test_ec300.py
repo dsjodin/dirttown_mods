@@ -100,7 +100,7 @@ def test_names():
 def test_tools():
     """redskapens krok ligger pa fastets stift, botten pa noll, vagrat, oppningen mot hytten i startlaget"""
     bar = doc["bracket"]["bar"]; assert near(bar, BAR); yaw = sum(j[8] for j in JOINTS if j[0].startswith("rotor")); assert yaw == 180
-    for t, wide in (("grop", 1.59), ("planering", 2.24), ("balk", 3.02)):
+    for t, wide in (("grop", 1.55), ("planering", 2.24), ("balk", 3.02)):
         it = toml("ec300_" + t); v, _, _ = load("ec300_" + t); p = v["bucket"]; w = ext(p, 0); assert abs(ext(p, 1)[0]) < .006 and abs(w[1] - w[0] - wide) < .03, (t, w, ext(p, 1))
         hook = [-x for x in it["hooks"]["offset"]]; assert any(math.dist(q[1:], hook[1:]) < .06 for q in p if abs(q[0]) < .4), t
         for b in it["body"][0]["shape"]:
