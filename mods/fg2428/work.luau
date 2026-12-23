@@ -22,8 +22,27 @@ local function lever(name)
     return math.max(-1, math.min(1, v))
 end
 
-local function say(text)
+-- Spelet kastar meddelanden som kommer inom 1 s fran forra. De som ryms sparas i ko,
+-- och ett nytt av samma slag ersatter det gamla.
+local SAY_GAP = 1.1
+local queue = { wait = 0 }
+local function talk(dt)
+    queue.wait = math.max(0, queue.wait - dt)
+    if queue.wait > 0 or #queue == 0 then return end
+    local text = table.remove(queue, 1)
+    queue.wait = SAY_GAP
     if machine.toast then machine.toast(text) end
+end
+local function say(text)
+    local kind = text:match("^BETYG %a+") or text:match("^%a+")
+    for i, old in ipairs(queue) do
+        if (old:match("^BETYG %a+") or old:match("^%a+")) == kind then
+            queue[i] = text
+            return
+        end
+    end
+    if #queue < 6 then queue[#queue + 1] = text end
+    talk(0)
 end
 
 -- Ett reglage som halls nar laget byts gor inget forran det har slappts.
@@ -315,10 +334,16 @@ local function loadHold(dt)
     if load.moving and load.force then
         local e = load.force / load.target - 1
         if math.abs(e) > LOAD_BAND then u = load.shown < 0.3 * load.target and LOAD_DROP or math.min(0.35, LOAD_GAIN * e) end
+        -- Lost grus ger ingen kraft: hall da djupet fran nar malet lastes i stallet for att grava.
+        load.loose = load.shown < 0.3 * load.target and load.ground ~= nil and load.above ~= nil
+        if load.loose then
+            local off = load.ground - load.above
+            u = math.abs(off) < 0.01 and 0 or math.max(LOAD_DROP, math.min(0.2, 4 * off))
+        end
         load.deep = u < 0 and tooDeep()
         if load.deep then u = 0 end
     else
-        load.deep = false
+        load.deep, load.loose = false, false
     end
     machine.ram("mid_raise"):ask(u, 1)
     return true
@@ -632,7 +657,7 @@ end
 local function display(live)
     local h, s = 0, 0
     if live and level.error then h = level.pins and 2 or 1 end
-    local p = live and (load.wait and 2 or load.target and (not load.moving and 2 or load.deep and 3 or 1)) or 0        -- 2: vantar, 3: djupgrans
+    local p = live and (load.wait and 2 or load.target and (not load.moving and 2 or load.deep and 3 or load.loose and 4 or 1)) or 0        -- 2: vantar, 3: djupgrans, 4: haller djup
     if live and cross.target then
         s = cross.frame and 2 or 1
     elseif live and h == 2 and machine.grade("survey"):locked() then
@@ -649,45 +674,57 @@ local function display(live)
     send("now", cross.now and round(1000 * cross.now) or 0)
 end
 
--- Betyg nar en automatik stangs av: hur stor del av strackan lag vardet nara malet?
--- De forsta tva sekunderna efter start eller nytt mal raknas inte.
+-- Betyg var femtonde meter och nar en automatik stangs av: hur stor del av tiden lag
+-- vardet nara malet? De forsta tva sekunderna efter start eller nytt mal raknas inte.
 local scores = { load = {}, height = {}, cross = {} }
-local SCORE_LENGTH = 10                                 -- m, kortare strackor far inget betyg
+local SCORE_EVERY, SCORE_LENGTH = 15, 5                 -- m mellan raderna, m som kravs for ett betyg
+local function clean(s, key, age)
+    s.key, s.age, s.time, s.good, s.sum, s.wrong, s.length, s.run = key, age, 0, 0, 0, 0, 0, 0
+end
+local function settle(s, last)
+    if s.length >= SCORE_LENGTH then
+        s.result = { share = 100 * s.good / s.time, mean = s.sum / s.time, wrong = s.wrong / s.time, key = s.key }
+    elseif not last or not s.told then
+        s.result = { short = true, last = last, length = s.run }
+    end
+    s.told = not last
+end
 local function rate(name, key, value, err, tol, dt)
     local s = scores[name]
-    if s.key ~= nil and key == nil and s.length < SCORE_LENGTH then
-        s.result = { short = true, length = s.length }
-    elseif s.key ~= nil and key == nil then
-        s.result = { share = 100 * s.good / s.time, mean = s.sum / s.time, wrong = s.wrong / s.time, length = s.length, key = s.key }
-    end
     if key ~= s.key then
-        s.key, s.age, s.time, s.good, s.sum, s.wrong, s.length = key, 0, 0, 0, 0, 0, 0
+        if key == nil then settle(s, true) end
+        clean(s, key, 0)
     end
     local v = machine.forward_speed()
-    if key == nil or not finite(v) or v < 0.15 or not finite(value) or not finite(err) then return end
+    if key == nil or not finite(v) or v < 0.15 then return end
     s.age = s.age + dt
     if s.age < 2 then return end
-    s.time, s.length = s.time + dt, s.length + v * dt
-    s.sum, s.wrong = s.sum + value * dt, s.wrong + math.abs(err) * dt
-    if math.abs(err) <= tol then s.good = s.good + dt end
+    s.run = s.run + v * dt
+    if finite(value) and finite(err) then
+        s.time, s.length = s.time + dt, s.length + v * dt
+        s.sum, s.wrong = s.sum + value * dt, s.wrong + math.abs(err) * dt
+        if math.abs(err) <= tol then s.good = s.good + dt end
+    end
+    if s.run >= SCORE_EVERY then
+        settle(s, false)
+        clean(s, key, 2)
+    end
 end
--- Korta rader, en i taget och inte samtidigt som "AV"-meddelandet: annars kan de utebli.
-local notes = { wait = 0 }
 local function report(name, label, text)
     local r = scores[name].result
     if not r then return end
     scores[name].result = nil
-    if #notes == 0 then notes.wait = 1 end
     if r.short then
-        notes[#notes + 1] = string.format("BETYG %s: KOR MINST %d M, BLEV %d", label, SCORE_LENGTH, round(r.length))
+        say(r.last and string.format("BETYG %s: FOR KORT, %d M", label, round(r.length))
+            or name == "load" and "BETYG TRYCK: LOST GRUS, HALLER DJUP" or "BETYG " .. label .. ": INGEN SIGNAL")
         return
     end
     local grade = r.share >= 75 and "BRA" or r.share >= 50 and "GODKANT" or "OJAMNT"
-    notes[#notes + 1] = string.format("BETYG %s: %s %d %%  %s", label, grade, round(r.share), text(r))
+    say(string.format("BETYG %s: %s %d %%  %s", label, grade, round(r.share), text(r)))
 end
 local function judge(dt)
     local t = load.target
-    rate("load", t, load.shown, t and load.shown and load.shown - t, t and 0.4 * t, dt)
+    rate("load", t, load.shown, t and not load.loose and load.shown and load.shown - t or nil, t and 0.4 * t, dt)
     local own = auto == "height" and level.y and level.error
     rate("height", own and level.moved or nil, 0, own and 1000 * own, 15, dt)
     local c = cross.on and cross.target or nil
@@ -695,14 +732,10 @@ local function judge(dt)
     report("load", "TRYCK", function(r) return string.format("MEDEL %.1f MAL %.1f", r.mean, r.key) end)
     report("height", "HOJD", function(r) return string.format("FEL %d MM", round(r.wrong)) end)
     report("cross", "FALL", function(r) return string.format("FEL %.1f", r.wrong) end)
-    notes.wait = math.max(0, notes.wait - dt)
-    if notes.wait == 0 and #notes > 0 then
-        say(table.remove(notes, 1))
-        notes.wait = 1.5
-    end
 end
 function step(dt)
     if not finite(dt) or dt <= 0 then return end
+    talk(dt)
     if not machine.running() or not machine.occupied() then
         for _, a in pairs(homing) do a.live = false end
         busy.mid_swivel = false

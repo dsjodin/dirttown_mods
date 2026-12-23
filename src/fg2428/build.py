@@ -432,7 +432,7 @@ for i in range(12):
 
 f = unit(-.182, .100, "face2")             # tryck och spridare
 word(f, "TRYCK", L1, .066, .0195, "hudw"); word(f, "GSS", L2, .066, .0215, "hudw"); divider(f, -.066, .082)
-pills(-.040, .066, .036, (("poff", "AV", "hudq"), ("pauto", "AUTO", "hudg"), ("pwait", "V\u00c4NTAR", "hudo"), ("pmax", "MAXDJUP", "hudo")))
+pills(-.040, .066, .036, (("poff", "AV", "hudq"), ("pauto", "AUTO", "hudg"), ("pwait", "V\u00c4NTAR", "hudo"), ("pmax", "MAXDJUP", "hudo"), ("pdepth", "DJUP", "hudg")))
 pills(.120, .066, .040, (("gman", "HAND", "hudo"), ("gup", "UPPE", "hudq"), ("gdown", "NERE", "hudg")))
 value(f, "ta", "tb", L1, .019, "hudg", "M\u00c5L", "kN", dot="t_dot"); value(f, "fa", "fb", L1, -.037, "hudw", "\u00c4R", "kN", dot="f_dot")
 value(f, "aa", "ab", L2, .019, "hudw", "VINK", "\u00b0", arrow="a"); value(f, "xa", "xb", L2, -.037, "hudw", "SIDA", "cm", arrow="x")

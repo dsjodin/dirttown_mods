@@ -5,7 +5,7 @@ local SEGMENTS = {
 }
 local DIGITS = { "ma", "mb", "da", "db", "wa", "wb", "na", "nb", "ta", "tb", "fa", "fb", "aa", "ab", "xa", "xb", "ka", "kb" }
 local WORDS = {
-    "face", "face2", "face3", "poff", "pauto", "pwait", "pmax", "t_dot", "f_dot", "hoff", "hauto", "hpins", "soff", "sauto", "sframe", "spins",
+    "face", "face2", "face3", "poff", "pauto", "pwait", "pmax", "pdepth", "t_dot", "f_dot", "hoff", "hauto", "hpins", "soff", "sauto", "sframe", "spins",
     "float", "extra", "gman", "gup", "gdown", "m_minus", "m_plus", "d_minus", "d_plus", "w_left", "w_right", "n_left", "n_right", "w_dot", "n_dot", "a_left", "a_right", "x_left", "x_right",
 }
 local parts = {}
@@ -97,7 +97,7 @@ local function draw()
     on.face2 = true
     local both = math.max(0, round(gss / 4))
     local g, p = both % 3, math.floor(both / 3)
-    on[p == 0 and "poff" or p == 1 and "pauto" or p == 2 and "pwait" or "pmax"] = true
+    on[p == 0 and "poff" or p == 1 and "pauto" or p == 2 and "pwait" or p == 3 and "pmax" or "pdepth"] = true
     on[g == 0 and "gman" or g == 1 and "gup" or "gdown"] = true
     local target = p > 0 and round(aim) > -95 and force("t", "ta", "tb", aim) or nil
     local load = force("f", "fa", "fb", bite)

@@ -156,7 +156,8 @@ def test_script():
     def lever(n): assert n in ctl, n; return lev.get(n, 0.0)
     def pressed(n): assert n in ctl, n; return n in pr
     lua.globals().machine = lua.table_from({"ram": ram, "lever": lever, "forward_speed": lambda: speed[0], "cut_force": lambda: F[0], "pressed": pressed, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: occ[0], "toast": lambda t: (reports if t.startswith("BETYG") else said).append(t), "body": body, "grade": grade, "joint": lambda n: J[n]})
-    lua.execute(open(os.path.join(D, "work.luau")).read() + "\nfunction cross_get() return cross.on == true end\nfunction cross_set(m) cross.on = m end\nfunction load_get() return load.target end\nfunction auto_get() return auto end\nfunction auto_set(m) auto = m end"); Levers.lua = lua.globals(); step = lua.globals().step
+    src = open(os.path.join(D, "work.luau")).read(); assert "local SAY_GAP = 1.1\n" in src
+    lua.execute(src.replace("local SAY_GAP = 1.1", "local SAY_GAP = 0") + "\nfunction cross_get() return cross.on == true end\nfunction cross_set(m) cross.on = m end\nfunction load_get() return load.target end\nfunction auto_get() return auto end\nfunction auto_set(m) auto = m end"); Levers.lua = lua.globals(); step = lua.globals().step
     def go(n=1):
         for _ in range(n):
             step(1 / 60)
@@ -273,7 +274,7 @@ def test_script():
     o = press(.03, .1, hard=lambda s_: 1.0 if s_ < 20 else 2.0); assert abs(o[-300:, 0].mean() / 30 - 1) < .12 and o[-300:, 1].mean() < .7 * o[600:780, 1].mean(), "hardare mark: bladet ska ga grundare"
     o = press(9.0, .1); assert .1 < o[-1, 1] < .16, ("los mark: djupet ska begransas", o[-1])
     flat = lambda s_: 0.0
-    o = press(9.0, .1, ground=flat); assert .05 < o[-1, 1] < .12, ("los mark: cirka 8 cm djupare an nar malet lastes", o[-1])
+    o = press(9.0, .1, ground=flat); assert .005 < o[-1, 1] < .035, ("lost grus: hall djupet fran nar malet lastes, 2 cm", o[-1]); assert "pdepth" in left()[0]; go(700); assert any("LOST GRUS" in t for t in reports), reports
     dip = lambda s_: .16 * min(1, max(0, s_ - 12) / 4)
     # spelets matvarden: kraften kommer i stotar, i medel 3 kN och toppar pa dubbla
     def bursts(n, rng):
@@ -282,11 +283,11 @@ def test_script():
         return np.exp(.42 * np.array(x) - .088)
     o = press(.03, .1, target=3, bursts=bursts); r = o[600:, 0] / 3; print("   konstanttryck, 3 kN i stotar: %.1f-%.1f kN" % tuple(3 * np.percentile(r, (2.5, 97.5)))); assert .3 < np.percentile(r, 2.5) and np.percentile(r, 97.5) < 1.9 and abs(r.mean() - 1) < .15
     def grades(): lev.clear(); go(400); r = reports[:]; reports.clear(); return r
-    reports.clear(); g = grades(); print("   " + str(g)); assert len(g) == 2 and re.fullmatch(r"BETYG TRYCK: (BRA|GODKANT) \d+ %  MEDEL [\d.]+ MAL 3.0", g[0]) and re.fullmatch(r"BETYG FALL: BRA \d+ %  FEL [\d.]+", g[1]), g
+    g = grades(); print("   " + str(g[-3:])); assert any(re.fullmatch(r"BETYG TRYCK: (BRA|GODKANT) \d+ %  MEDEL [\d.]+ MAL 3.0", t) for t in g) and any(re.fullmatch(r"BETYG FALL: BRA \d+ %  FEL [\d.]+", t) for t in g), g
     assert max(map(len, g)) <= 45, "hall raderna korta"
-    F[0] = 3000.0; speed[0] = 1.5; go(240); lev["load_auto"] = 1; go(170); F[0] = 200.0; go(900); assert "BETYG TRYCK: OJAMNT" in grades()[0]
-    F[0] = 3000.0; go(240); lev["load_auto"] = 1; go(300); g = grades(); assert "TRYCK: KOR MINST 10 M" in g[0], g
-    lev["height_auto"] = 1; go(700); g = grades(); assert len(g) == 1 and g[0].startswith("BETYG HOJD: "), g
+    F[0] = 3000.0; speed[0] = 1.5; go(240); lev["load_auto"] = 1; go(170); F[0] = 1500.0; go(900); assert any("BETYG TRYCK: OJAMNT" in t for t in reports), ("betyget ska komma medan automatiken ar pa", reports); grades()
+    F[0] = 3000.0; go(240); lev["load_auto"] = 1; go(300); g = grades(); assert "TRYCK: FOR KORT" in g[0], g
+    lev["height_auto"] = 1; go(900); assert reports and all(t.startswith("BETYG HOJD: ") for t in reports), reports; grades()
     F[0] = 0.0; go(240); said.clear(); lev["load_auto"] = 1; go(60); lev["load_auto"] = 0; go(2); assert any("LASTES ALDRIG" in t for t in said), said; grades()
     o = press(.02, .1, ground=dip); assert abs(o[-300:, 0].mean() / 30 - 1) < .2, ("bladet ska folja marken ner i en svacka", o[-1])
     o = press(.02, .1, ground=lambda s_: 1.0 if s_ > 12 else 0.0); assert .17 < o[-1, 1] < .24, ("over ett stup: sank inte hur langt som helst", o[-1]); H[0] = None
@@ -357,7 +358,19 @@ def test_script():
     lev.clear(); go(2); Y["moldboard"] = (0, 1, 0); Y["front"] = (0, 1, 0); lev["blade_height"] = 1; go(); assert up.u == 1; lev.clear(); go(2)
     lev["slope"] = 1; go(); occ[0] = False; go(); assert R["bank_drive"].u == 0
 
+def test_messages():
+    """spelet kastar meddelanden inom 1 s fran det forra: inget viktigt far ga forlorat"""
+    src = open(os.path.join(D, "work.luau")).read(); a = src.index("local SAY_GAP"); b = src.index("\nend\n", src.index("local function say(")) + 5
+    from lupa import LuaRuntime
+    lua = LuaRuntime(); now = [0.0]; out = []
+    lua.globals().machine = lua.table_from({"toast": lambda t: out.append((now[0], t))})
+    lua.execute(src[a:b] + "function s(t) say(t) end function k(dt) talk(dt) end")
+    g = lua.globals(); [g.s(t) for t in ("TRYCK AV", "TVARFALLSAUTO AV", "KONSTANTTRYCK 24 KN", "KONSTANTTRYCK 26 KN", "BETYG TRYCK: BRA", "BETYG FALL: BRA")]
+    for i in range(600): now[0] += 1 / 60; g.k(1 / 60)
+    assert [t for _, t in out] == ["TRYCK AV", "TVARFALLSAUTO AV", "KONSTANTTRYCK 26 KN", "BETYG TRYCK: BRA", "BETYG FALL: BRA"], out
+    assert min(b[0] - a[0] for a, b in zip(out, out[1:])) > 1.0
+
 if __name__ == "__main__":
     for n, t in list(globals().items()):
-        if n.startswith("test_"): t(); print("ok", n)
+        if n.startswith("test_") and (not sys.argv[1:] or n in sys.argv[1:]): t(); print("ok", n)
     print("rorelser", len(doc["joint"]) + 1 + 2 * len(doc["bogie"]), "av 32, reglage", len(doc["control"]), "av 33")
