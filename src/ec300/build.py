@@ -1,4 +1,4 @@
-"""Bygger Volvo EC400 med engcon EC333: mods/ec400/ec400.mesh. Kor: python src/ec400/build.py"""
+"""Bygger Volvo EC300 med engcon EC333: mods/ec300/ec300.mesh. Kor: python src/ec300/build.py"""
 import math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path[:0] = [HERE, os.path.join(ROOT, "tools")]
@@ -7,7 +7,36 @@ from mathutils import Matrix
 from spec import *
 import tools
 
-m = Model(); S = (1, -1)
+# Vagn och hytt ar ritade efter EC400:s sidovy. warp flyttar dem till EC300:s matt: samma hytt, kortare och lagre bakdel.
+YW = ((0, 0), (1.05, 1.05), (1.22, 1.176), (1.49, 1.41), (2.43, 2.36), (3.20, 3.126), (4, 3.926))
+ZW = ((-3.60, -3.125), (-2.865, -2.52), (-1.28, -1.21), (-.39, -.41), (0, 0), (9, 9))
+
+
+def pw(t, x):
+    for (a, p), (b, q) in zip(t, t[1:]):
+        if x <= b: return p + (x - a) * (q - p) / (b - a)
+    return x
+
+
+def warp(part, v):
+    if part in ("house", "stick_l", "stick_r", "pedal_l", "pedal_r"): return V((v[0] * 2.89 / 2.99, pw(YW, v[1]), pw(ZW, v[2])))
+    if part == "chassis" and v[1] < .9: return V((v[0], v[1], v[2] * TUMBLER / 4.24))
+    return V(v)
+
+
+class Warped(Model):
+    def add(self, part, mat, verts, *a, **k):
+        return super().add(part, mat, [warp(part, self.xf @ V(v) if self.xf else V(v)) for v in verts], *a, **k) if not self.xf else self._xf(part, mat, verts, *a, **k)
+
+    def _xf(self, part, mat, verts, *a, **k):
+        xf, self.xf = self.xf, None
+        try: return super().add(part, mat, [warp(part, xf @ V(v)) for v in verts], *a, **k)
+        finally: self.xf = xf
+
+
+back_ = lambda t, x: pw(tuple((b, a) for a, b in t), x)
+HF, HC = (0, back_(YW, BF[1]), back_(ZW, BF[2])), (0, back_(YW, BC[0]), back_(ZW, BC[1]))     # samma punkter fore warp
+m = Warped(); S = (1, -1)
 _par = {j[3]: None for j in JOINTS}
 for n, com, mass, at in BODIES: m.part(n, at)
 h2 = lambda px, py: ((1182 - px) / 149.4, (653 - py) / 149.4)            # broschyrens sidovy -> (z, y)
@@ -93,10 +122,10 @@ m.cyl(c, "vgrey", (0, 1.05, 0), (0, 1.24, 0), .80, n=48, bevel=.01)
 m.box(c, "vgrey", (0, 1.345, -1.35), (W2 - .02, .125, 1.55), bevel=.015)
 for s in S:
     m.box(c, "vgrey", (s * .98, 1.345, .80), (.515, .125, .62), bevel=.015)
-    m.side(c, "vgrey", [(.62, 1.24), (.60, 1.72), (.42, 2.22), (.12, 2.30), (-.14, 2.22), (-.55, 1.55), (-.55, 1.24)], s * .325, s * .365, .008)
-    m.cyl(c, "vgrey", (s * .32, BF[1], BF[2]), (s * .395, BF[1], BF[2]), .17, n=32, bevel=.006); m.cyl(c, "vgrey", (s * .205, 1.50, .90), (s * .235, 1.50, .90), .13, n=28)
-    m.side(c, "vgrey", [(1.10, 1.24), (1.06, 1.60), (.90, 1.66), (.74, 1.60), (.66, 1.24)], s * .455, s * .478, .006); m.side(c, "vgrey", [(1.10, 1.24), (1.06, 1.60), (.90, 1.66), (.74, 1.60), (.66, 1.24)], s * .205, s * .230, .006)
-pin(c, (0, BF[1], BF[2]), .41, .062, boss="vgrey"); pin(c, (0, 1.50, .90), .480, .055, boss="vgrey")
+    m.side(c, "vgrey", [(.44, 1.24), (.44, 1.72), (.42, 2.22), (.12, 2.30), (-.14, 2.22), (-.55, 1.55), (-.55, 1.24)], s * .325, s * .365, .008)
+    m.cyl(c, "vgrey", (s * .32, HF[1], HF[2]), (s * .395, HF[1], HF[2]), .17, n=32, bevel=.006); m.cyl(c, "vgrey", (s * .205, HC[1], HC[2]), (s * .235, HC[1], HC[2]), .13, n=28)
+    m.side(c, "vgrey", [(1.02, 1.24), (.98, 1.62), (.80, 1.68), (.62, 1.62), (.54, 1.24)], s * .455, s * .478, .006); m.side(c, "vgrey", [(1.02, 1.24), (.98, 1.62), (.80, 1.68), (.62, 1.62), (.54, 1.24)], s * .205, s * .230, .006)
+pin(c, (0, HF[1], HF[2]), .41, .062, boss="vgrey"); pin(c, (0, HC[1], HC[2]), .480, .055, boss="vgrey")
 m.box(c, "dark", (0, 1.27, .5), (.37, .03, .62), bevel=.005)
 for i in range(6): m.tube(c, "black", [(-.20 + i * .08, 1.32, -.55), (-.20 + i * .08, 2.30, -.52), (-.18 + i * .07, 2.62, -.05), (-.18 + i * .07, 2.40, .55)], .022, 8, 5)
 
@@ -111,7 +140,7 @@ def ec(s):
     for k in range(15):                      # gallrets spjalor
         y = 2.31 - k * .042
         if y > 1.78: m.box(c, "dark", (x + sg * .012, y, (gr[0][0] + gr[1][0]) / 2 - max(0, 1.90 - y) * .6), (.006, .006, .585 - max(0, 1.90 - y) * .55), bevel=0)
-    m.text(c, "black", "EC400", (x + sg * .0135, 2.10, h2(1308, 0)[0]), (0, 0, -sg), (0, 1, 0), .30, .010)
+    m.text(c, "black", "EC300", (x + sg * .0135, 2.10, h2(1308, 0)[0]), (0, 0, -sg), (0, 1, 0), .30, .010)
     m.text(c, "white", "VOLVO", (x + sg * .0135, 1.60, h2(1308 if s < 0 else 1200, 0)[0]), (0, 0, -sg), (0, 1, 0), .085, .004) if s < 0 else None
     for px in (1348, 1398): z, y = h2(px, 411); m.box(c, "black", (x + sg * .014, y, z), (.004, .055, .075), bevel=.002); m.box(c, "vyel", (x + sg * .018, y, z), (.003, .035, .05), bevel=.001)
     for px in (1145, 1245, 1373) if s > 0 else (1245, 1373): z, _ = h2(px, 0); m.box(c, "black", (x + sg * .0125, 1.97 if px > 1200 else 1.79, z), (.002, .47 if px > 1200 else .29, .006), bevel=0)
@@ -128,7 +157,10 @@ for s in S:                                  # ribborna i huven
     m.tube(c, "rail", [(s * 1.32, 2.45, -1.62), (s * 1.32, 2.54, -1.66), (s * 1.32, 2.54, -2.62), (s * 1.32, 2.45, -2.66)], .016, 8)
 for i in range(9): m.box(c, "black", (-.72 + i * .18, 2.987, -2.35), (.055, .004, .26), bevel=0)
 m.loft(c, "vgrey", [[V((.42 + dx, y, z + dz)) for dx, dz in ((-.09, -.10), (.09, -.10), (.09, .10), (-.09, .10))] for y, z in ((2.96, -2.14), (3.10, -2.18), (3.20, -2.32))], .02); m.cyl(c, "black", (.42, 3.17, -2.36), (.42, 3.19, -2.43), .07, n=20)
-m.cyl(c, "dark", (-.55, 2.98, -2.0), (-.55, 3.14, -2.0), .10, n=24, bevel=.01); m.cyl(c, "black", (-.55, 3.12, -2.0), (-.55, 3.20, -2.0), .15, n=24, bevel=.02)
+# luftrenare med forrenare mellan hytt och huv
+m.box(c, "dark", (.80, 2.62, -.66), (.24, .19, .20), bevel=.03); m.cyl(c, "black", (.80, 2.80, -.60), (.80, 2.98, -.60), .075, n=20); m.cyl(c, "black", (.80, 2.97, -.60), (.80, 3.14, -.60), .15, n=28, bevel=.03); m.cyl(c, "dark", (.80, 3.13, -.60), (.80, 3.18, -.60), .10, n=20, bevel=.01)
+m.tube(c, "black", [(.80, 2.72, -.82), (.80, 2.74, -1.02), (.80, 2.60, -1.18), (.80, 2.40, -1.22)], .075, 14, 6)
+for z in (-.52, -.80): m.box(c, "steel", (.80, 2.62, z), (.245, .195, .012), bevel=.004)
 
 # motvikt: rundad efter svangradien 3,6 m
 def rear(y, shrink):
@@ -154,8 +186,8 @@ for y, z, l in ((1.853, .95, .42), (2.173, .08, .42), (2.443, -1.0, .52)):
 m.text(c, "white", "VOLVO", (-W2 - .004, 1.66, .95), (0, 0, 1), (0, 1, 0), .13, .005)
 m.cyl(c, "black", (-1.20, 2.44, -.75), (-1.20, 2.50, -.75), .07, n=20); m.cyl(c, "vyel", (-.75, 2.44, -.80), (-.75, 2.52, -.80), .09, n=24)
 def rail(pts, r=.021): m.tube(c, "rail", pts, r, 8, 0)
-for x in (-1.44, -.60): rail([(x, 2.44, -.40), (x, 3.33, -.40), (x, 3.36, -.44), (x, 3.36, -1.44), (x, 3.33, -1.48), (x, 2.44, -1.48)]); rail([(x, 2.92, -.40), (x, 2.92, -1.48)]); rail([(x, 2.44, -.94), (x, 3.36, -.94)])
-rail([(-1.44, 3.36, -1.44), (-.60, 3.36, -1.44)]); rail([(-1.44, 2.92, -1.48), (-.60, 2.92, -1.48)])
+for x in (-1.44, -.60): rail([(x, 2.44, -.40), (x, 3.44, -.40), (x, 3.545, -.44), (x, 3.545, -1.44), (x, 3.44, -1.48), (x, 2.44, -1.48)]); rail([(x, 2.92, -.40), (x, 2.92, -1.48)]); rail([(x, 2.44, -.94), (x, 3.545, -.94)])
+rail([(-1.44, 3.545, -1.44), (-.60, 3.545, -1.44)]); rail([(-1.44, 2.92, -1.48), (-.60, 2.92, -1.48)])
 rail([(-1.44, 1.50, 1.36), (-1.44, 2.62, 1.36), (-1.44, 2.70, 1.28), (-1.44, 2.70, .56), (-1.44, 2.62, .50), (-1.44, 2.17, .50)]); rail([(-1.44, 2.17, .36), (-1.44, 2.95, .20), (-1.44, 3.00, .10), (-1.44, 3.0, -.40)])
 for z, y in ((1.28, 1.30), (1.28, 1.52)): m.box(c, "rail", (-1.25, y, 1.43), (.16, .012, .04), bevel=.004)
 rail([(-.62, 1.86, 1.38), (-.62, 2.55, 1.38), (-.62, 2.62, 1.30), (-.62, 2.62, .60), (-.62, 2.17, .55)])
@@ -234,20 +266,20 @@ m.tube(c, "black", [(.51, 2.05, 1.02), (.53, 2.20, 1.02), (.54, 2.42, 1.01)], .0
 m.box(c, "panel", (SX, 2.10, h2(1232, 0)[0] + .06), (.42, .38, .03), bevel=.01); m.box(c, "panel", (SX, 3.08, .40), (.42, .015, .62), bevel=.005)
 
 # ================================================================ BOM
-c = "boom"; bm_ = lambda px, py: (BF[2] + (1347 - px) / 125.8, BF[1] + (254 - py) / 125.8)
+c = "boom"; bm_ = lambda px, py: (BF[2] + (1347 - px) / 125.8 * SC, BF[1] + (254 - py) / 125.8 * SC)
 top = [bm_(*p) for p in ((1343, 230), (1290, 198), (1235, 163), (1187, 133), (1150, 107), (1120, 90), (1085, 75), (1050, 68), (1010, 66), (975, 69), (935, 78), (858, 106), (735, 153), (612, 199))]
 bot = [bm_(*p) for p in ((612, 256), (740, 224), (883, 187), (930, 177), (990, 173), (1030, 174), (1080, 182), (1155, 203), (1240, 232), (1319, 260), (1343, 266))]
 out = top + bot
-m.side(c, "vgrey", out, -.215, .215, .012)
+m.side(c, "vgrey", out, -.200, .200, .012)
 for s in S:                                  # flansar utanfor livplaten, som pa en svetsad ladbalk
     for ed in (top, bot):
         for a, b in zip(ed, ed[1:]):
-            m.box(c, "vgrey", (s * .222, (a[1] + b[1]) / 2, (a[0] + b[0]) / 2), (.022, .012, math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + .006), (-math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), 0, 0), .003)
+            m.box(c, "vgrey", (s * .207, (a[1] + b[1]) / 2, (a[0] + b[0]) / 2), (.022, .012, math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + .006), (-math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), 0, 0), .003)
     tipf = [bm_(*p) for p in ((640, 189), (610, 200), (585, 203), (560, 222), (532, 240), (519, 250), (519, 260), (532, 268), (612, 266), (640, 249))]
-    m.side(c, "vgrey", tipf, s * .228, s * .30, .008); m.cyl(c, "vgrey", (s * .23, *A[1:]), (s * .335, *A[1:]), .125, n=32, bevel=.006)
-    m.cyl(c, "vgrey", (s * .20, BF[1], BF[2]), (s * .315, BF[1], BF[2]), .155, n=32, bevel=.006); pz, py = BF[2] + BP[1], BF[1] + BP[0]
-    m.cyl(c, "vgrey", (s * .20, py, pz), (s * .238, py, pz), .20, n=36, bevel=.01); m.cyl(c, "steel", (s * .23, py, pz), (s * .475, py, pz), .060, n=24)
-    m.text(c, "white", "VOLVO", (s * .224, *[(lambda q: q[1])(bm_(760, 180)), (lambda q: q[0])(bm_(760, 180))]), (0, s * .25, -s) if s > 0 else (0, -.25, 1), (0, 1, .25) if 1 else 0, .25, .012, 0)
+    m.side(c, "vgrey", tipf, s * .213, s * .285, .008); m.cyl(c, "vgrey", (s * .23, *A[1:]), (s * .335, *A[1:]), .125, n=32, bevel=.006)
+    m.cyl(c, "vgrey", (s * .19, BF[1], BF[2]), (s * .300, BF[1], BF[2]), .155, n=32, bevel=.006); pz, py = BF[2] + BP[1], BF[1] + BP[0]
+    m.cyl(c, "vgrey", (s * .19, py, pz), (s * .222, py, pz), .19, n=36, bevel=.01); m.cyl(c, "steel", (s * .21, py, pz), (s * .440, py, pz), .060, n=24)
+    m.text(c, "white", "VOLVO", (s * .209, *[(lambda q: q[1])(bm_(760, 180)), (lambda q: q[0])(bm_(760, 180))]), (0, s * .25, -s) if s > 0 else (0, -.25, 1), (0, 1, .25) if 1 else 0, .25, .012, 0)
     for k, px in enumerate((1180, 1000, 850, 720)):
         z, y = bm_(px, {1180: 128, 1000: 66, 850: 109, 720: 159}[px]); m.box(c, "steel", (s * .13, y + .035, z), (.10, .035, .03), bevel=.004)
 for x in (-.19, -.14, -.09, .09, .14, .19):  # ror och slangar ovanpa bommen
@@ -259,7 +291,7 @@ pin(c, aq, .19, .055, boss="vgrey"); pin(c, A, .36, .058)
 for s in S: z, y = bm_(845, 135); m.box(c, "black", (s * .25, y, z), (.045, .012, .03), bevel=.003); lamp((s * .30, y + .03, z + .05), c, (0, -.45, 1), .06)
 
 # ================================================================ STICKA (hanger rakt ner fran A)
-c = "arm"; ar = lambda px, py: on_arm((1077 - px) / 110, (1260 - py) / 110)[:0:-1]
+c = "arm"; ar = lambda px, py: on_arm((1077 - px) / 110 * SC, (1260 - py) / 110 * SC)[:0:-1]
 prof = [ar(*p) for p in ((727, 1280), (805, 1278), (985, 1278), (1085, 1280), (1108, 1266), (1140, 1246), (1166, 1212), (1155, 1196), (1112, 1176), (985, 1202), (803, 1240), (740, 1254), (727, 1255))]
 m.side(c, "vgrey", prof, -.19, .19, .012); m.box(c, "vgrey", (0, A[1], A[2]), (.215, .14, .14), bevel=.03)
 for s in S:
@@ -332,5 +364,5 @@ for nm, ba, pa_, bb, pb, tube_, rod, backw, r1, r2, ax in CYLS:
     m.xf = laid(b, -d); m.cyl(sh, "chrome", b - d * rod, b - d * r2 * .5, r2, n=24); m.cyl(sh, cm, b - ax * r1 * .85, b + ax * r1 * .85, r2 * 1.75, n=24, bevel=.005); m.xf = None
 
 if __name__ == "__main__":
-    out = os.path.join(ROOT, "mods", "ec400"); os.makedirs(out, exist_ok=True); p = os.path.join(out, "ec400.mesh"); st = m.write(p); tools.main(out)
+    out = os.path.join(ROOT, "mods", "ec300"); os.makedirs(out, exist_ok=True); p = os.path.join(out, "ec300.mesh"); st = m.write(p); tools.main(out)
     print("trianglar", sum(st.values()), "delar", len(m.parts), "MB %.1f" % (os.path.getsize(p) / 1e6)); print(sorted(st.items(), key=lambda k: -k[1])[:8])

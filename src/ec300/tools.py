@@ -38,7 +38,7 @@ def digging(m):
     m.xf = W; pins(m); m.xf = None
     off = V(DOWN) * H_PIN; bk = lambda px, py: tuple((V(on_bucket(px, py)) + off))[:0:-1]
     shell = [bk(*p) for p in ((560, 409), (605, 405), (650, 402), (687, 402), (712, 408), (732, 422), (746, 445), (753, 472), (752, 500), (746, 530), (735, 556))]
-    HB = .80
+    HB = .75
     def skin(pts, t):                            # ytterplat med tjocklek inat
         n = len(pts); cen = bk(640, 500); q = []
         for i in range(n):
@@ -47,7 +47,7 @@ def digging(m):
             q.append((pts[i][0] + nn.y * t, pts[i][1] + nn.z * t))
         return q
     m.side(c, "vgrey", shell + skin(shell, .025)[::-1], -HB, HB, 0)
-    for x in (-.55, -.18, .18, .55): st = shell[1:9]; m.side(c, "dark", st + skin(st, -.018)[::-1], x - .05, x + .05, 0)           # slitplat
+    for x in (-.52, -.17, .17, .52): st = shell[1:9]; m.side(c, "dark", st + skin(st, -.018)[::-1], x - .05, x + .05, 0)           # slitplat
     wall = [bk(*p) for p in ((540, 430), (545, 412), (605, 405), (650, 402), (687, 402), (712, 408), (732, 422), (746, 445), (753, 472), (752, 500), (746, 530), (735, 556), (700, 578), (672, 580), (650, 560), (632, 540), (603, 500), (600, 478))]
     for s in S:
         m.side(c, "vgrey", wall, s * (HB - .028), s * (HB + .002), .003)
@@ -58,10 +58,10 @@ def digging(m):
     topp = [bk(*p) for p in ((735, 556), (700, 578), (672, 580), (650, 560))]; m.side(c, "vgrey", topp + skin(topp, .025)[::-1], -HB, HB, 0)
     lip = [bk(540, 411), bk(575, 404), bk(575, 412), bk(540, 418)]; m.side(c, "steel", lip, -HB, HB, .003)
     for i in range(5):                           # fem tander
-        x = -.72 + i * .36; m.side(c, "dark", [bk(*p) for p in ((545, 404), (580, 402), (580, 416), (545, 420), (525, 416), (525, 407))], x - .062, x + .062, .012)
+        x = -.675 + i * .3375; m.side(c, "dark", [bk(*p) for p in ((545, 404), (580, 402), (580, 416), (545, 420), (525, 416), (525, 407))], x - .062, x + .062, .012)
         z0, y0 = bk(528, 411); z1, y1 = bk(487, 408); d = V((0, y1 - y0, z1 - z0)).normalized(); q = V((0, -d.z, d.y)); a, b = V((x, y0, z0)), V((x, y1, z1))
         m.loft(c, "steel", [[p + V((sx * w, 0, 0)) + q * sy * t for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for p, w, t in ((a - d * .02, .050, .036), (a.lerp(b, .5), .042, .024), (b, .034, .006))], .004)
-        if i < 4: m.side(c, "dark", [bk(*p) for p in ((538, 407), (570, 403), (570, 414), (538, 419))], x + .10, x + .26, .008)
+        if i < 4: m.side(c, "dark", [bk(*p) for p in ((538, 407), (570, 403), (570, 414), (538, 419))], x + .09, x + .247, .008)
 
 
 def grading(m):
@@ -108,4 +108,4 @@ TOOLS = {"grop": digging, "planering": grading, "balk": beam}
 
 def main(out):
     for n, f in TOOLS.items():
-        m = Model(); m.part(c, tool(0, 0, H_PIN)); f(m); p = os.path.join(out, "ec400_%s.mesh" % n); print(n, "trianglar", sum(m.write(p).values()))
+        m = Model(); m.part(c, tool(0, 0, H_PIN)); f(m); p = os.path.join(out, "ec300_%s.mesh" % n); print(n, "trianglar", sum(m.write(p).values()))

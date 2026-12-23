@@ -3,7 +3,7 @@ python tools/render.py <mesh> <utmapp> <vy>[,<vy>...] [led=varde ...] [--px 1400
 import math, os, struct, sys
 import bpy
 from mathutils import Matrix, Quaternion, Vector as V
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(HERE), "src", next((k for k in ("ec400",) if k in os.path.basename(sys.argv[1])), "fg2428")))
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(HERE), "src", next((k for k in ("ec300",) if k in os.path.basename(sys.argv[1])), "fg2428")))
 import spec
 VIEWS = {  # oga, mal (spelkoordinater), brannvidd
     "fram": ((6.8, 3.0, 13.5), (0, 1.15, 3.3), 42), "bak": ((-7.2, 3.6, -7.6), (0, 1.2, 1.6), 38), "bakv": ((6.6, 3.2, -7.4), (0, 1.1, 1.0), 38),

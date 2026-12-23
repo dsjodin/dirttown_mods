@@ -108,10 +108,10 @@ Kräver Python 3.13 med `bpy` (Blender) och `lupa`.
 
 Alla mått, massor, leder och cylindrar finns i `src/fg2428/spec.py`. Filerna i `mods/` är genererade.
 
-## Volvo EC400 med engcon EC333 (påbörjad)
+## Volvo EC300 med engcon EC333 (påbörjad)
 
 Modellen är ritad efter Volvos och engcons måttritningar, med hytt, hydraulik, skoplänkage, tiltrotator och skopa. **Den går inte att ladda i spelet än**, eftersom maskinfilen med larver och skopa saknas.
 
-- `src/ec400/spec.py`: mått, leder och cylindrar. `src/ec400/check_geometry.py` jämför med Volvos räckvidd, djup och cylinderslag.
-- `src/ec400/build.py`: bygger `mods/ec400/ec400.mesh`.
-- `src/ec400/tools.py`: redskapen, var sin fil i `mods/ec400`: grävskopa 1,6 m, planeringsskopa 2,2 m och avjämningsbalk 3,0 m. De ska hakas på i S80-fästet under tiltrotatorn.
+- `src/ec300/spec.py`: mått, leder och cylindrar. `src/ec300/check_geometry.py` jämför med Volvos räckvidd, djup och cylinderslag.
+- `src/ec300/build.py`: bygger `mods/ec300/ec300.mesh`.
+- `src/ec300/tools.py`: redskapen, var sin fil i `mods/ec300`: grävskopa 1,5 m, planeringsskopa 2,2 m och avjämningsbalk 3,0 m. De ska hakas på i S80-fästet under tiltrotatorn.

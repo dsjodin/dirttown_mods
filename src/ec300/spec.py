@@ -1,18 +1,20 @@
-"""Volvo EC400: matt, kroppar, leder och cylindrar. Modell och spelfil byggs fran samma tal.
+"""Volvo EC300: matt, kroppar, leder och cylindrar. Modell och spelfil byggs fran samma tal.
 
 x = vanster, y = upp, z = framat. Noll = marken under svangkransens mitt.
-KALLA: Volvos broschyr EC400F L, 6,45 m bom och 3,2 m sticka (sparvidd 2,74, larv 5,18 m, plattor 600 mm,
-motvikt 6 700 kg, cylinderslag 1,530 / 1,700 / 1,285 m). Ledpunkterna ar matta i broschyrens skalritningar.
+KALLA: Volvos produktguide EC300F L, 6,2 m bom och 3,05 m sticka (sparvidd 2,59, larv 4,865 m, plattor 600 mm,
+motvikt 6 200 kg, cylinderslag 1,480 / 1,745 / 1,140 m). Ledpunkterna ar matta i broschyrens skalritningar.
 Ritat lage (alla leder noll): bommens stiftlinje vagrat, stickan rakt ner, skoptanden rakt ner.
 """
 import math
 
-GAUGE, SHOE = 2.74, 0.60                    # sparvidd, plattbredd
-TUMBLER, AXLE_Y, PITCH_R = 4.24, 0.44, 0.369    # axelavstand, axelhojd, delningsradie (50 plattor x 216 mm)
+GAUGE, SHOE = 2.59, 0.60                    # sparvidd, plattbredd
+TUMBLER, AXLE_Y, PITCH_R = 4.015, 0.406, 0.335  # axelavstand, axelhojd, delningsradie (50 plattor x 203 mm)
+SC = .9576                                  # EC300:s bom, sticka och skopa mot EC400:s, vars ritning pixelmatten i build.py kommer fran
 SLEW_Y = 1.05
-BF = (0, 2.02, .12)                         # bomfot
-BOOM_L, ARM_L = 6.48, 3.18
-BP, AQ = (1.208, 2.735), (1.479, 3.553)     # (upp, fram) fran bomfoten: bomcylinder, stickcylinder
+BF = (0, 2.06, .16)                         # bomfot
+BOOM_L, ARM_L = 6.205, 3.04
+BC = (1.45, .80)                            # (y, z) bomcylinderns faste pa vagnen
+BP, AQ = (1.151, 2.623), (1.402, 3.401)     # (upp, fram) fran bomfoten: bomcylinder, stickcylinder
 A = (0, BF[1], BF[2] + BOOM_L)              # led bom/sticka
 
 
@@ -21,20 +23,20 @@ def on_arm(u, v):
     return (0, A[1] - u, A[2] + v)
 
 
-C, D, L, T = on_arm(-.936, .355), on_arm(.318, .79), on_arm(2.70, -.02), on_arm(ARM_L, -.06)
-LK, KB = .74, .64                           # vippa och lank
-BUCKET_R = 1.74                             # Volvos skopa utan tiltrotator
+C, D, L, T = on_arm(-.891, .344), on_arm(.306, .752), on_arm(2.577, -.014), on_arm(ARM_L, -.056)
+LK, KB = .663, .649                           # vippa och lank
+BUCKET_R = 1.64                             # Volvos skopa utan tiltrotator
 TILT0 = math.radians(-136.9)                # skopan i ritningen vriden till ritat lage
 
 
 def on_bucket(px, py):
     """bildpunkt i broschyrens sidovy -> skopan i ritat lage"""
-    z, y = (665 - px) / 149.4, (598 - py) / 149.4
+    z, y = (665 - px) / 149.4 * SC, (598 - py) / 149.4 * SC
     c, s = math.cos(TILT0), math.sin(TILT0)
     return (0, T[1] + z * s + y * c, T[2] + z * c - y * s)
 
 
-B = on_bucket(739, 555)                     # lankens faste pa skopan
+_e = on_bucket(739, 555); B = tuple(T[i] + (_e[i] - T[i]) * .504 / math.hypot(_e[1] - T[1], _e[2] - T[2]) for i in range(3))                    # lankens faste pa skopan
 
 
 def rot(p, o, deg):
@@ -87,29 +89,29 @@ DOWN, ALONG = (0, -E1[1], E1[0]), (0, E1[0], E1[1])
 TILT_O, ROTOR_O = tool(0, 0, H_TILT), tool(0, 0, H_ROTOR)
 # namn, tyngdpunkt, massa, ritpunkt (kroppens nollpunkt)
 BODIES = [
-    ("chassis", (0, .55, 0), 15200, (0, 0, 0)), ("house", (0, 1.85, -1.05), 16200, (0, SLEW_Y, 0)),
-    ("boom", (0, 2.75, 3.0), 3300, BF), ("arm", on_arm(1.0, .25), 1750, A),
-    ("rocker", on_arm(2.4, .2), 120, L), ("link", K, 110, K), ("hitch", tool(0, 0, .25), 750, T),
+    ("chassis", (0, .55, 0), 11000, (0, 0, 0)), ("house", (0, 1.85, -1.05), 12300, (0, SLEW_Y, 0)),
+    ("boom", (0, 2.75, 3.0), 2450, BF), ("arm", on_arm(1.0, .25), 1350, A),
+    ("rocker", on_arm(2.4, .2), 90, L), ("link", K, 80, K), ("hitch", tool(0, 0, .25), 650, T),
     ("tilt", tool(0, 0, .80), 450, TILT_O), ("head", tool(0, 0, H_PIN), 200, ROTOR_O),
 ]
 UP = (-1, 0, 0)
 JOINTS = [   # namn, sort, foralder, barn, punkt, axel, min, max, start
     ("slew", "hinge", "chassis", "house", (0, SLEW_Y, 0), (0, 1, 0), -180, 180, 0),
-    ("boom_lift", "hinge", "house", "boom", BF, UP, -46, 62, 30),
-    ("arm_reach", "hinge", "boom", "arm", A, UP, -56, 62, -30),
+    ("boom_lift", "hinge", "house", "boom", BF, UP, -50, 57, 30),
+    ("arm_reach", "hinge", "boom", "arm", A, UP, -60, 70, -30),
     ("rocker_turn", "hinge", "arm", "rocker", L, UP, -115, 80, 0),
     ("link_turn", "hinge", "rocker", "link", K, UP, -150, 150, 0),
-    ("bucket_curl", "hinge", "arm", "hitch", T, UP, -128, 50, -75),
+    ("bucket_curl", "hinge", "arm", "hitch", T, UP, -130, 45, -75),
     ("tilt_turn", "hinge", "hitch", "tilt", TILT_O, ALONG, -45, 45, 0),
     ("rotor", "hinge", "tilt", "head", ROTOR_O, DOWN, -180, 180, 0),
 ]
 _bp = lambda x: (x, BF[1] + BP[0], BF[2] + BP[1])
 X = (1, 0, 0)
 CYLS = [     # namn, kropp fast, punkt, kropp rorlig, punkt, cylinderror, kolvstang, bakat, ror-radie, stang-radie, stiftaxel
-    ("boom_l", "house", (.355, 1.50, .90), "boom", _bp(.355), 1.84, 1.90, 0, .102, .056, X),
-    ("boom_r", "house", (-.355, 1.50, .90), "boom", _bp(-.355), 1.84, 1.90, 0, .102, .056, X),
-    ("stick", "boom", (0, BF[1] + AQ[0], BF[2] + AQ[1]), "arm", C, 2.08, 2.10, 0, .112, .060, X),
-    ("curl", "arm", D, "rocker", K, 1.55, 1.58, 0, .092, .050, X),
+    ("boom_l", "house", (.330, *BC), "boom", _bp(.330), 1.78, 1.83, 0, .090, .050, X),
+    ("boom_r", "house", (-.330, *BC), "boom", _bp(-.330), 1.78, 1.83, 0, .090, .050, X),
+    ("stick", "boom", (0, BF[1] + AQ[0], BF[2] + AQ[1]), "arm", C, 2.05, 2.07, 0, .096, .053, X),
+    ("curl", "arm", D, "rocker", K, 1.45, 1.47, 0, .090, .048, X),
     ("tilt_l", "hitch", tool(.415, 0, H_TR + .095), "tilt", tool(.33, 0, H_TR + .507), .14, .82, .55, .055, .030, ALONG),
     ("tilt_r", "hitch", tool(-.415, 0, H_TR + .095), "tilt", tool(-.33, 0, H_TR + .507), .14, .82, .55, .055, .030, ALONG),
 ]
