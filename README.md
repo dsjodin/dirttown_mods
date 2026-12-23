@@ -107,3 +107,10 @@ Kräver Python 3.13 med `bpy` (Blender) och `lupa`.
     python tools/render.py mods/fg2428/fg2428.mesh bilder fram,hytt height=5
 
 Alla mått, massor, leder och cylindrar finns i `src/fg2428/spec.py`. Filerna i `mods/` är genererade.
+
+## Volvo EC400 med engcon EC333 (påbörjad)
+
+Modellen är ritad efter Volvos och engcons måttritningar, med hytt, hydraulik, skoplänkage, tiltrotator och skopa. **Den går inte att ladda i spelet än**, eftersom maskinfilen med larver och skopa saknas.
+
+- `src/ec400/spec.py`: mått, leder och cylindrar. `src/ec400/check_geometry.py` jämför med Volvos räckvidd, djup och cylinderslag.
+- `src/ec400/build.py`: bygger `mods/ec400/ec400.mesh`.

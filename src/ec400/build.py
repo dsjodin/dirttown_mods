@@ -1,0 +1,363 @@
+"""Bygger Volvo EC400 med engcon EC333: mods/ec400/ec400.mesh. Kor: python src/ec400/build.py"""
+import math, os, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path[:0] = [HERE, os.path.join(ROOT, "tools")]
+from meshkit import Model, V, frame
+from mathutils import Matrix
+from spec import *
+
+m = Model(); S = (1, -1)
+_par = {j[3]: None for j in JOINTS}
+for n, com, mass, at in BODIES: m.part(n, at)
+h2 = lambda px, py: ((1182 - px) / 149.4, (653 - py) / 149.4)            # broschyrens sidovy -> (z, y)
+
+
+def slab(part, mat, pts, x, t, bevel=.004):
+    """platta i sidovyn, t = tjocklek utat fran x"""
+    m.side(part, mat, pts, x, x + t, bevel)
+
+
+def glass(part, pts): m.quad(part, "window", pts)
+
+
+def pin(part, at, half, r, mat="steel", boss=None):
+    m.cyl(part, mat, (at[0] - half, *at[1:]), (at[0] + half, *at[1:]), r, n=20)
+    if boss:
+        for s in S: m.cyl(part, boss, (at[0] + s * (half - .05), *at[1:]), (at[0] + s * (half - .012), *at[1:]), r * 1.75, n=24, bevel=.004)
+
+
+# ================================================================ UNDERREDE
+c = "chassis"; ZF, ZR = TUMBLER / 2, -TUMBLER / 2
+m.box(c, "vgrey", (0, .66, 0), (.62, .20, .78), bevel=.04); m.cyl(c, "vgrey", (0, .80, 0), (0, .98, 0), .74, n=48, bevel=.01); m.cyl(c, "dark", (0, .97, 0), (0, 1.05, 0), .68, n=48)
+for s in S:
+    for z in S:                              # X-ramens armar
+        a, b = V((s * .35, .68, z * .45)), V((s * 1.12, .56, z * 1.05)); u = (b - a).normalized(); q = V((u.z, 0, -u.x))
+        m.loft(c, "vgrey", [[p + q * w * k + V((0, e, 0)) for w, e in ((1, .16), (-1, .16), (-1, -.17), (1, -.17))] for p, k in ((a, .34), (b, .26))], .015)
+for i in range(28):
+    t = 2 * math.pi * i / 28; m.bolts(c, [(.71 * math.cos(t), .98, .71 * math.sin(t))], (0, 1, 0), .014)
+for side, s in (("l", 1), ("r", -1)):
+    X0 = s * GAUGE / 2; tr = m.part("track_" + side, (X0, AXLE_Y, 0), c)
+    # larvram med stodrullar, barrullar och orangea fotsteg
+    m.loft(c, "vgrey", [[V((X0 + dx, y, z)) for dx, y in ((-.21, .30), (.21, .30), (.21, .50), (.13, .64), (-.13, .64), (-.21, .50))] for z in (-1.72, 1.69)], .012)
+    m.box(c, "dark", (X0 + s * .214, .47, 0), (.004, .045, .07), bevel=.002)
+    for z in (1.29, -1.29):
+        m.box(c, "rail", (X0 + s * .245, .585, z), (.035, .010, .22), bevel=.004)
+        for e in S: m.box(c, "rail", (X0 + s * .225, .57, z + e * .20), (.020, .022, .012), bevel=.003)
+    for z in (.56, -.56):                    # barrullar
+        m.box(c, "vgrey", (X0, .69, z), (.05, .07, .06)); m.cyl(c, "dark", (X0 - .13, .765, z), (X0 + .13, .765, z), .088, n=24, bevel=.008); m.cyl(c, "steel", (X0 + s * .13, .765, z), (X0 + s * .14, .765, z), .045, n=16)
+    for i in range(9):                       # nio stodrullar
+        z = 1.555 - i * .3888; m.cyl(c, "dark", (X0 - .19, .235, z), (X0 + .19, .235, z), .100, n=24, bevel=.006)
+        for e in S: m.lathe(c, "vgrey", [(-.02, .10), (-.02, .118), (.02, .118), (.02, .10)], (X0 + e * .12, .235, z), X, 24)
+        m.box(c, "vgrey", (X0 + s * .205, .275, z), (.022, .035, .055), bevel=.006); m.bolts(c, [(X0 + s * .227, .285, z + e * .035) for e in S], (s, 0, 0), .009)
+    for z in (.78, -.78): m.box(c, "vgrey", (X0 + s * .225, .235, z), (.016, .115, .20), bevel=.01)
+    # spannhjul fram, drivhjul med larvmotor bak
+    m.box(c, "vgrey", (X0 + s * .20, .47, 1.86), (.02, .15, .34), bevel=.01); m.box(c, "vgrey", (X0 - s * .20, .47, 1.86), (.02, .15, .34), bevel=.01)
+    for e in S: m.box(c, "steel", (X0 + s * .223, .47 + e * .085, 1.95), (.006, .012, .24), bevel=.002)
+    wi = m.part("idler_" + side, (X0, AXLE_Y, ZF), c); m.cyl(wi, "dark", (X0 - .09, AXLE_Y, ZF), (X0 + .09, AXLE_Y, ZF), PITCH_R - .045, n=48, bevel=.008); m.cyl(wi, "dark", (X0 - .045, AXLE_Y, ZF), (X0 + .045, AXLE_Y, ZF), PITCH_R - .02, n=48)
+    m.cyl(wi, "steel", (X0 - .17, AXLE_Y, ZF), (X0 + .17, AXLE_Y, ZF), .075, n=20)
+    sp = m.part("sprocket_" + side, (X0, AXLE_Y, ZR), c); nt = 23
+    ring = [(PITCH_R + (.012 if k % 4 in (1, 2) else -.040), 2 * math.pi * k / (nt * 2)) for k in range(nt * 2)]
+    ring = [(PITCH_R + (.018 if k % 2 else -.040), 2 * math.pi * (k + (.18 if k % 2 else -.18) * 0) / (nt * 2)) for k in range(nt * 2)]
+    m.loft(sp, "dark", [[V((X0 + dx, AXLE_Y + r * math.cos(t), ZR + r * math.sin(t))) for r, t in ring] for dx in (-.04, .04)])
+    m.cyl(sp, "vgrey", (X0 - .10, AXLE_Y, ZR), (X0 + s * .23, AXLE_Y, ZR), .245, n=40, bevel=.012); m.cyl(sp, "vgrey", (X0 + s * .23, AXLE_Y, ZR), (X0 + s * .262, AXLE_Y, ZR), .185, n=32, bevel=.01)
+    for i in range(16):
+        t = 2 * math.pi * i / 16; m.bolts(sp, [(X0 + s * .23, AXLE_Y + .218 * math.cos(t), ZR + .218 * math.sin(t))], (s, 0, 0), .012)
+    m.box(c, "vgrey", (X0 - s * .19, .47, -1.90), (.03, .17, .30), bevel=.02)
+    # 50 larvplattor med trippelkam langs en bana runt hjulen och upp over barrullarna
+    path = [V((0, AXLE_Y - PITCH_R, z)) for z in (ZR, 0, ZF)][:0]
+    path += [V((0, AXLE_Y - PITCH_R * math.cos(t), ZF + PITCH_R * math.sin(t))) for t in [math.pi * k / 24 for k in range(25)]]
+    path += [V((0, .81 + .075 * math.sin(math.pi * k / 20) ** .8, ZF - TUMBLER * k / 20)) for k in range(1, 20)]
+    path += [V((0, AXLE_Y + PITCH_R * math.cos(t), ZR - PITCH_R * math.sin(t))) for t in [math.pi * k / 24 for k in range(25)]]
+    path.append(path[0]); cum = [0]
+    for a, b in zip(path, path[1:]): cum.append(cum[-1] + (b - a).length)
+    N = 50; step = cum[-1] / N
+    def at(d):
+        d %= cum[-1]; k = next(i for i in range(len(cum) - 1) if cum[i + 1] >= d); f = (d - cum[k]) / max(1e-9, cum[k + 1] - cum[k]); return path[k].lerp(path[k + 1], f)
+    for i in range(N):
+        p, q = at(i * step), at((i + 1) * step); mid = (p + q) / 2; f = (q - p).normalized(); o = V((0, -f.z, f.y)); w = (q - p).length / 2
+        # o pekar utat fran banan
+        if (mid - V((0, AXLE_Y, max(ZR, min(ZF, mid.z))))).dot(o) < 0: o = -o
+        P = lambda x, a, b: V((X0 + x, 0, 0)) + mid + f * a + o * b
+        m.add(tr, "shoe", [P(x, a, b) for x in (-SHOE / 2, SHOE / 2) for a, b in ((-w * .985, .034), (-w * .985, .046), (w * .985, .046), (w * .985, .034))], [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)])
+        for a, hgt in ((-w * .80, .071), (0, .071), (w * .80, .071)):
+            m.add(tr, "shoe", [P(x, a + da, b) for x in (-SHOE / 2, SHOE / 2) for da, b in ((-.011, .044), (-.005, hgt), (.005, hgt), (.011, .044))], [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3)])
+        for x in (-.085, .085):              # kedjelankar
+            m.add(tr, "dark", [P(x + dx, a, b) for dx in (-.018, .018) for a, b in ((-w * 1.12, -.030), (-w * 1.12, .034), (w * 1.12, .034), (w * 1.12, -.030))], [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)])
+        m.cyl(tr, "steel", P(-.115, -w, 0), P(.115, -w, 0), .020, n=8)
+
+# ================================================================ OVERVAGN
+c = "house"; W2 = 1.495
+m.cyl(c, "vgrey", (0, 1.05, 0), (0, 1.24, 0), .80, n=48, bevel=.01)
+# dackram: dubbla langsgaende balkar for bommen fram, sidoballkar
+m.box(c, "vgrey", (0, 1.345, -1.35), (W2 - .02, .125, 1.55), bevel=.015)
+for s in S:
+    m.box(c, "vgrey", (s * .98, 1.345, .80), (.515, .125, .62), bevel=.015)
+    m.side(c, "vgrey", [(.62, 1.24), (.60, 1.72), (.42, 2.22), (.12, 2.30), (-.14, 2.22), (-.55, 1.55), (-.55, 1.24)], s * .325, s * .365, .008)
+    m.cyl(c, "vgrey", (s * .32, BF[1], BF[2]), (s * .395, BF[1], BF[2]), .17, n=32, bevel=.006); m.cyl(c, "vgrey", (s * .205, 1.50, .90), (s * .235, 1.50, .90), .13, n=28)
+    m.side(c, "vgrey", [(1.10, 1.24), (1.06, 1.60), (.90, 1.66), (.74, 1.60), (.66, 1.24)], s * .455, s * .478, .006); m.side(c, "vgrey", [(1.10, 1.24), (1.06, 1.60), (.90, 1.66), (.74, 1.60), (.66, 1.24)], s * .205, s * .230, .006)
+pin(c, (0, BF[1], BF[2]), .41, .062, boss="vgrey"); pin(c, (0, 1.50, .90), .480, .055, boss="vgrey")
+m.box(c, "dark", (0, 1.27, .5), (.37, .03, .62), bevel=.005)
+for i in range(6): m.tube(c, "black", [(-.20 + i * .08, 1.32, -.55), (-.20 + i * .08, 2.30, -.52), (-.18 + i * .07, 2.62, -.05), (-.18 + i * .07, 2.40, .55)], .022, 8, 5)
+
+# -- skap pa sidorna, motorhuv
+def ec(s):
+    """gul dekorpanel, svart galler, namn"""
+    x = s * (W2 - .012); sg = s
+    yel = [h2(*p) for p in ((1085, 392), (1145, 345), (1240, 290), (1592, 290), (1590, 296), (1398, 297), (1375, 311), (1375, 357), (1467, 430), (1110, 430))]
+    cut = [p for p in yel] if s > 0 else [h2(*p) for p in ((1160, 335), (1240, 290), (1592, 290), (1590, 296), (1398, 297), (1375, 311), (1375, 357), (1467, 430), (1160, 430))]
+    slab(c, "vyel", cut, x, sg * .012, 0)
+    gr = [h2(*p) for p in ((1410, 304), (1590, 304), (1590, 394), (1455, 408), (1408, 370))]; slab(c, "black", gr, x, sg * .008, 0)
+    for k in range(15):                      # gallrets spjalor
+        y = 2.31 - k * .042
+        if y > 1.78: m.box(c, "dark", (x + sg * .012, y, (gr[0][0] + gr[1][0]) / 2 - max(0, 1.90 - y) * .6), (.006, .006, .585 - max(0, 1.90 - y) * .55), bevel=0)
+    m.text(c, "black", "EC400", (x + sg * .0135, 2.10, h2(1308, 0)[0]), (0, 0, -sg), (0, 1, 0), .30, .010)
+    m.text(c, "white", "VOLVO", (x + sg * .0135, 1.60, h2(1308 if s < 0 else 1200, 0)[0]), (0, 0, -sg), (0, 1, 0), .085, .004) if s < 0 else None
+    for px in (1348, 1398): z, y = h2(px, 411); m.box(c, "black", (x + sg * .014, y, z), (.004, .055, .075), bevel=.002); m.box(c, "vyel", (x + sg * .018, y, z), (.003, .035, .05), bevel=.001)
+    for px in (1145, 1245, 1373) if s > 0 else (1245, 1373): z, _ = h2(px, 0); m.box(c, "black", (x + sg * .0125, 1.97 if px > 1200 else 1.79, z), (.002, .47 if px > 1200 else .29, .006), bevel=0)
+    m.tube(c, "black", [(x + sg * .02, 1.80, h2(1160, 0)[0]), (x + sg * .02, 1.80, h2(1236, 0)[0])], .010, 6) if s > 0 else None
+
+m.box(c, "vgrey", (1.10, 1.955, -1.625), (.383, .485, 1.235), bevel=.02)                     # vanster skap bakom hytten
+m.box(c, "vgrey", (-1.02, 1.955, -1.625), (.463, .485, 1.235), bevel=.02)                    # hoger: tank och pumprum
+m.box(c, "vgrey", (0, 1.90, -1.90), (.75, .43, .97), bevel=.02)                              # motorrum
+ec(1); ec(-1)
+hood = [(-1.45, 2.44), (-1.52, 2.62), (-1.60, 2.80), (-1.72, 2.90), (-2.02, 2.985), (-2.72, 2.985), (-2.80, 2.86), (-2.88, 2.80), (-2.88, 2.44)]
+m.side(c, "vgrey", hood, -1.18, 1.20, .03)
+for s in S:                                  # ribborna i huven
+    for i in range(15): m.box(c, "black", (s * 1.195 + (.01 if s > 0 else -.002) * s, 2.67, -1.66 - i * .082), (.006, .10, .020), bevel=0)
+    m.tube(c, "rail", [(s * 1.32, 2.45, -1.62), (s * 1.32, 2.54, -1.66), (s * 1.32, 2.54, -2.62), (s * 1.32, 2.45, -2.66)], .016, 8)
+for i in range(9): m.box(c, "black", (-.72 + i * .18, 2.987, -2.35), (.055, .004, .26), bevel=0)
+m.loft(c, "vgrey", [[V((.42 + dx, y, z + dz)) for dx, dz in ((-.09, -.10), (.09, -.10), (.09, .10), (-.09, .10))] for y, z in ((2.96, -2.14), (3.10, -2.18), (3.20, -2.32))], .02); m.cyl(c, "black", (.42, 3.17, -2.36), (.42, 3.19, -2.43), .07, n=20)
+m.cyl(c, "dark", (-.55, 2.98, -2.0), (-.55, 3.14, -2.0), .10, n=24, bevel=.01); m.cyl(c, "black", (-.55, 3.12, -2.0), (-.55, 3.20, -2.0), .15, n=24, bevel=.02)
+
+# motvikt: rundad efter svangradien 3,6 m
+def rear(y, shrink):
+    R0 = 3.60 - shrink; xs = [W2 - shrink * .5, W2 - .03 - shrink * .5] + [(W2 - .10) * k / 6 for k in range(6, -7, -1)] + [-(W2 - .03 - shrink * .5), -(W2 - shrink * .5)]
+    return [V((W2 - shrink * .5, y, -2.875))] + [V((x, y, -math.sqrt(R0 * R0 - (abs(x) + (.12 if abs(x) > W2 - .06 else 0)) ** 2))) for x in xs] + [V((-(W2 - shrink * .5), y, -2.875))]
+m.loft(c, "vgrey", [rear(y, k) for y, k in ((1.17, .16), (1.22, .06), (1.36, .02), (1.78, 0), (2.20, .02), (2.42, .06), (2.54, .13), (2.58, .22))], .008)
+for s in S:                                  # roda reflexer i hornen, som pa broschyren
+    zc = lambda x: -math.sqrt(3.6 ** 2 - x * x) - .004
+    for y0, y1, y2 in ((2.20, 2.27, 2.13), (1.93, 1.86, 2.02)):
+        m.loft(c, "mred", [[V((s * (W2 + e), y, z)) for y, z in ((y0 - .05, -2.99), (y0 + .04, -2.99), (y1 + .03, -3.20), (y1 - .06, -3.20))] for e in (-.03, .006)])
+        m.loft(c, "mred", [[V((s * a, y, zc(a) - e)) for a, y in ((1.36, y1 - .06), (1.36, y1 + .03), (.98, y2 + .03), (.98, y2 - .05))] for e in (-.05, .012)])
+    m.box(c, "black", (s * 1.12, 1.62, zc(1.12) - .002), (.17, .075, .012), (0, s * -18, 0), .004); m.box(c, "mred", (s * 1.12, 1.62, zc(1.12) - .012), (.15, .055, .010), (0, s * -18, 0), .003)
+for i, ch in enumerate("VOLVO"): m.text(c, "white", ch, ((.50 - i * .25) * -1 * -1, 2.10, zc(.5 - i * .25) - .010), (-1, 0, 0), (0, 1, 0), .20, .008)
+m.box(c, "black", (0, 2.52, -3.56), (.06, .035, .04), bevel=.01)
+for s in S: m.tube(c, "dark", [(s * .75, 2.57, -3.05), (s * .75, 2.67, -3.05), (s * .75, 2.67, -3.18), (s * .75, 2.57, -3.18)], .022, 8)
+
+# hoger framsida: verktygslada med trappsteg, tank, raken
+m.box(c, "vgrey", (-1.02, 1.66, .95), (.463, .19, .46), bevel=.02); m.box(c, "vgrey", (-1.02, 1.82, .08), (.463, .35, .46), bevel=.02)
+m.box(c, "vyel", (-W2 + .008, 1.66, .95), (.010, .14, .40), bevel=.002); m.box(c, "vyel", (-W2 + .008, 1.80, .08), (.010, .28, .40), bevel=.002)
+for y, z, l in ((1.853, .95, .42), (2.173, .08, .42), (2.443, -1.0, .52)):
+    m.box(c, "steel", (-1.02, y, z), (.43, .006, l), bevel=.001)
+    for i in range(8): m.box(c, "dark", (-1.36 + i * .097, y + .007, z), (.018, .002, l * .92), bevel=0)
+m.text(c, "white", "VOLVO", (-W2 - .004, 1.66, .95), (0, 0, 1), (0, 1, 0), .13, .005)
+m.cyl(c, "black", (-1.20, 2.44, -.75), (-1.20, 2.50, -.75), .07, n=20); m.cyl(c, "vyel", (-.75, 2.44, -.80), (-.75, 2.52, -.80), .09, n=24)
+def rail(pts, r=.021): m.tube(c, "rail", pts, r, 8, 0)
+for x in (-1.44, -.60): rail([(x, 2.44, -.40), (x, 3.33, -.40), (x, 3.36, -.44), (x, 3.36, -1.44), (x, 3.33, -1.48), (x, 2.44, -1.48)]); rail([(x, 2.92, -.40), (x, 2.92, -1.48)]); rail([(x, 2.44, -.94), (x, 3.36, -.94)])
+rail([(-1.44, 3.36, -1.44), (-.60, 3.36, -1.44)]); rail([(-1.44, 2.92, -1.48), (-.60, 2.92, -1.48)])
+rail([(-1.44, 1.50, 1.36), (-1.44, 2.62, 1.36), (-1.44, 2.70, 1.28), (-1.44, 2.70, .56), (-1.44, 2.62, .50), (-1.44, 2.17, .50)]); rail([(-1.44, 2.17, .36), (-1.44, 2.95, .20), (-1.44, 3.00, .10), (-1.44, 3.0, -.40)])
+for z, y in ((1.28, 1.30), (1.28, 1.52)): m.box(c, "rail", (-1.25, y, 1.43), (.16, .012, .04), bevel=.004)
+rail([(-.62, 1.86, 1.38), (-.62, 2.55, 1.38), (-.62, 2.62, 1.30), (-.62, 2.62, .60), (-.62, 2.17, .55)])
+# speglar, arbetsljus, varningsljus
+def lamp(p, d, aim, w=.075):
+    a = V(aim).normalized(); q = V(p); m.cyl(d, "black", q - a * .05, q, w, n=16, bevel=.006); m.cyl(d, "lampw", q, q + a * .006, w * .86, n=16)
+for p in ((-1.02, 1.78, 1.42), (-.80, 1.78, 1.42)): lamp(p, c, (0, -.1, 1), .055)
+m.tube(c, "black", [(-1.44, 2.70, 1.20), (-1.62, 2.86, 1.26)], .013, 6); m.box(c, "black", (-1.64, 2.80, 1.28), (.10, .17, .03), (0, 12, 0), .02); m.box(c, "mirror", (-1.638, 2.80, 1.246), (.085, .15, .003), (0, 12, 0), 0)
+
+# ================================================================ HYTT (vanster fram)
+XI, XO = .47, 1.475; r = lambda px, py: h2(px, py)
+sil = [r(972, 430), r(975, 385), r(1003, 200), r(1100, 178), r(1215, 190), r(1228, 215), r(1240, 292), r(1240, 430)]
+m.box(c, "vgrey", (.972, 1.54, .52), (.50, .06, .92), bevel=.012)                            # golv
+roof = [r(998, 186), r(1000, 196), r(1070, 189), r(1180, 189), r(1205, 200), r(1226, 212), r(1222, 192), r(1160, 178), r(1090, 174)]
+m.side(c, "vyel", roof, XI - .01, XO + .01, .012); m.box(c, "dark", (.972, 3.115, .42), (.47, .02, .72), bevel=.004)
+def post(a, b, w=.045, d=.045, mat="vgrey"):
+    a, b = V(a), V(b); m.loft(c, mat, [[p + V((sx * d, 0, sz * w)) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for p in (a, b)], .008)
+f0, f1, f2 = r(977, 415), r(985, 330), r(1005, 200)
+for x in (XI + .035, XO - .035):
+    post((x, f0[1], f0[0] - .02), (x, f1[1], f1[0] - .03), .035, .032); post((x, f1[1], f1[0] - .03), (x, f2[1] - .02, f2[0] - .02), .035, .032)
+    zb = h2(1150, 0)[0]; post((x, 1.50, zb), (x, 3.12, zb), .045, .030); zc_ = h2(1232, 0)[0]
+    post((x, 2.40, zc_), (x, 3.05, h2(1222, 0)[0]), .055, .035); m.box(c, "vgrey", (x, 1.95, zc_ + .02), (.032, .47, .07), bevel=.01)
+    m.box(c, "vgrey", (x, 3.10, .42), (.032, .045, .80), bevel=.01)
+for y, z in ((1.62, f0[0] - .02), (3.07, f2[0] - .02)): m.box(c, "vgrey", (.972, y, z), (.50, .05, .045), bevel=.01)
+m.box(c, "vgrey", (.972, 2.02, h2(1238, 0)[0]), (.50, .50, .03), bevel=.01); m.box(c, "vgrey", (.972, 3.07, h2(1222, 0)[0]), (.50, .06, .04), bevel=.01)
+# dorr: nedre svart panel enligt broschyren, handtag, orange ledstang
+slab(c, "vgrey", [r(976, 420), r(975, 392), r(1100, 366), r(1140, 345), r(1146, 345), r(1146, 420)], XO - .03, .034, .004)
+m.text(c, "white", "VOLVO", (XO + .006, 1.63, h2(1045, 0)[0]), (0, 0, -1), (0, 1, 0), .05, .002); m.box(c, "black", (XO + .008, 1.63, h2(998, 0)[0]), (.006, .06, .08), bevel=.003); m.box(c, "steel", (XO + .016, 1.63, h2(1002, 0)[0]), (.006, .012, .05), bevel=.002)
+m.tube(c, "rail", [(XO + .02, *r(972, 425)[::-1]), (XO + .06, *r(960, 420)[::-1]), (XO + .06, *r(966, 330)[::-1]), (XO + .06, *r(985, 215)[::-1]), (XO + .02, *r(1002, 207)[::-1])], .017, 8, 4)
+m.tube(c, "rail", [(XO + .03, 1.42, h2(1011, 0)[0]), (XO + .06, 1.32, h2(1013, 0)[0]), (XO + .06, 1.30, h2(1058, 0)[0]), (XO + .03, 1.42, h2(1060, 0)[0])], .014, 8)
+# glas: ensidigt, syns bara utifran
+Lz = lambda x, pts: [(x, y, z) for z, y in pts]
+gl = [r(1138, 350), r(1138, 205), r(1016, 210), r(992, 330), r(987, 388), r(1100, 362)]
+glass(c, Lz(XO - .004, gl)); glass(c, Lz(XI + .004, [r(1138, 420), r(1138, 205), r(1016, 210), r(992, 330), r(987, 415)][::-1]))
+glass(c, Lz(XO - .02, [r(1224, 300), r(1212, 208), r(1160, 205), r(1160, 335)])); glass(c, Lz(XI + .02, [r(1224, 300), r(1212, 208), r(1160, 205), r(1160, 335)][::-1]))
+glass(c, [(XO - .06, 1.66, f0[0]), (XO - .06, f1[1], f1[0]), (XI + .06, f1[1], f1[0]), (XI + .06, 1.66, f0[0])]); glass(c, [(XO - .06, f1[1], f1[0]), (XO - .06, 3.03, f2[0]), (XI + .06, 3.03, f2[0]), (XI + .06, f1[1], f1[0])])
+glass(c, [(XI + .06, 2.52, h2(1238, 0)[0]), (XI + .06, 3.02, h2(1224, 0)[0]), (XO - .06, 3.02, h2(1224, 0)[0]), (XO - .06, 2.52, h2(1238, 0)[0])])
+m.tube(c, "black", [(.92, 2.98, f2[0] + .05), (.88, 2.45, f1[0] - .02)], .010, 6); m.box(c, "black", (.885, 2.45, f1[0] + .005), (.008, .30, .012), (12, 0, 0), .002)
+for x in (XI + .12, XO - .12): lamp((x, 3.24, .98), c, (0, -.15, 1), .062)
+m.cyl(c, "black", (.60, 3.20, -.05), (.60, 3.25, -.05), .07, n=20); m.cyl(c, "orange", (.60, 3.25, -.05), (.60, 3.36, -.05), .055, .045, n=20, bevel=.01)
+m.tube(c, "black", [(XO, 2.90, 1.22), (XO + .22, 2.95, 1.36)], .012, 6); m.box(c, "black", (XO + .24, 2.86, 1.37), (.09, .16, .025), (0, -14, 0), .02); m.box(c, "mirror", (XO + .238, 2.86, 1.342), (.075, .14, .003), (0, -14, 0), 0)
+
+# -- inredning: stol med blatt tyg, konsoler, spakar, pedaler, tva skarmar
+SX = .97
+m.box(c, "floor", (SX, 1.605, .55), (.44, .006, .80), bevel=0)
+for i in range(16): m.box(c, "black", (SX, 1.613, 1.22 - i * .05), (.34, .003, .010), bevel=0)
+m.box(c, "dark", (SX, 1.73, .14), (.20, .13, .22), bevel=.02); m.box(c, "black", (SX, 1.87, .14), (.25, .03, .26), bevel=.015)
+m.loft(c, "cloth", [[V((SX + x * k, y, z)) for x, y in ((-.25, 1.90), (.25, 1.90), (.26, 1.99), (.17, 2.02), (-.17, 2.02), (-.26, 1.99))] for z, k in ((-.10, .92), (.12, 1), (.36, .98), (.42, .86))], .02)
+back = lambda y: -.10 - (y - 1.95) * .20
+m.loft(c, "cloth", [[V((SX + x * k, y, back(y) + z)) for x, z in ((-.25, .06), (-.17, .02), (.17, .02), (.25, .06), (.22, -.08), (-.22, -.08))] for y, k in ((1.98, .95), (2.20, 1), (2.50, .95), (2.66, .80))], .02)
+for s in S: m.box(c, "black", (SX + s * .20, 2.30, back(2.30) + .045), (.035, .28, .035), (11, 0, 0), .015)
+m.box(c, "cloth", (SX, 2.79, back(2.79) + .01), (.15, .10, .045), (11, 0, 0), .025); m.text(c, "white", "VOLVO", (SX, 2.80, back(2.79) + .060), (-1, 0, 0), (0, 1, -.2), .06, .003)
+for a in ((-.21, 2.62), (0,0))[:1]: m.tube(c, "belt", [(SX + .22, 2.60, back(2.60) + .06), (SX + .10, 2.34, back(2.34) + .10), (SX - .10, 2.08, .06), (SX - .25, 1.97, .10)], .017, 6, 4)
+m.box(c, "black", (SX - .27, 1.98, .10), (.014, .05, .02), bevel=.004); m.box(c, "mred", (SX - .27, 2.03, .10), (.010, .006, .014), bevel=.002)
+for s, nm in ((1, "l"), (-1, "r")):
+    x = SX + s * .345
+    m.side(c, "panel", [(-.18, 1.84), (-.18, 2.02), (.20, 2.06), (.50, 2.03), (.56, 1.95), (.40, 1.86)], x - .085, x + .085, .015)
+    m.box(c, "black", (x, 2.17, -.02), (.05, .025, .17), bevel=.02); m.box(c, "dark", (x, 2.09, -.12), (.025, .06, .025), bevel=.005)
+    j = m.part("stick_" + nm, (x, 2.05, .38), c)
+    for k in range(5): m.cyl(j, "black", (x, 2.05 + k * .016, .38), (x, 2.062 + k * .016, .38), .060 - k * .008, n=20, bevel=.003)
+    m.tube(j, "dark", [(x, 2.12, .38), (x, 2.20, .38), (x - s * .004, 2.27, .395), (x - s * .008, 2.33, .40)], .021, 10, 3); m.box(j, "dark", (x - s * .008, 2.355, .405), (.030, .032, .024), (-15, 0, 0), .010)
+    for k, mt in ((-.013, "orange"), (.013, "steel")): m.cyl(j, mt, (x - s * .008 + k, 2.365, .380), (x - s * .008 + k, 2.365, .372), .007, n=10)
+    for k in range(8): m.box(c, "dark" if k % 3 else "teal", (x - .045 + (k % 4) * .030, 2.063, .16 + (k // 4) * .045), (.011, .004, .015), bevel=.002)
+    p = m.part("pedal_" + nm, (SX - s * -.07, 1.63, 1.02), c); px = SX + s * .07
+    m.box(p, "black", (px, 1.68, 1.06), (.050, .010, .13), (-22, 0, 0), .004); m.tube(p, "dark", [(px, 1.70, 1.08), (px, 1.95, 1.05), (px, 2.10, .96)], .012, 8, 4); m.cyl(p, "black", (px, 2.08, .975), (px, 2.17, .92), .018, n=12, bevel=.005)
+def screen(at, n, w, h, mat="screen"):
+    n = V(n).normalized(); u = V((0, 1, 0)).cross(n).normalized(); q = n.cross(u); p = V(at); R = Matrix((u, q, n)).transposed()
+    old = m.xf; m.xf = Matrix.Translation(p) @ R.to_4x4(); m.box(c, "black", (0, 0, -.014), (w / 2 + .014, h / 2 + .014, .014), bevel=.006); m.box(c, mat, (0, 0, .001), (w / 2, h / 2, .0008), bevel=0); return p, u, q, n
+p, *_ = screen((.555, 2.42, .98), (.62, .20, -1), .165, .275, "hudx")
+for i in range(12): m.box(c, "hudb", (-.050 + (i % 3) * .050, .085 - (i // 3) * .050, .002), (.018, .018, .0006), bevel=0)
+m.text(c, "hudw", "VOLVO CO-PILOT", (0, .120, .003), (1, 0, 0), (0, 1, 0), .011); m.box(c, "hudl", (0, -.115, .002), (.07, .010, .0006), bevel=0); m.xf = None
+screen((.575, 2.14, .92), (.55, .35, -1), .11, .17, "hudb")
+for i in range(9): t = math.pi * (.15 + .7 * i / 8); m.box(c, "hudg" if i < 6 else "hudo", (-.036 * math.cos(t), .010 + .036 * math.sin(t), .002), (.004, .006, .0006), (0, 0, math.degrees(math.pi / 2 - t) * -1 * -1), 0)
+m.text(c, "hudw", "1600", (0, .012, .003), (1, 0, 0), (0, 1, 0), .020); m.xf = None
+m.tube(c, "black", [(.51, 2.05, 1.02), (.53, 2.20, 1.02), (.54, 2.42, 1.01)], .014, 8, 3)
+m.box(c, "panel", (SX, 2.10, h2(1232, 0)[0] + .06), (.42, .38, .03), bevel=.01); m.box(c, "panel", (SX, 3.08, .40), (.42, .015, .62), bevel=.005)
+
+# ================================================================ BOM
+c = "boom"; bm_ = lambda px, py: (BF[2] + (1347 - px) / 125.8, BF[1] + (254 - py) / 125.8)
+top = [bm_(*p) for p in ((1343, 230), (1290, 198), (1235, 163), (1187, 133), (1150, 107), (1120, 90), (1085, 75), (1050, 68), (1010, 66), (975, 69), (935, 78), (858, 106), (735, 153), (612, 199))]
+bot = [bm_(*p) for p in ((612, 256), (740, 224), (883, 187), (930, 177), (990, 173), (1030, 174), (1080, 182), (1155, 203), (1240, 232), (1319, 260), (1343, 266))]
+out = top + bot
+m.side(c, "vgrey", out, -.215, .215, .012)
+for s in S:                                  # flansar utanfor livplaten, som pa en svetsad ladbalk
+    for ed in (top, bot):
+        for a, b in zip(ed, ed[1:]):
+            m.box(c, "vgrey", (s * .222, (a[1] + b[1]) / 2, (a[0] + b[0]) / 2), (.022, .012, math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + .006), (-math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), 0, 0), .003)
+    tipf = [bm_(*p) for p in ((640, 189), (610, 200), (585, 203), (560, 222), (532, 240), (519, 250), (519, 260), (532, 268), (612, 266), (640, 249))]
+    m.side(c, "vgrey", tipf, s * .228, s * .30, .008); m.cyl(c, "vgrey", (s * .23, *A[1:]), (s * .335, *A[1:]), .125, n=32, bevel=.006)
+    m.cyl(c, "vgrey", (s * .20, BF[1], BF[2]), (s * .315, BF[1], BF[2]), .155, n=32, bevel=.006); pz, py = BF[2] + BP[1], BF[1] + BP[0]
+    m.cyl(c, "vgrey", (s * .20, py, pz), (s * .238, py, pz), .20, n=36, bevel=.01); m.cyl(c, "steel", (s * .23, py, pz), (s * .475, py, pz), .060, n=24)
+    m.text(c, "white", "VOLVO", (s * .224, *[(lambda q: q[1])(bm_(760, 180)), (lambda q: q[0])(bm_(760, 180))]), (0, s * .25, -s) if s > 0 else (0, -.25, 1), (0, 1, .25) if 1 else 0, .25, .012, 0)
+    for k, px in enumerate((1180, 1000, 850, 720)):
+        z, y = bm_(px, {1180: 128, 1000: 66, 850: 109, 720: 159}[px]); m.box(c, "steel", (s * .13, y + .035, z), (.10, .035, .03), bevel=.004)
+for x in (-.19, -.14, -.09, .09, .14, .19):  # ror och slangar ovanpa bommen
+    pts = [(x, y + .075, z) for z, y in [bm_(*p) for p in ((1335, 225), (1187, 133), (1120, 90), (1050, 68), (960, 71), (858, 106), (735, 153), (640, 189))]]
+    m.tube(c, "steel" if abs(x) < .15 else "black", pts, .016, 8, 4)
+aq = (0, BF[1] + AQ[0], BF[2] + AQ[1])
+for s in S: m.side(c, "vgrey", [bm_(*p) for p in ((960, 78), (915, 52), (893, 52), (882, 70), (878, 100))], s * .125, s * .165, .006)
+pin(c, aq, .19, .055, boss="vgrey"); pin(c, A, .36, .058)
+for s in S: z, y = bm_(845, 135); m.box(c, "black", (s * .25, y, z), (.045, .012, .03), bevel=.003); lamp((s * .30, y + .03, z + .05), c, (0, -.45, 1), .06)
+
+# ================================================================ STICKA (hanger rakt ner fran A)
+c = "arm"; ar = lambda px, py: on_arm((1077 - px) / 110, (1260 - py) / 110)[:0:-1]
+prof = [ar(*p) for p in ((727, 1280), (805, 1278), (985, 1278), (1085, 1280), (1108, 1266), (1140, 1246), (1166, 1212), (1155, 1196), (1112, 1176), (985, 1202), (803, 1240), (740, 1254), (727, 1255))]
+m.side(c, "vgrey", prof, -.19, .19, .012); m.box(c, "vgrey", (0, A[1], A[2]), (.215, .14, .14), bevel=.03)
+for s in S:
+    m.cyl(c, "vgrey", (s * .17, *A[1:]), (s * .222, *A[1:]), .15, n=32); m.cyl(c, "vgrey", (s * .15, *T[1:]), (s * .215, *T[1:]), .115, n=28, bevel=.006); m.cyl(c, "vgrey", (s * .16, *L[1:]), (s * .215, *L[1:]), .10, n=24, bevel=.005)
+    m.side(c, "vgrey", [ar(*p) for p in ((1135, 1252), (1160, 1240), (1186, 1233), (1194, 1221), (1186, 1206), (1160, 1191), (1140, 1200))], s * .125, s * .17, .006)
+    m.side(c, "vgrey", [ar(*p) for p in ((1022, 1196), (1034, 1183), (1033, 1168), (1042, 1161), (1056, 1163), (1115, 1178))], s * .105, s * .15, .006)
+    ed = [ar(*p) for p in ((740, 1253), (803, 1239), (985, 1201), (1112, 1175))]
+    for a, b in zip(ed, ed[1:]): m.box(c, "vgrey", (s * .197, (a[1] + b[1]) / 2, (a[0] + b[0]) / 2), (.018, .012, math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + .005), (-math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), 0, 0), .003)
+    y, z = on_arm(.95, .30)[1:]; m.box(c, "eyel", (s * .191, y, z), (.003, .10, .055), bevel=0); m.text(c, "black", "!", (s * .1945, y, z), (0, 0, -s), (0, 1, 0), .13, .008)
+    m.tube(c, "black", [(s * .205, *on_arm(u, v)[1:]) for u, v in ((-.30, .28), (.4, .22), (1.4, .18), (2.4, .10), (2.86, .06))], .018, 8, 4); m.tube(c, "black", [(s * .205, *on_arm(u, v)[1:]) for u, v in ((-.30, .34), (.4, .28), (1.4, .235), (2.45, .15), (2.86, .12))], .014, 8, 4)
+    for u in (.2, 1.1, 2.0): m.box(c, "steel", (s * .205, *on_arm(u, .265 - u * .05)[1:]), (.022, .03, .06), bevel=.003)
+pin(c, C, .20, .055, boss="vgrey"); pin(c, D, .18, .050, boss="vgrey"); pin(c, T, .235, .050); pin(c, L, .275, .045)
+
+# ================================================================ LANKAGE
+def bar(part, a, b, x, w, t, r):
+    d = (V(b) - V(a)).normalized(); q = V((0, -d.z, d.y))
+    for s in S:
+        o = V((s * x, 0, 0)); m.loft(part, "vgrey", [[V(a) + o + V((dx, 0, 0)) + q * w * k for dx, k in ((-t, -1), (t, -1), (t, 1), (-t, 1))] , [V(b) + o + V((dx, 0, 0)) + q * w * k for dx, k in ((-t, -1), (t, -1), (t, 1), (-t, 1))]], .006)
+        for p in (a, b): m.cyl(part, "vgrey", V(p) + o - V((t + .008, 0, 0)), V(p) + o + V((t + .008, 0, 0)), r, n=24, bevel=.004)
+bar("rocker", L, K, .245, .060, .022, .095); pin("rocker", K, .28, .045); bar("link", K, B, .150, .062, .032, .098); pin("link", B, .20, .045)
+
+# ================================================================ S80-FASTE + ENGCON EC333
+W = Matrix.Translation(M0) @ Matrix(((1, 0, 0), (0, E1[1], E1[0]), (0, -E1[0], E1[1]))).to_4x4()
+W = Matrix.Translation(M0) @ Matrix(((1, 0, 0), (0, E1[1], E1[0]), (0, -E1[0], E1[1]))).to_4x4()
+m.xf = W                                     # har galler lokala axlar: x at sidan, y uppat (= -h), z langs stiften
+c = "hitch"; pa = dist(T, B) / 2
+for s in S:                                  # maskinfastet
+    m.side(c, "vgrey", [(-pa - .10, .02), (-pa - .06, .10), (-pa + .06, .10), (0, .03), (pa - .06, .10), (pa + .06, .10), (pa + .10, .02), (pa + .12, -.20), (pa + .04, -.33), (-pa + .10, -.31), (-pa - .10, -.36), (-pa - .13, -.22)], s * .235, s * .285, .008)
+    for z in (-pa, pa): m.cyl(c, "steel", (s * .22, 0, z), (s * .305, 0, z), .050, n=20)
+m.box(c, "vgrey", (0, -.17, 0), (.235, .09, .26), bevel=.015); m.cyl(c, "dark", (-.10, -.20, .10), (.10, -.20, .10), .05, n=16); m.text(c, "white", "S80", (.2875, -.12, 0), (0, 0, -1), (0, 1, 0), .09, .004)
+Y0 = -H_TR; TA = -H_TILT
+for s in S:                                  # EC333 ovre del: sidoplatar med stiftoron
+    m.side(c, "eyel", [(-.37, Y0 - .02), (-.36, Y0 + .02), (-.30, Y0 + .075), (-.22, Y0 + .07), (-.10, Y0 + .01), (.10, Y0 - .01), (.20, Y0 + .055), (.30, Y0 + .075), (.37, Y0 + .02), (.36, Y0 - .10), (.22, Y0 - .21), (.12, Y0 - .18), (-.12, Y0 - .15), (-.22, Y0 - .14), (-.34, Y0 - .18)], s * .27, s * .305, .006)
+    for z in (-pa, pa): m.cyl(c, "steel", (s * .20, Y0, z), (s * .325, Y0, z), .050, n=20); m.cyl(c, "eyel", (s * .262, Y0, z), (s * .312, Y0, z), .082, n=24)
+    m.box(c, "dark", (s * .345, Y0 - .095, 0), (.045, .075, .085), bevel=.008)                # lagring for tiltcylindern
+    for z in S: m.box(c, "eyel", (s * .33, Y0 - .095, z * .085), (.03, .070, .020), bevel=.004); m.bolts(c, [(s * .36, Y0 - .095 + e * .045, z * .085) for e in S], (s, 0, 0), .011)
+for z in S:                                  # gavlar ner till tiltaxeln
+    prof = [(-.305, Y0 - .02), (.305, Y0 - .02), (.30, Y0 - .19), (.17, Y0 - .23), (.125, TA - .04), (.07, TA - .10), (-.07, TA - .10), (-.125, TA - .04), (-.17, Y0 - .23), (-.30, Y0 - .19)]
+    m.loft(c, "eyel", [[V((x, y, z * zz)) for x, y in prof] for zz in (.335, .37)], .006); m.cyl(c, "dark", (0, TA, z * .33), (0, TA, z * .40), .085, n=28, bevel=.004)
+    for i in range(7): t = 2 * math.pi * i / 7; m.bolts(c, [(.055 * math.cos(t), TA + .055 * math.sin(t), z * .40)], (0, 0, z), .011)
+c = "tilt"
+m.loft(c, "eyel", [[V((x, y, z)) for x, z in ((-hx, -hz), (hx, -hz), (hx, hz), (-hx, hz))] for y, hx, hz in ((TA + .06, .16, .28), (TA + .02, .24, .31), (TA - .06, .37, .32), (TA - .155, .385, .32))], .014)
+m.cyl(c, "steel", (0, TA, -.34), (0, TA, .34), .060, n=20); m.box(c, "dark", (0, TA + .10, .02), (.13, .07, .17), bevel=.015); m.cyl(c, "eyel", (0, TA - .15, 0), (0, -H_ROTOR + .0, 0), .33, n=48, bevel=.004)
+m.cyl(c, "dark", (.30, TA - .08, -.22), (.43, TA - .08, -.22), .072, n=24, bevel=.01)
+for s in S:
+    m.box(c, "eyel", (s * .33, -H_TR - .507, 0), (.040, .055, .085), bevel=.01); m.cyl(c, "steel", (s * .33, -H_TR - .507, -.10), (s * .33, -H_TR - .507, .10), .030, n=16)
+    m.text(c, "black", "engcon", (s * .386, TA - .108, .13), (0, 0, -s), (0, 1, 0), .085, .004)
+    m.text("hitch", "black", "EC333", (s * .307, Y0 - .07, -.20), (0, 0, -s), (0, 1, 0), .060, .003)
+for i in range(4): m.tube("hitch", "black", [(-.10 + i * .065, Y0 - .03, -.26), (-.12 + i * .08, Y0 - .20, -.44), (-.10 + i * .065, TA - .06, -.40)], .015, 8, 5)
+c = "bucket"; RY, PY = -H_ROTOR, -H_PIN
+m.cyl(c, "dark", (0, RY, 0), (0, RY - .035, 0), .345, n=48, bevel=.004)
+for i in range(24): t = 2 * math.pi * i / 24; m.bolts(c, [(.30 * math.cos(t), RY - .035, .30 * math.sin(t))], (0, -1, 0), .011)
+for s in S:                                  # undre S80-faste
+    m.side(c, "eyel", [(-.36, RY - .03), (.24, RY - .03), (.33, RY - .07), (.36, PY + .06), (.27, PY + .045), (.24, PY), (.27, PY - .045), (.40, PY - .02), (.41, PY - .05), (.34, PY - .10), (-.12, PY - .14), (-.17, PY + .02), (-.22, PY + .045), (-.30, PY + .02), (-.31, PY - .06), (-.24, PY - .12), (-.29, PY - .15), (-.38, PY - .08), (-.39, RY - .10)], s * .235, s * .285, .006)
+m.box(c, "eyel", (0, RY - .11, 0), (.24, .06, .22), bevel=.01); m.cyl(c, "steel", (-.36, PY, -pa), (.36, PY, -pa), .045, n=20); m.cyl(c, "steel", (-.36, PY, pa), (.36, PY, pa), .045, n=20)
+m.xf = None
+
+# ================================================================ SKOPA, 1,65 m bred, profil ur Volvos ritning
+off = V(DOWN) * H_PIN; bk = lambda px, py: tuple((V(on_bucket(px, py)) + off))[:0:-1]
+shell = [bk(*p) for p in ((560, 409), (605, 405), (650, 402), (687, 402), (712, 408), (732, 422), (746, 445), (753, 472), (752, 500), (746, 530), (735, 556))]
+HB = .80
+def skin(pts, t):                            # ytterplat med tjocklek inat
+    n = len(pts); cen = bk(640, 500); q = []
+    for i in range(n):
+        a, b = V((0, *pts[max(0, i - 1)])), V((0, *pts[min(n - 1, i + 1)])); d = (b - a).normalized(); nn = V((0, -d.z, d.y))
+        if nn.dot(V((0, *cen)) - V((0, *pts[i]))) < 0: nn = -nn
+        q.append((pts[i][0] + nn.y * t, pts[i][1] + nn.z * t))
+    return q
+m.side(c, "vgrey", shell + skin(shell, .025)[::-1], -HB, HB, 0)
+for x in (-.55, -.18, .18, .55): st = shell[1:9]; m.side(c, "dark", st + skin(st, -.018)[::-1], x - .05, x + .05, 0)           # slitplat
+wall = [bk(*p) for p in ((540, 430), (545, 412), (605, 405), (650, 402), (687, 402), (712, 408), (732, 422), (746, 445), (753, 472), (752, 500), (746, 530), (735, 556), (700, 578), (672, 580), (650, 560), (632, 540), (603, 500), (600, 478))]
+for s in S:
+    m.side(c, "vgrey", wall, s * (HB - .028), s * (HB + .002), .003)
+    m.side(c, "dark", [bk(*p) for p in ((538, 432), (545, 418), (572, 432), (608, 470), (622, 500), (650, 545), (640, 552), (603, 500), (598, 480))], s * (HB + .002), s * (HB + .024), .003)
+    for px, py in ((575, 445), (600, 475), (618, 510)): z, y = bk(px, py)[0], bk(px, py)[1]; m.side(c, "steel", [bk(px - 26, py + 8), bk(px + 4, py - 14), bk(px + 12, py + 4), bk(px - 8, py + 22)], s * (HB + .024), s * (HB + .044), .004)
+    ear = [bk(*p) for p in ((735, 556), (752, 500), (715, 500), (672, 545), (650, 560), (645, 590), (655, 612), (680, 612), (700, 590), (722, 568), (740, 573), (756, 560))]
+    for x in (.31, .355): m.side(c, "vgrey", ear, s * (x - .016), s * (x + .016), .004)
+topp = [bk(*p) for p in ((735, 556), (700, 578), (672, 580), (650, 560))]; m.side(c, "vgrey", topp + skin(topp, .025)[::-1], -HB, HB, 0)
+lip = [bk(540, 411), bk(575, 404), bk(575, 412), bk(540, 418)]; m.side(c, "steel", lip, -HB, HB, .003)
+for i in range(5):                           # fem tander
+    x = -.72 + i * .36; m.side(c, "dark", [bk(*p) for p in ((545, 404), (580, 402), (580, 416), (545, 420), (525, 416), (525, 407))], x - .062, x + .062, .012)
+    z0, y0 = bk(528, 411); z1, y1 = bk(487, 408); d = V((0, y1 - y0, z1 - z0)).normalized(); q = V((0, -d.z, d.y)); a, b = V((x, y0, z0)), V((x, y1, z1))
+    m.loft(c, "steel", [[p + V((sx * w, 0, 0)) + q * sy * t for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for p, w, t in ((a - d * .02, .050, .036), (a.lerp(b, .5), .042, .024), (b, .034, .006))], .004)
+    if i < 4: m.side(c, "dark", [bk(*p) for p in ((538, 407), (570, 403), (570, 414), (538, 419))], x + .10, x + .26, .008)
+
+# ================================================================ CYLINDRAR (ritas i spelets grundriktning)
+for nm, ba, pa_, bb, pb, tube_, rod, backw, r1, r2, ax in CYLS:
+    a, b = V(pa_), V(pb); d = (b - a).normalized(); ba2, en, br, sh = (nm + k for k in ("_base", "_end", "_barrel", "_rod"))
+    m.part(ba2, a, ba); m.part(en, b, bb); m.part(br, a, ba2); m.part(sh, b, en); ax = V(ax)
+    laid = lambda p, axis: Matrix.Translation(p) @ Matrix(aim(axis, ax)).to_4x4() @ Matrix.Translation(-p)
+    cm = "dark" if nm.startswith("tilt") else "vgrey"; m.xf = laid(a, d)
+    m.cyl(br, cm, a - d * backw if backw else a + d * r1 * .4, a + d * tube_, r1, n=28, bevel=.005); m.cyl(br, cm, a + d * (tube_ - .16 if not backw else tube_ - .05), a + d * (tube_ + .01), r1 * 1.17, n=28, bevel=.008)
+    m.cyl(br, cm, a - ax * r1 * (.9 if not backw else 1.0), a + ax * r1 * (.9 if not backw else 1.0), r1 * 1.05 if not backw else r1 * .55, n=24, bevel=.004)
+    if backw: m.box(br, "dark", a - d * backw, (r1 * 1.1, r1 * 1.1, .03), bevel=.006)
+    else:
+        u, q = frame(d); o = q * (r1 + .024); m.tube(br, "steel", [a + d * .20 + q * r1, a + d * .22 + o, a + d * (tube_ - .22) + o, a + d * (tube_ - .20) + q * r1], .014, 8)
+        for k in range(8): t = 2 * math.pi * k / 8; m.bolts(br, [a + d * (tube_ + .01) + (u * math.cos(t) + q * math.sin(t)) * r1 * .95], d, .012)
+    m.xf = laid(b, -d); m.cyl(sh, "chrome", b - d * rod, b - d * r2 * .5, r2, n=24); m.cyl(sh, cm, b - ax * r1 * .85, b + ax * r1 * .85, r2 * 1.75, n=24, bevel=.005); m.xf = None
+
+if __name__ == "__main__":
+    out = os.path.join(ROOT, "mods", "ec400"); os.makedirs(out, exist_ok=True); p = os.path.join(out, "ec400.mesh"); st = m.write(p)
+    print("trianglar", sum(st.values()), "delar", len(m.parts), "MB %.1f" % (os.path.getsize(p) / 1e6)); print(sorted(st.items(), key=lambda k: -k[1])[:8])

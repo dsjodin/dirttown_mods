@@ -23,7 +23,7 @@ def on_arm(u, v):
 
 C, D, L, T = on_arm(-.936, .355), on_arm(.318, .79), on_arm(2.70, -.02), on_arm(ARM_L, -.06)
 LK, KB = .74, .64                           # vippa och lank
-BUCKET_R = 1.74
+BUCKET_R = 1.74                             # Volvos skopa utan tiltrotator
 TILT0 = math.radians(-136.9)                # skopan i ritningen vriden till ritat lage
 
 
@@ -70,28 +70,48 @@ def linkage(deg):
     return r, turned(k, tuple(rot(B, L, r)), b)
 
 
+# engcon EC333 (sandwich) i ett S80-faste. Matt ur engcons datablad: bygghojd 0,720, langd 0,878, bredd B = C 0,385,
+# tilt +-45 grader, 1 015 kg. Verktygets egna axlar: x at sidan, a langs stiften (fran stickans led mot lanken), h nedat.
+_d = dist(T, B); E1 = ((B[1] - T[1]) / _d, (B[2] - T[2]) / _d)     # (upp, fram)
+M0 = (0, (T[1] + B[1]) / 2, (T[2] + B[2]) / 2)
+H_TR = .30                                  # S80-fastet mellan stickan och tiltrotatorn
+H_TILT, H_ROTOR, H_PIN = H_TR + .407, H_TR + .58, H_TR + .72
+
+
+def tool(x, a, h):
+    """verktygets egna axlar -> maskinens"""
+    return (x, M0[1] + a * E1[0] - h * E1[1], M0[2] + a * E1[1] + h * E1[0])
+
+
+DOWN, ALONG = (0, -E1[1], E1[0]), (0, E1[0], E1[1])
+TILT_O, ROTOR_O = tool(0, 0, H_TILT), tool(0, 0, H_ROTOR)
 # namn, tyngdpunkt, massa, ritpunkt (kroppens nollpunkt)
 BODIES = [
-    ("chassis", (0, .55, 0), 15200, (0, 0, 0)), ("house", (0, 1.85, -1.05), 17000, (0, SLEW_Y, 0)),
+    ("chassis", (0, .55, 0), 15200, (0, 0, 0)), ("house", (0, 1.85, -1.05), 16200, (0, SLEW_Y, 0)),
     ("boom", (0, 2.75, 3.0), 3300, BF), ("arm", on_arm(1.0, .25), 1750, A),
-    ("rocker", on_arm(2.4, .2), 120, L), ("link", K, 110, K), ("bucket", tuple(T[i] + (0, -.75, .45)[i] for i in range(3)), 1900, T),
+    ("rocker", on_arm(2.4, .2), 120, L), ("link", K, 110, K), ("hitch", tool(0, 0, .25), 750, T),
+    ("tilt", tool(0, 0, .80), 450, TILT_O), ("bucket", tool(0, .1, 1.55), 1450, ROTOR_O),
 ]
 UP = (-1, 0, 0)
 JOINTS = [   # namn, sort, foralder, barn, punkt, axel, min, max, start
     ("slew", "hinge", "chassis", "house", (0, SLEW_Y, 0), (0, 1, 0), -180, 180, 0),
-    ("boom_lift", "hinge", "house", "boom", BF, UP, -46, 62, 8),
-    ("arm_reach", "hinge", "boom", "arm", A, UP, -56, 62, 0),
+    ("boom_lift", "hinge", "house", "boom", BF, UP, -46, 62, 30),
+    ("arm_reach", "hinge", "boom", "arm", A, UP, -56, 62, -30),
     ("rocker_turn", "hinge", "arm", "rocker", L, UP, -115, 80, 0),
     ("link_turn", "hinge", "rocker", "link", K, UP, -150, 150, 0),
-    ("bucket_curl", "hinge", "arm", "bucket", T, UP, -128, 50, 0),
+    ("bucket_curl", "hinge", "arm", "hitch", T, UP, -128, 50, -75),
+    ("tilt_turn", "hinge", "hitch", "tilt", TILT_O, ALONG, -45, 45, 0),
+    ("rotor", "hinge", "tilt", "bucket", ROTOR_O, DOWN, -180, 180, 0),
 ]
 _bp = lambda x: (x, BF[1] + BP[0], BF[2] + BP[1])
 X = (1, 0, 0)
 CYLS = [     # namn, kropp fast, punkt, kropp rorlig, punkt, cylinderror, kolvstang, bakat, ror-radie, stang-radie, stiftaxel
-    ("boom_l", "house", (.50, 1.50, .90), "boom", _bp(.50), 1.84, 1.90, 0, .102, .056, X),
-    ("boom_r", "house", (-.50, 1.50, .90), "boom", _bp(-.50), 1.84, 1.90, 0, .102, .056, X),
+    ("boom_l", "house", (.355, 1.50, .90), "boom", _bp(.355), 1.84, 1.90, 0, .102, .056, X),
+    ("boom_r", "house", (-.355, 1.50, .90), "boom", _bp(-.355), 1.84, 1.90, 0, .102, .056, X),
     ("stick", "boom", (0, BF[1] + AQ[0], BF[2] + AQ[1]), "arm", C, 2.08, 2.10, 0, .112, .060, X),
     ("curl", "arm", D, "rocker", K, 1.55, 1.58, 0, .092, .050, X),
+    ("tilt_l", "hitch", tool(.415, 0, H_TR + .095), "tilt", tool(.33, 0, H_TR + .507), .14, .82, .55, .055, .030, ALONG),
+    ("tilt_r", "hitch", tool(-.415, 0, H_TR + .095), "tilt", tool(-.33, 0, H_TR + .507), .14, .82, .55, .055, .030, ALONG),
 ]
 
 
@@ -104,5 +124,11 @@ def aim(axis, pin):
 VIEWS = {
     "sida": ((26, 2.6, 2.6), (0, 2.3, 2.6), 62), "fram": ((9.5, 4.2, 12.5), (0, 1.9, 2.0), 36), "bak": ((-8.6, 4.4, -9.0), (0, 1.9, .6), 38),
     "bakv": ((8.0, 3.6, -8.2), (0, 1.7, .4), 40), "hoger": ((-26, 2.6, 2.6), (0, 2.3, 2.6), 62), "nara": ((5.6, 3.0, 4.2), (0, 1.9, -.3), 34),
-    "skopa": ((4.6, 1.6, 10.5), (0, .4, 7.0), 36), "hytt": ((.96, 2.52, .02), (.85, 1.95, 1.6), 17), "hytt2": ((1.30, 2.75, 1.15), (.85, 1.75, -.1), 17),
+    "skopa": ((3.6, 1.9, 7.2), (0, 1.75, 4.2), 36), "skopa2": ((3.2, 3.2, 1.6), (0, 1.9, 4.3), 36), "skopa3": ((-1.6, 1.5, 9.0), (0, 1.7, 4.4), 40), "hytt": ((.96, 2.52, .02), (.85, 1.95, 1.6), 17), "hytt2": ((1.30, 2.75, 1.15), (.85, 1.75, -.1), 17),
 }
+
+
+def start(n):
+    """startlaget; vippa och lank foljer skopan"""
+    if n in ("rocker_turn", "link_turn"): return linkage(start("bucket_curl"))[n == "link_turn"]
+    return next(j[8] for j in JOINTS if j[0] == n)

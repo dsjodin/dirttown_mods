@@ -3,13 +3,15 @@ python tools/render.py <mesh> <utmapp> <vy>[,<vy>...] [led=varde ...] [--px 1400
 import math, os, struct, sys
 import bpy
 from mathutils import Matrix, Quaternion, Vector as V
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(HERE), "src", "fg2428"))
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(HERE), "src", next((k for k in ("ec400",) if k in os.path.basename(sys.argv[1])), "fg2428")))
 import spec
 VIEWS = {  # oga, mal (spelkoordinater), brannvidd
     "fram": ((6.8, 3.0, 13.5), (0, 1.15, 3.3), 42), "bak": ((-7.2, 3.6, -7.6), (0, 1.2, 1.6), 38), "bakv": ((6.6, 3.2, -7.4), (0, 1.1, 1.0), 38),
     "sida": ((-26, 2.2, 2.4), (0, 1.55, 2.4), 78), "topp": ((0.01, 26, 2.4), (0, 0, 2.4), 78), "rakfram": ((0, 1.7, 26), (0, 1.6, 3), 110),
     "hytt": ((0, 2.62, 1.36), (0, 1.75, 3.2), 17), "hytt2": ((.30, 2.72, 1.10), (-.35, 1.7, 2.3), 17), "hytt3": ((-.05, 2.55, 2.30), (.05, 1.9, 1.1), 16),
     "ring": ((4.6, 2.5, 6.4), (0, .75, 3.8), 45), "nos": ((3.4, 2.2, 9.9), (0, .9, 7.6), 42), "gss": ((3.6, 2.1, -6.8), (0, .55, -3.3), 38), "spel": ((0, 2.62, 1.42), (0, 2.12, 2.42), 7.7), "skarm": ((0, 2.62, 1.42), (-.45, 2.31, 1.90), 27), "motor": ((-4.2, 2.6, -3.4), (-.3, 1.4, -.2), 34)}
+
+VIEWS.update(getattr(spec, "VIEWS", {})); FG = hasattr(spec, "FRONT_Z")
 
 def load(path):
     d = open(path, "rb").read(); magic, ver, np_, nr, nv, ni = struct.unpack_from("<4s5I", d); assert magic == b"DIGM"
@@ -34,10 +36,10 @@ def material(slot, col):
     return mt
 
 def poses(q):
-    T = {"front": Matrix(), "guide_carrier": Matrix()}
-    T["guide_carrier"] = Matrix.Translation((0, spec.R, spec.FRONT_Z)) @ Matrix.Rotation(math.radians(q.get("steer", 0)), 4, "Y") @ Matrix.Translation((0, -spec.R, -spec.FRONT_Z))
+    T = {"front": Matrix(), "guide_carrier": Matrix()} if FG else {spec.BODIES[0][0]: Matrix()}
+    if FG: T["guide_carrier"] = Matrix.Translation((0, spec.R, spec.FRONT_Z)) @ Matrix.Rotation(math.radians(q.get("steer", 0)), 4, "Y") @ Matrix.Translation((0, -spec.R, -spec.FRONT_Z))
     for n, kind, p, c, at, ax, lo, hi, st in spec.JOINTS:
-        v = q.get(n, 0); a = Matrix.Translation(V(at)); T[c] = T[p] @ a @ (Matrix.Rotation(math.radians(v), 4, V(ax)) if kind == "hinge" else Matrix.Translation(V(ax) * v)) @ a.inverted()
+        v = q.get(n, 0 if FG else spec.start(n)); a = Matrix.Translation(V(at)); T[c] = T[p] @ a @ (Matrix.Rotation(math.radians(v), 4, V(ax)) if kind == "hinge" else Matrix.Translation(V(ax) * v)) @ a.inverted()
     return T
 
 def hud(show):
@@ -58,7 +60,7 @@ def main():
         k, v = x.split("=")
         if k == "hud": show = dict(zip(("mode", "moved", "dev", "want", "now", "gss", "aim", "bite"), map(float, v.split(","))))
         else: q[k] = float(v)
-    dark = hud(show or dict(mode=0.0, moved=0.0, dev=0.0, want=0.0, now=0.0, gss=4.0, aim=-95.0, bite=-95.0))
+    dark = hud(show or dict(mode=0.0, moved=0.0, dev=0.0, want=0.0, now=0.0, gss=4.0, aim=-95.0, bite=-95.0)) if FG else set()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     parts, rng, d, vo, idx = load(path); T = poses(q); W = Matrix.Rotation(math.pi / 2, 4, "X"); names = [p[0] for p in parts]
     piv = []
@@ -89,7 +91,7 @@ def main():
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); bpy.context.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = .02; cam.data.clip_end = 200
     os.makedirs(out, exist_ok=True)
     for v in views:
-        e, t, f = VIEWS[v]; b = lambda p: W @ (T["rear"] @ V(p) if v.startswith(("hytt", "skarm", "spel")) else V(p)); e, t = b(e), b(t)
+        e, t, f = VIEWS[v]; b = lambda p: W @ (T["rear" if FG else "house"] @ V(p) if v.startswith(("hytt", "skarm", "spel")) else V(p)); e, t = b(e), b(t)
         cam.data.lens = f; cam.matrix_world = Matrix.Translation(e) @ (t - e).to_track_quat("-Z", "Y").to_matrix().to_4x4()
         sc.render.filepath = os.path.abspath(os.path.join(out, v + ".jpg")); sc.render.image_settings.file_format = "JPEG"; bpy.ops.render.render(write_still=True)
 main()

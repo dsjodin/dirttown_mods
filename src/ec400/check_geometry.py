@@ -17,3 +17,8 @@ if __name__ == "__main__":
                 p = pose(bo, ar, cu)[1](tooth)
                 for k, v in (("rackvidd", p[2]), ("djup", -p[1]), ("hojd", p[1])): best[k] = (max(best[k][0], v), best[k][1])
     print({k: "%.2f m (Volvo %.2f)" % v for k, v in best.items()})
+    # bomcylindrarna ska ga fria fran hytten (inre vagg x = 0,47) och bommens livplat (0,222)
+    for c in CYLS[:2]:
+        x = abs(c[2][0]); r = c[8]; print(c[0], "fritt mot hytt %.3f, mot bom %.3f m" % (.47 - x - r, x - r - .222)); assert .47 - x - r > 0 and x - r > .222
+    s0 = {n: start(n) for n in ("boom_lift", "arm_reach", "bucket_curl")}; tip = tool(0, 0, H_PIN + BUCKET_R); lo = min(pose(s0["boom_lift"], s0["arm_reach"], s0["bucket_curl"])[1](p)[1] for p in (tip, tool(0, -.8, H_PIN + .9), tool(0, .8, H_PIN + .9), tool(0, -.6, H_PIN + 1.4), tool(0, .6, H_PIN + 1.4)))
+    print("startlage: skopans lagsta punkt cirka %.2f m over marken" % lo); assert lo > .05

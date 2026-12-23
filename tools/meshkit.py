@@ -26,6 +26,8 @@ MATS = {
     "mred": (10, None, "d8201a"), "wrap": (10, None, "f2c811"),
 "hudw": (10, None, "ffffff"), "hudg": (10, None, "40ffb0"), "hudo": (10, None, "ffb01c"), "hudd": (10, None, "c3d3e3"), "hudb": (10, None, "05080c"),
     "hudx": (10, None, "0d141b"), "hudl": (10, None, "2b3946"), "hudq": (10, None, "3c4b5a"),
+    "vgrey": (0, "frame", "3c3d3b"), "vyel": (0, "hood", "fbbb10"), "rail": (10, None, "ff5c1c"), "eyel": (10, None, "ffd200"),
+    "shoe": (10, None, "26272a"), "cloth": (10, None, "24505f"), "belt": (10, None, "ff8a1c"),
     "mirror": (11, None, "aab6bd"), "volume": (5, None, "8899aa"),
 }
 
