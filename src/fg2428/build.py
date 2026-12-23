@@ -363,7 +363,7 @@ for x, nm in ((-.20, "pedal_go"), (.17, "pedal_brake")):
     for i in range(6): m.box(p, "black", (x, 1.342 + i * .0165, 2.198 + i * .0205), (.04, .009, .005), (-38, 0, 0), .001)
 m.cyl(B, "steel", (.32, 1.50, 2.27), (.32, 1.50, 2.255), .032, n=20); m.cyl(B, "steel", (.40, 1.50, 2.25), (.40, 1.50, 2.235), .032, n=20)
 # hoger stolpe: huvudskarm och spridarpanel
-for (at, half, rot) in (((-.52, 2.02, 2.02), (.125, .095, .018), 38), ((-.56, 1.74, 1.96), (.09, .06, .02), 38)):
+for (at, half, rot) in (((-.56, 1.74, 1.96), (.09, .06, .02), -38),):
     m.box(B, "black", at, half, (12, rot, 0), .012)
     from meshkit import rotm
     M = rotm((12, rot, 0)); c = V(at) + M @ V((0, 0, -half[2] - .002))
@@ -371,7 +371,40 @@ for (at, half, rot) in (((-.52, 2.02, 2.02), (.125, .095, .018), 38), ((-.56, 1.
     for i, (lab, col) in enumerate((("BLAD", "white"), ("TRYCK", "lime"), ("FALL", "white")) if half[0] > .1 else (("GSS", "white"),)):
         logo(B, lab, c + M @ V((.04 if half[0] > .1 else 0, .05 - i * .045 if half[0] > .1 else .02, -.002)), M @ V((-1, 0, 0)), M @ V((0, 1, 0)), .022, col)
         for k in range(5): m.box(B, col, c + M @ V((-.02 - k * .015, .05 - i * .045 if half[0] > .1 else -.015, -.001)), (.005, .009, .001), (12, rot, 0), .0003)
-m.tube(B, "black", [(-.60, 1.40, 1.98), (-.62, 1.75, 2.0), (-.60, 2.05, 2.04)], .014, 8)
+m.tube(B, "black", [(-.60, 1.40, 1.98), (-.62, 1.75, 2.0), (-.56, 2.02, 2.12)], .014, 8)
+# Forardisplay. Varje tecken ar en ensidig yta i en egen del: render.luau vrider den 180 grader for att slacka.
+# Normalen pekar mot foraren och ar vald sa att ytan slacks vilken axel delen an vrids kring.
+HC, HN = V((-.50, 2.03, 2.04)), V((.50, .46, -.73)).normalized(); HV = (V((0, 1, 0)) - HN * HN.y).normalized(); HR = HV.cross(HN)
+def hp(x, y, z=0.0): return HC + HR * x + HV * y + HN * z
+def slab(mat, w, h, z0, z1, bevel): m.loft(B, mat, [[hp(a * w, b * h, z) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for z in (z0, z1)], bevel)
+slab("black", .155, .115, -.034, 0, .008); m.quad(B, "window", [hp(a * .144, b * .104, .0006) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+def hud(name, x, y): return sub("hud_" + name, B, hp(x, y, .002))
+def patch(part, mat, x, y, w, h): m.quad(part, mat, [hp(x + a * w, y + b * h, .002) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+def word(name, t, x, y, size, mat): logo(hud(name, x, y), t, hp(x, y, .002), HR, HV, size, mat, .0004)
+def digit(name, x, y, mat, h=.015, w=.0085, t=.0021):
+    for k, sx, sy, sw, sh in (("a", 0, h, w - t, t), ("b", w, h / 2, t, h / 2 - t * .6), ("c", w, -h / 2, t, h / 2 - t * .6), ("d", 0, -h, w - t, t), ("e", -w, -h / 2, t, h / 2 - t * .6), ("f", -w, h / 2, t, h / 2 - t * .6), ("g", 0, 0, w - t, t)):
+        patch(hud(name + "_" + k, x + sx, y + sy), mat, x + sx, y + sy, sw, sh)
+face = hud("face", 0, 0)
+for t, x, y, z in (("FG 2428", -.105, .088, .016), ("H\u00d6JD", -.105, .057, .017), ("INST\u00c4LLD", -.012, .057, .011), ("AVVIKELSE", .088, .057, .011), ("cm", .036, .015, .011), ("mm", .135, .015, .011),
+                   ("TV\u00c4RFALL", -.100, -.022, .017), ("INST\u00c4LLT", -.012, -.022, .011), ("VERKLIGT", .088, -.022, .011), ("%", .031, -.066, .013), ("%", .131, -.066, .013)): logo(face, t, hp(x, y, .002), HR, HV, z, "white", .0003)
+for y in (.073, -.004): patch(face, "steel", 0, y, .138, .0006)
+for x in (-.0125, .0865): patch(face, "white", x, -.075, .0018, .0018)
+for n, t, c in (("off", "AV", "steel"), ("auto", "AUTO", "lime"), ("pins", "PINNAR", "orange")): word("h" + n, t, -.105, .030, .022, c)
+for n, t, c in (("off", "AV", "steel"), ("auto", "AUTO", "lime"), ("frame", "AUTO RAM", "orange"), ("pins", "PINNAR", "orange")): word("s" + n, t, -.100, -.050, .022 if n != "frame" else .018, c)
+for n, t, c in (("up", "LYFTER", "orange"), ("down", "S\u00c4NKER", "orange"), ("ok", "H\u00c5LLER", "lime")): word("h" + n, t, -.105, .008, .013, c)
+for n, t, c in (("move", "JUSTERAR", "orange"), ("ok", "H\u00c5LLER", "lime")): word("s" + n, t, -.100, -.074, .013, c)
+word("float", "FLYT", .062, .088, .015, "orange")
+for n, t, c in (("man", "GSS HAND", "steel"), ("up", "GSS AUTO UPPE", "lime"), ("down", "GSS AUTO NERE", "lime")): word("g" + n, t, -.018, .088, .0115, c)
+word("extra", "EXTRA", .110, .088, .015, "lime")
+for n, x, mat in (("ma", -.014, "lime"), ("mb", .012, "lime"), ("da", .085, "white"), ("db", .111, "white")): digit(n, x, .022, mat)
+for n, x in (("m", -.036), ("d", .063)):
+    patch(hud(n + "_minus", x, .022), "lime" if n == "m" else "white", x, .022, .006, .0018); patch(hud(n + "_plus", x, .022), "lime" if n == "m" else "white", x, .022, .0018, .006)
+for n, x, mat in (("wa", -.027, "lime"), ("wb", .002, "lime"), ("na", .072, "white"), ("nb", .101, "white")): digit(n, x, -.060, mat)
+for n, x, mat in (("w", -.047, "lime"), ("n", .052, "white")):     # pilen pekar mot den lagre sidan
+    for side, e in (("left", -1), ("right", 1)):
+        T3 = [hp(x + e * .008, -.060, .002), hp(x - e * .005, -.060 + e * .010, .002), hp(x - e * .005, -.060 - e * .010, .002)]
+        m.add(hud(n + "_" + side, x, -.060), mat, T3, [(0, 1, 2)], closed=False)
+for n, x in SIGNALS: m.box("sig_" + n, "dark", (x, 1.12, 1.90), (.008, .008, .008), bevel=0)
 # takkonsol, sidokonsol, slackare, solskydd, fotmatta
 m.box(B, "panel", (0, 2.955, 1.70), (.50, .035, .50), bevel=.02); m.box(B, "black", (0, 2.90, 2.12), (.30, .045, .06), bevel=.012); m.box(B, "screen", (.10, 2.90, 2.058), (.08, .025, .002), bevel=.001)
 for x in (-.34, -.12, .12, .34): m.cyl(B, "black", (x, 2.92, 1.50), (x, 2.905, 1.50), .045, n=18); m.cyl(B, "dark", (x, 2.905, 1.50), (x, 2.902, 1.50), .034, n=18)

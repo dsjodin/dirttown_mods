@@ -86,10 +86,25 @@ class Ram:
     def stroke(s): return s.x
     def rate(s): return .15
 
+import numpy as np
+import spec
+
+def spec_pose(q):
+    """framramen star still, alla andra kroppar stalls genom lederna i spec.py"""
+    T = {"front": np.eye(4)}
+    for n, kind, p, c, at, ax, lo, hi, st in spec.JOINTS:
+        M = np.eye(4); v = q.get(n, 0.0); ax, at = np.array(ax, float), np.array(at, float)
+        if kind == "hinge":
+            t = math.radians(v); K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]])
+            M[:3, :3] = np.eye(3) + math.sin(t) * K + (1 - math.cos(t)) * K @ K; M[:3, 3] = at - M[:3, :3] @ at
+        else: M[:3, 3] = ax * v
+        T[c] = T[p] @ M
+    return T
+
 def test_script():
     from lupa import LuaRuntime
     lua = LuaRuntime(attribute_filter=None); R = {r["name"]: Ram() for r in doc["ram"]}; lev, pr = {}, set(); occ = [True]
-    G = {"on": False, "e": 0.0, "lock": False, "c": 0.0}; J = dict.fromkeys(("height", "crossfall", "turntable", "swing"), 0.0); P = {}; Y = {}; said = []
+    G = {"on": False, "e": 0.0, "lock": False, "c": 0.0}; J = dict.fromkeys(("height", "crossfall", "turntable", "swing", *(j["name"] for j in doc["joint"])), 0.0); P = {}; Y = {}; said = []; speed = [0.0]; J.update(height=12.0, rear_lift=18.0)
     vec = lambda v: lua.table_from(dict(zip("xyz", map(float, v))))
     def body(n): return lua.table_from({"position": lambda _: vec(Y[n]), "up": lambda _: vec(P[n] @ (0, 1, 0)), "forward": lambda _: vec(P[n] @ (0, 0, 1))})
     def grade(n):
@@ -99,12 +114,14 @@ def test_script():
     ctl = {c["name"] for c in doc["control"]}
     def lever(n): assert n in ctl, n; return lev.get(n, 0.0)
     def pressed(n): assert n in ctl, n; return n in pr
-    lua.globals().machine = lua.table_from({"ram": ram, "lever": lever, "pressed": pressed, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: occ[0], "toast": said.append, "body": body, "grade": grade, "joint": lambda n: J[n]})
+    lua.globals().machine = lua.table_from({"ram": ram, "lever": lever, "forward_speed": lambda: speed[0], "pressed": pressed, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: occ[0], "toast": said.append, "body": body, "grade": grade, "joint": lambda n: J[n]})
     lua.execute(open(os.path.join(D, "work.luau")).read()); step = lua.globals().step
     def go(n=1):
         for _ in range(n):
             step(1 / 60)
             for r in R.values(): r.x += 0 if r.f else r.u * .15 / 60
+            for n, r in R.items():
+                if n.startswith("send_"): J["show_" + n[5:]] += r.u * 2
     lev["blade_height"] = 1; go(); assert R["mid_raise"].u == 1 and R["mid_tilt"].u == 0
     lev["extra"] = 1; go(); assert R["mid_raise"].u == 0 == R["mid_tilt"].u, "hallet reglage ska sparras vid byte"
     lev["blade_height"] = 0; go(); lev["blade_height"] = -1; go(); assert R["mid_tilt"].u == -1 and R["mid_raise"].u == 0
@@ -168,6 +185,52 @@ def test_script():
     J["crossfall"] = float("nan"); go(); assert "slope_auto" not in lev and "ingen signal" in said[-1]; J["crossfall"] = 0.0
     lev.clear(); go(2); G.update(on=True, lock=True, c=.01, e=0.0); go(); assert abs(bank.u + .36) < 1e-9
     lev["slope"] = 1; go(); assert not G["on"]; lev.clear(); go(2); G["lock"] = False
+    # displayen: riktiga render.luau laser givarna som work.luau staller
+    eye = LuaRuntime(attribute_filter=None); turn = {}; run = [True]
+    def part(n): assert n in names, n; return eye.table_from({"turn": lambda _, a: turn.__setitem__(n, a)})
+    eye.globals().machine = eye.table_from({"running": lambda: run[0], "forward_speed": lambda: 0.0, "joint": lambda n: J.get(n, 9.0), "part": part})
+    eye.execute(open(os.path.join(D, "render.luau")).read())
+    SEG = dict(zip(("abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg", ""), "0123456789 "))
+    def shown():
+        for _ in range(60): go(); eye.globals().render(1 / 60)
+        lit = {n[4:] for n, a in turn.items() if n.startswith("hud_") and a == 0}
+        num = lambda d_: SEG["".join(sorted(k[3:] for k in lit if k.startswith(d_ + "_")))]
+        return lit, num
+    def screen(): lit, num = shown(); return {k for k in lit if "_" not in k}, [num(a) + num(b) for a, b in (("ma", "mb"), ("da", "db"), ("wa", "wb"), ("na", "nb"))], {k for k in lit if k.split("_")[-1] in ("minus", "plus", "left", "right")}
+    assert "gman" in screen()[0], "M kopplade ur spridarautomatiken"; pr.add("gss_auto"); go(); pr.clear()
+    lev.clear(); P["front"] = np.eye(3); P["moldboard"] = rot("z", math.degrees(math.atan(.027))); Y.update(front=(0, 0, 0), moldboard=(0, .2, 0))
+    w, d_, m = screen(); assert w == {"face", "hoff", "soff", "gup"} and d_ == ["  ", "  ", "  ", "27"] and m == {"n_right"}, (w, d_, m)
+    lev["slope_auto"] = lev["height_auto"] = 1; go(); Y["moldboard"] = (0, .188, 0); lev["slope"] = -1; go(5); lev["slope"] = 0; lev["blade_height"] = 1; go(3); lev["blade_height"] = 0
+    w, d_, m = screen(); assert w == {"face", "hauto", "sauto", "hup", "smove", "gup"} and d_ == [" 1", "22", "20", "27"] and m == {"m_minus", "m_plus", "d_minus", "w_right", "n_right"}, (w, d_, m)
+    P["moldboard"] = rot("z", -math.degrees(math.atan(.052))); Y["moldboard"] = (0, .235, 0); w, d_, m = screen(); assert "hdown" in w and d_ == [" 1", "25", "20", "52"] and {"d_plus", "n_left"} <= m, (w, d_, m)
+    lev["height_auto"] = 0; go(); lev["blade_float"] = 1; lev["extra"] = 1; w, d_, m = screen(); assert {"float", "extra", "hoff", "sauto"} <= w, w
+    run[0] = False; assert not screen()[0], "displayen ska slackna med motorn"; run[0] = True; lev.clear(); go(3)
+    assert {n for n in names if n.startswith("hud_")} == {n for n in turn if n.startswith("hud_")}, "alla tecken ska styras"
+    # spridaren foljer mittbladet. Lederna ror sig med ramarna, strangen mats i ramens led
+    lev.clear(); go(3); J.update(height=12.0, turntable=-28.0, crossfall=0.0, swing=0.0, traverse=0.0, rear_lift=18.0, rear_turn=16.0, rear_slide=0.0)
+    def roll(metres, v=2.0):
+        speed[0] = v
+        for _ in range(int(abs(metres / v) * 60)):
+            go(); J["rear_lift"] = max(0, J["rear_lift"] - .11) if R["gss_raise"].f else J["rear_lift"] + R["gss_raise"].u * .11
+            J["rear_turn"] += R["gss_swing"].u * 8 / 60; J["rear_slide"] += R["gss_travel"].u * .17 / 60
+    def ends(side):
+        """bladandens och spridarandens lage i sidled, raknat med hela ledkedjan i spec.py"""
+        q = {n: J[n] for n in ("swing", "crossfall", "height", "turntable", "traverse", "frame_pin", "rear_turn", "rear_slide")}; T = spec_pose(q)
+        a = T["moldboard"] @ (side * 1.829, 0, spec.BLADE_Z, 1); b = T["gss_rail"] @ (side * 1.6, .02, spec.GZ, 1); return a, b
+    roll(5); assert J["rear_lift"] == 18 and R["gss_raise"].u == 0, "uppe under transport"
+    J["height"] = 0.0; roll(6); assert R["gss_raise"].f and abs(J["rear_turn"] - 28 * .59) < .3, J
+    a, b = ends(-1); assert abs(a[1]) < .02 and .1 < a[0] - b[0] < .26, ("spridaren ska na utanfor strangen", a, b)
+    J["turntable"] = 30.0; roll(4); assert abs(J["rear_turn"] - 16.5) < .4, "strangen fran forra vinkeln ligger kvar"
+    roll(16); a, b = ends(1); assert abs(J["rear_turn"] + 17.7) < .4 and .1 < b[0] - a[0] < .26, (J, a, b)
+    J["frame_pin"] = 12.0; roll(10); a, b = ends(1); assert b[0] - a[0] > -.1 or abs(J["rear_slide"]) > .32, (a, b); J["frame_pin"] = 0.0
+    J["turntable"] = 0.0; roll(18); assert abs(J["rear_turn"]) < .3 and abs(J["rear_slide"]) < .02
+    J["height"] = 10.0; roll(5); assert R["gss_raise"].f, "strangen fram till slutet ska jamnas"; roll(10); assert J["rear_lift"] > 17.5
+    J["height"] = 0.0; roll(5); assert R["gss_raise"].f; roll(4, -1.0); assert J["rear_lift"] > 17.5, "lyfts vid backning"
+    roll(5); lev["gss_shift"] = 1; roll(4); lev.clear(); assert J["rear_slide"] > .1; said.clear()
+    lev["gss_height"] = 1; go(); assert "HAND" in said[-1] and not R["gss_raise"].f; lev.clear(); roll(5); assert not R["gss_raise"].f
+    pr.add("gss_auto"); go(); pr.clear(); roll(5); assert R["gss_raise"].f and "AUTO" in said[-1]
+    lev["gss_float"] = 1; go(); assert "HAND" in said[-1] and R["gss_raise"].f; pr.add("gss_auto"); go(); pr.clear(); assert "gss_float" not in lev
+    J["rear_turn"] = float("nan"); go(); assert "ingen signal" in said[-1]; J["rear_turn"] = 0.0; speed[0] = 0.0
     lev["slope_auto"] = lev["height_auto"] = 1; Y.update(front=(0, 0, 0), moldboard=(0, 0, 0)); place(0); go(); occ[0] = False; go(); assert not lev and up.u == 0 and bank.u == 0; occ[0] = True; go(2)
     # egen hojdautomatik pa J: 2 % uppfor i sned riktning, guppor under maskinen
     lev.clear(); G.update(on=False, lock=False); go(2); h = np.array([math.sin(.7), 0, math.cos(.7)]); up = R["mid_raise"]

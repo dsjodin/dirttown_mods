@@ -1,4 +1,5 @@
--- FG 2428: manuell hydraulik, flytlage, hojd- och tvarfallsautomatik pa mittbladet.
+-- FG 2428: manuell hydraulik, flytlage, hojd- och tvarfallsautomatik pa mittbladet,
+-- och en spridare som foljer mittbladet.
 -- Extralaget (tangent 0) later samma reglage kora fler cylindrar.
 --                 vanligt lage     extralage
 local shared = {
@@ -189,6 +190,7 @@ local function gradeHold(manual, dt)
         say(on and "FOLJER MARKPINNAR" or why or "MARKPINNAR AV")
     end
     e = own or (on and e) or nil
+    level.error, level.pins = e, on
     if not e then
         forget(lift)
         return
@@ -261,8 +263,9 @@ local function crossStep(u, dt)
     cross.last = dir
 end
 local function crossHold(dt)
+    local now, frame = slopeNow()
+    cross.now = now
     if machine.lever("slope_auto") > 0.5 then
-        local now, frame = slopeNow()
         if not now then
             crossOff("TVARFALLSAUTO AV: ingen signal")
             machine.release("slope_auto")
@@ -322,6 +325,152 @@ local function home(id, dt)
     return true
 end
 
+-- Spridarautomatik (pa fran start, tangent B). Nar mittbladet skar och maskinen rullar
+-- framat gar spridaren ner i flytlage, vinklas at motsatt hall och laggs over strangen
+-- som mittbladet lamnat. Den foljer det blad som passerade samma stalle, inte det
+-- nuvarande, och lyfts forst nar den kommit fram till dar mittbladet slutade.
+local G = {
+    ring = 3.85, lip = 0.10, half = 1.829, pin = 2.5, swivel = -2.52, edge = -3.72,
+    ratio = 0.59, turn = 26, slide = 0.33, over = 0.18, up = 18, gap = 7.7,
+}
+local gss = { auto = true, road = 0, left = 0, trimX = 0, trimA = 0, side = -1, first = 1, last = 0, log = {} }
+local function clamp(v, lim) return math.max(-lim, math.min(lim, v)) end
+local function gssClear()
+    gss.first, gss.last, gss.left, gss.log = 1, 0, 0, {}
+    gss.down = false
+end
+local function toward(id, rate, actual, target, band)
+    local e = target - actual
+    machine.ram(id):ask(math.abs(e) <= band and 0 or clamp(e / (rate * 0.16), 1), 1)
+end
+-- Mittbladets ena ande: lage i sidled och hojd over hjulens plan.
+local function bladeEnd(j, sign)
+    local s, b, h = math.rad(j.swing), math.rad(j.crossfall), math.rad(j.height)
+    local a = math.rad(j.turntable) - s
+    local u = j.traverse + sign * G.half
+    local x = math.cos(a) * u + math.sin(a) * G.lip + math.sin(s) * (6 - G.ring)
+    local z = G.ring - 6 - math.sin(a) * u + math.cos(a) * G.lip
+    local y = 0.93 + math.sin(b) * x - math.cos(b) * 0.93 - 0.95
+    return x, 0.95 + math.cos(h) * y - math.sin(h) * z, math.deg(a)
+end
+local function gssTarget(ref, j)
+    local turn = clamp(-ref.angle * G.ratio + gss.trimA, G.turn)
+    local b, a = math.rad(j.frame_pin), math.rad(turn + j.frame_pin)
+    local wing = ref.side > 0 and j.wing_left or j.wing_right
+    local half = 1.3725 + 0.61 * math.cos(math.rad(68 - wing))
+    local base = math.sin(b) * (G.swivel - G.pin) + math.sin(a) * (G.edge - G.swivel)
+    local w = math.min(1, math.abs(ref.angle) / 10)      -- rakt blad: mitt over mitt
+    local outer = (ref.x + ref.side * G.over - base) / math.cos(a) - ref.side * half
+    local mid = (ref.middle - base) / math.cos(a)
+    return turn, clamp(outer * w + mid * (1 - w) + gss.trimX, G.slide)
+end
+local function gssOff(text)
+    gss.auto = false
+    gssClear()
+    say(text)
+end
+local JOINTS = { "swing", "crossfall", "height", "turntable", "traverse", "frame_pin", "wing_left", "wing_right", "rear_lift", "rear_turn", "rear_slide" }
+local function rearFollow(dt)
+    if machine.pressed("gss_auto") then
+        if gss.auto then
+            gssOff("GSS HAND")
+        else
+            gss.auto, gss.trimA, gss.trimX = true, 0, 0
+            if machine.lever("gss_float") > 0.5 then machine.release("gss_float") end
+            say("GSS AUTO: foljer mittbladet")
+        end
+    end
+    if not gss.auto then return false end
+    if math.abs(lever("gss_height")) > 0.08 or machine.lever("gss_float") > 0.5 then
+        gssOff("GSS HAND, tryck B for auto")
+        return false
+    end
+    local v, j = machine.forward_speed(), {}
+    for _, n in ipairs(JOINTS) do
+        j[n] = machine.joint(n)
+        if not finite(j[n]) then
+            gssOff("GSS HAND: ingen signal")
+            return false
+        end
+    end
+    if not finite(v) then return false end
+    -- Reglagen finjusterar i auto i stallet for att kora cylindern direkt.
+    gss.trimX = clamp(gss.trimX + lever("gss_shift") * 0.08 * dt, G.slide)
+    gss.trimA = clamp(gss.trimA + lever("gss_angle") * 4 * dt, 10)
+    if v < -0.15 then gssClear() end
+
+    local xl, yl, angle = bladeEnd(j, 1)
+    local xr, yr = bladeEnd(j, -1)
+    if angle > 2 then gss.side = 1 elseif angle < -2 then gss.side = -1 end
+    local low, held = math.min(yl, yr), busy.mid_raise or holding or machine.lever("blade_float") > 0.5
+    if low < (held and 0.12 or 0.07) then
+        gss.cut = true
+    elseif low > (held and 0.22 or 0.14) then
+        gss.cut = false
+    end
+    local ds = v > 0.05 and v * dt or 0
+    gss.road = gss.road + ds
+    if gss.cut and ds > 0 then
+        gss.left = G.gap
+        local prev = gss.log[gss.last]
+        if not prev or gss.road - prev.road >= 0.1 then
+            gss.last = gss.last + 1
+            gss.log[gss.last] = { road = gss.road, angle = angle, side = gss.side, x = gss.side > 0 and xl or xr, middle = (xl + xr) / 2 }
+        end
+    else
+        gss.left = gss.left - ds
+    end
+    if gss.left <= 0 or gss.last < gss.first then
+        if gss.last >= gss.first then gssClear() end
+        toward("gss_raise", 6.6, j.rear_lift, G.up, 0.12)
+        machine.ram("gss_swing"):ask(0, 1)
+        machine.ram("gss_travel"):ask(0, 1)
+        return true
+    end
+    -- Lite forvarning, sa att cylindrarna hinner fram i tid.
+    local at = gss.road + math.min(0.5, v * 0.25) - G.gap
+    while gss.first < gss.last and gss.log[gss.first + 1].road <= at do
+        gss.log[gss.first] = nil
+        gss.first = gss.first + 1
+    end
+    local turn, slide = gssTarget(gss.log[gss.first], j)
+    toward("gss_swing", 8, j.rear_turn, turn, 0.12)
+    toward("gss_travel", 0.17, j.rear_slide, slide, 0.003)
+    if j.rear_lift <= 2 then gss.down = true end
+    if gss.down then
+        machine.ram("gss_raise"):float()
+    else
+        toward("gss_raise", 6.6, j.rear_lift, 0, 0.1)
+    end
+    return true
+end
+
+-- Forardisplayen. Skripten delar inga variabler, sa vardena skickas som vinklar
+-- pa sma dolda leder som render.luau laser av. Avrundas har, en gang.
+local function send(name, target)
+    local value = machine.joint("show_" .. name)
+    if not finite(value) then return end
+    local e = math.max(-99, math.min(99, target)) - value
+    machine.ram("send_" .. name):ask(math.abs(e) < 0.05 and 0 or math.max(-1, math.min(1, e / 4)), 1)
+end
+local function round(v) return math.floor(v + 0.5) end
+local function display(live)
+    local h, s = 0, 0
+    if live and level.error then h = level.pins and 2 or 1 end
+    if live and cross.target then
+        s = cross.frame and 2 or 1
+    elseif live and h == 2 and machine.grade("survey"):locked() then
+        s = 3
+    end
+    local float = live and machine.lever("blade_float") > 0.5 and 1 or 0
+    send("mode", 2 * (h + 3 * s + 12 * float + 24 * (live and extra and 1 or 0)))
+    send("gss", gss.auto and (gss.down and 8 or 4) or 0)
+    send("moved", h == 1 and 2 * level.moved or 0)
+    send("dev", h > 0 and 0.8 * round(-1000 * level.error) or 0)
+    send("want", (s == 1 or s == 2) and round(1000 * cross.target) or 0)
+    send("now", cross.now and round(1000 * cross.now) or 0)
+end
+
 function step(dt)
     if not finite(dt) or dt <= 0 then return end
     if not machine.running() or not machine.occupied() then
@@ -330,15 +479,18 @@ function step(dt)
         holding = false
         busy.bank_drive, busy.mid_raise = false, false
         if machine.lever("height_auto") > 0.5 then machine.release("height_auto") end
-        level.y, path.x = nil, nil
+        level.y, level.error, path.x = nil, nil, nil
         if machine.lever("slope_auto") > 0.5 then machine.release("slope_auto") end
         cross.target = nil
+        gssClear()
+        for _, id in ipairs({ "gss_raise", "gss_swing", "gss_travel" }) do machine.ram(id):ask(0, 1) end
         forget(lift)
         forget(tilt)
         for _, row in ipairs(shared) do
             drive(row[2], 0)
             drive(row[3], 0)
         end
+        display(false)
         return
     end
     layer()
@@ -370,5 +522,15 @@ function step(dt)
     crossHold(dt)
     -- I extralaget kor lyftreglaget skarvinkeln, da haller automatiken kvar hojden.
     gradeHold(not extra and not blocked.blade_height and math.abs(lever("blade_height")) > 0.08, dt)
-    if floating("gss_float", lever("gss_height")) then machine.ram("gss_raise"):float() end
+    if not rearFollow(dt) then
+        local u = lever("gss_height")
+        if floating("gss_float", u) then
+            machine.ram("gss_raise"):float()
+        else
+            machine.ram("gss_raise"):ask(u, 1)
+        end
+        machine.ram("gss_swing"):ask(lever("gss_angle"), 1)
+        machine.ram("gss_travel"):ask(lever("gss_shift"), 1)
+    end
+    display(true)
 end

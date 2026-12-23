@@ -32,7 +32,7 @@ roll_mass = 6400
 name = "rear"
 part = "rear"
 origin = [0, 1, 2.5]
-mass = 14400
+mass = 14370
 center_of_mass = [0, 1.2, 0.33]
 inertia_box = [0.95, 0.95, 1.9]
 solver = { velocity_steps = 16, position_steps = 6 }
@@ -199,6 +199,66 @@ center_of_mass = [1.6323, 0.22, -3.57]
 inertia_box = [0.4, 0.3, 0.4]
 shape = [{ box = [0.2825, 0.21, 0.025], at = [1.6811, 0.21, -3.5996], rot_deg = [0, -30, 0], grains = true }]
 cut = { sharpness = 0.045 }
+
+[[body]]
+name = "sig_gss"
+part = "sig_gss"
+origin = [-0.3, 1.12, 1.9]
+mass = 5
+center_of_mass = [-0.3, 1.12, 1.9]
+inertia_box = [0.18, 0.18, 0.18]
+drawn = "joint"
+shape = [{ box = [0.02, 0.02, 0.02], at = [-0.3, 1.12, 1.9], ground = false }]
+
+[[body]]
+name = "sig_mode"
+part = "sig_mode"
+origin = [-0.2, 1.12, 1.9]
+mass = 5
+center_of_mass = [-0.2, 1.12, 1.9]
+inertia_box = [0.18, 0.18, 0.18]
+drawn = "joint"
+shape = [{ box = [0.02, 0.02, 0.02], at = [-0.2, 1.12, 1.9], ground = false }]
+
+[[body]]
+name = "sig_moved"
+part = "sig_moved"
+origin = [-0.1, 1.12, 1.9]
+mass = 5
+center_of_mass = [-0.1, 1.12, 1.9]
+inertia_box = [0.18, 0.18, 0.18]
+drawn = "joint"
+shape = [{ box = [0.02, 0.02, 0.02], at = [-0.1, 1.12, 1.9], ground = false }]
+
+[[body]]
+name = "sig_dev"
+part = "sig_dev"
+origin = [0, 1.12, 1.9]
+mass = 5
+center_of_mass = [0, 1.12, 1.9]
+inertia_box = [0.18, 0.18, 0.18]
+drawn = "joint"
+shape = [{ box = [0.02, 0.02, 0.02], at = [0, 1.12, 1.9], ground = false }]
+
+[[body]]
+name = "sig_want"
+part = "sig_want"
+origin = [0.1, 1.12, 1.9]
+mass = 5
+center_of_mass = [0.1, 1.12, 1.9]
+inertia_box = [0.18, 0.18, 0.18]
+drawn = "joint"
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.1, 1.12, 1.9], ground = false }]
+
+[[body]]
+name = "sig_now"
+part = "sig_now"
+origin = [0.2, 1.12, 1.9]
+mass = 5
+center_of_mass = [0.2, 1.12, 1.9]
+inertia_box = [0.18, 0.18, 0.18]
+drawn = "joint"
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.2, 1.12, 1.9], ground = false }]
 
 [[joint]]
 name = "frame_pin"
@@ -388,6 +448,72 @@ max_deg = 38
 start_deg = 0
 
 [[joint]]
+name = "show_gss"
+kind = "hinge"
+parent = "rear"
+child = "sig_gss"
+at = [-0.3, 1.12, 1.9]
+axis = [0, 0, 1]
+min_deg = -100
+max_deg = 100
+start_deg = 0
+
+[[joint]]
+name = "show_mode"
+kind = "hinge"
+parent = "rear"
+child = "sig_mode"
+at = [-0.2, 1.12, 1.9]
+axis = [0, 0, 1]
+min_deg = -100
+max_deg = 100
+start_deg = 0
+
+[[joint]]
+name = "show_moved"
+kind = "hinge"
+parent = "rear"
+child = "sig_moved"
+at = [-0.1, 1.12, 1.9]
+axis = [0, 0, 1]
+min_deg = -100
+max_deg = 100
+start_deg = 0
+
+[[joint]]
+name = "show_dev"
+kind = "hinge"
+parent = "rear"
+child = "sig_dev"
+at = [0, 1.12, 1.9]
+axis = [0, 0, 1]
+min_deg = -100
+max_deg = 100
+start_deg = 0
+
+[[joint]]
+name = "show_want"
+kind = "hinge"
+parent = "rear"
+child = "sig_want"
+at = [0.1, 1.12, 1.9]
+axis = [0, 0, 1]
+min_deg = -100
+max_deg = 100
+start_deg = 0
+
+[[joint]]
+name = "show_now"
+kind = "hinge"
+parent = "rear"
+child = "sig_now"
+at = [0.2, 1.12, 1.9]
+axis = [0, 0, 1]
+min_deg = -100
+max_deg = 100
+start_deg = 0
+
+[[joint]]
 name = "guide_pin"
 kind = "articulation"
 parent = "front"
@@ -517,6 +643,13 @@ kind = "axis"
 ends = ["Flat", "Crown"]
 key = "7 / 8"
 stick = "left button 7 / left button 8"
+
+[[control]]
+name = "gss_auto"
+label = "Automatic GSS on/off"
+kind = "press"
+key = "B"
+stick = "right button 6"
 
 [[control]]
 name = "gss_float"
@@ -744,6 +877,54 @@ relief = 650000
 damping = 1.1
 rate_deg = 8.5
 
+[[ram]]
+name = "send_gss"
+joint = "show_gss"
+pump = "implement"
+rate_deg = 120
+relief = 100
+damping = 1.1
+
+[[ram]]
+name = "send_mode"
+joint = "show_mode"
+pump = "implement"
+rate_deg = 120
+relief = 100
+damping = 1.1
+
+[[ram]]
+name = "send_moved"
+joint = "show_moved"
+pump = "implement"
+rate_deg = 120
+relief = 100
+damping = 1.1
+
+[[ram]]
+name = "send_dev"
+joint = "show_dev"
+pump = "implement"
+rate_deg = 120
+relief = 100
+damping = 1.1
+
+[[ram]]
+name = "send_want"
+joint = "show_want"
+pump = "implement"
+rate_deg = 120
+relief = 100
+damping = 1.1
+
+[[ram]]
+name = "send_now"
+joint = "show_now"
+pump = "implement"
+rate_deg = 120
+relief = 100
+damping = 1.1
+
 [[steer]]
 name = "front_turn_steer"
 joint = "guide_pin.yaw"
@@ -847,11 +1028,12 @@ at = [0, 0.95, -2.26]
 through = [1, 0, 0]
 
 [model]
-inside = ["cabwheel", "lever_", "pedal_", "wiper_arm"]
+inside = ["cabwheel", "lever_", "pedal_", "wiper_arm", "hud_"]
+lit = ["hud_"]
 file = "fg2428.mesh"
 axes = ["left", "up", "forward"]
 rig = "fg2428_rig.toml"
-frames = [{ body = "front", at = [0, 0, 0] }, { body = "rear", at = [0, 1, 2.5] }, { body = "guide_carrier", at = [0, 0.675, 6.5] }, { body = "lift", at = [0, 0.95, 6] }, { body = "sway", at = [0, 0.95, 6] }, { body = "bank", at = [0, 0.93, 3.85] }, { body = "circle", at = [0, 0.8, 3.85] }, { body = "slide", at = [0, 0.4, 3.6] }, { body = "moldboard", at = [0, 0, 3.95] }, { body = "fb_lift", at = [0, 0.72, 7.35] }, { body = "fb_lean", at = [0, 0.72, 7.8] }, { body = "front_blade", at = [0, 0.6, 7.95] }, { body = "gss_swivel", at = [0, 0.88, -2.52] }, { body = "gss_arm", at = [0, 0.72, -2.74] }, { body = "gss_rail", at = [0, 0.42, -3.82] }, { body = "gss_r", at = [0, 0.42, -3.82] }, { body = "gss_l", at = [0, 0.42, -3.82] }, { body = "gss_wing_r", at = [-1.3725, 0.2, -3.72] }, { body = "gss_wing_l", at = [1.3725, 0.2, -3.72] }]
+frames = [{ body = "front", at = [0, 0, 0] }, { body = "rear", at = [0, 1, 2.5] }, { body = "guide_carrier", at = [0, 0.675, 6.5] }, { body = "lift", at = [0, 0.95, 6] }, { body = "sway", at = [0, 0.95, 6] }, { body = "bank", at = [0, 0.93, 3.85] }, { body = "circle", at = [0, 0.8, 3.85] }, { body = "slide", at = [0, 0.4, 3.6] }, { body = "moldboard", at = [0, 0, 3.95] }, { body = "fb_lift", at = [0, 0.72, 7.35] }, { body = "fb_lean", at = [0, 0.72, 7.8] }, { body = "front_blade", at = [0, 0.6, 7.95] }, { body = "gss_swivel", at = [0, 0.88, -2.52] }, { body = "gss_arm", at = [0, 0.72, -2.74] }, { body = "gss_rail", at = [0, 0.42, -3.82] }, { body = "gss_r", at = [0, 0.42, -3.82] }, { body = "gss_l", at = [0, 0.42, -3.82] }, { body = "gss_wing_r", at = [-1.3725, 0.2, -3.72] }, { body = "gss_wing_l", at = [1.3725, 0.2, -3.72] }, { body = "sig_gss", at = [-0.3, 1.12, 1.9] }, { body = "sig_mode", at = [-0.2, 1.12, 1.9] }, { body = "sig_moved", at = [-0.1, 1.12, 1.9] }, { body = "sig_dev", at = [0, 1.12, 1.9] }, { body = "sig_want", at = [0.1, 1.12, 1.9] }, { body = "sig_now", at = [0.2, 1.12, 1.9] }]
 color = [0.969, 0.737, 0]
 trim = [0.26, 0.275, 0.3]
 

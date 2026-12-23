@@ -9,7 +9,7 @@ VIEWS = {  # oga, mal (spelkoordinater), brannvidd
     "fram": ((6.8, 3.0, 13.5), (0, 1.15, 3.3), 42), "bak": ((-7.2, 3.6, -7.6), (0, 1.2, 1.6), 38), "bakv": ((6.6, 3.2, -7.4), (0, 1.1, 1.0), 38),
     "sida": ((-26, 2.2, 2.4), (0, 1.55, 2.4), 78), "topp": ((0.01, 26, 2.4), (0, 0, 2.4), 78), "rakfram": ((0, 1.7, 26), (0, 1.6, 3), 110),
     "hytt": ((0, 2.62, 1.36), (0, 1.75, 3.2), 17), "hytt2": ((.30, 2.72, 1.10), (-.35, 1.7, 2.3), 17), "hytt3": ((-.05, 2.55, 2.30), (.05, 1.9, 1.1), 16),
-    "ring": ((4.6, 2.5, 6.4), (0, .75, 3.8), 45), "nos": ((3.4, 2.2, 9.9), (0, .9, 7.6), 42), "gss": ((3.6, 2.1, -6.8), (0, .55, -3.3), 38), "motor": ((-4.2, 2.6, -3.4), (-.3, 1.4, -.2), 34)}
+    "ring": ((4.6, 2.5, 6.4), (0, .75, 3.8), 45), "nos": ((3.4, 2.2, 9.9), (0, .9, 7.6), 42), "gss": ((3.6, 2.1, -6.8), (0, .55, -3.3), 38), "skarm": ((0, 2.62, 1.42), (-.50, 2.03, 2.04), 62), "motor": ((-4.2, 2.6, -3.4), (-.3, 1.4, -.2), 34)}
 
 def load(path):
     d = open(path, "rb").read(); magic, ver, np_, nr, nv, ni = struct.unpack_from("<4s5I", d); assert magic == b"DIGM"
@@ -40,12 +40,25 @@ def poses(q):
         v = q.get(n, 0); a = Matrix.Translation(V(at)); T[c] = T[p] @ a @ (Matrix.Rotation(math.radians(v), 4, V(ax)) if kind == "hinge" else Matrix.Translation(V(ax) * v)) @ a.inverted()
     return T
 
+def hud(show):
+    """slackta delar enligt modens eget render.luau. show = givarnas vinklar"""
+    from lupa import LuaRuntime
+    lua = LuaRuntime(); turn = {}
+    lua.globals().machine = lua.table_from({"running": lambda: True, "forward_speed": lambda: 0.0, "joint": lambda n: show.get(n[5:], 9.0), "part": lambda n: lua.table_from({"turn": lambda _, d: turn.__setitem__(n, d)})})
+    lua.execute(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "render.luau")).read()); lua.globals().render(1 / 60)
+    return {n for n, d in turn.items() if n.startswith("hud_") and d == 180}
+
 def main():
     a = sys.argv[1:]; px, spp = 1400, 24
     for k in ("--px", "--spp"):
         if k in a: i = a.index(k); v = int(a[i + 1]); del a[i:i + 2]; px, spp = (v, spp) if k == "--px" else (px, v)
     path, out, views = a[0], a[1], a[2].split(","); q = {}
-    for x in a[3:]: k, v = x.split("="); q[k] = float(v)
+    show = None
+    for x in a[3:]:
+        k, v = x.split("=")
+        if k == "hud": show = dict(zip(("mode", "moved", "dev", "want", "now", "gss"), map(float, v.split(","))))
+        else: q[k] = float(v)
+    dark = hud(show or dict.fromkeys(("mode", "moved", "dev", "want", "now", "gss"), 0.0))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     parts, rng, d, vo, idx = load(path); T = poses(q); W = Matrix.Rotation(math.pi / 2, 4, "X"); names = [p[0] for p in parts]
     piv = []
@@ -61,7 +74,7 @@ def main():
         A, B = T[c[1]] @ V(c[2]), T[c[3]] @ V(c[4]); pin = T[c[1]].to_3x3() @ V(c[10]); r = lambda ax: Matrix(spec.aim(ax, pin)).transposed().to_4x4()
         cyl[c[0] + "_barrel"] = Matrix.Translation(A) @ r(B - A) @ Matrix.Translation(-V(c[2])); cyl[c[0] + "_rod"] = Matrix.Translation(B) @ r(A - B) @ Matrix.Translation(-V(c[4]))
     for pi, slot, i0, ic, v0 in rng:
-        if slot == 5: continue
+        if slot == 5 or names[pi] in dark: continue
         tr = idx[i0:i0 + ic]; nv = max(tr) + 1; vs, no = [], []
         for k in range(nv):
             x, y, z, nx, ny, nz, r, g, b, al = struct.unpack_from("<6f4B", d, vo + 28 * (v0 + k)); vs.append(V((x, y, z)) + piv[pi]); no.append((nx, ny, nz))
@@ -76,7 +89,7 @@ def main():
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); bpy.context.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = .02; cam.data.clip_end = 200
     os.makedirs(out, exist_ok=True)
     for v in views:
-        e, t, f = VIEWS[v]; b = lambda p: W @ (T["rear"] @ V(p) if v.startswith("hytt") else V(p)); e, t = b(e), b(t)
+        e, t, f = VIEWS[v]; b = lambda p: W @ (T["rear"] @ V(p) if v.startswith(("hytt", "skarm")) else V(p)); e, t = b(e), b(t)
         cam.data.lens = f; cam.matrix_world = Matrix.Translation(e) @ (t - e).to_track_quat("-Z", "Y").to_matrix().to_4x4()
         sc.render.filepath = os.path.abspath(os.path.join(out, v + ".jpg")); sc.render.image_settings.file_format = "JPEG"; bpy.ops.render.render(write_still=True)
 main()

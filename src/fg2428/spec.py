@@ -30,11 +30,14 @@ def wing(s, dx, y, dz, a=G_A0):
 
 
 
+# Displayens givare: sma dolda leder i hyttgolvet. work.luau staller vinkeln, render.luau laser den.
+SIGNALS = [("gss", -.30), ("mode", -.20), ("moved", -.10), ("dev", 0.0), ("want", .10), ("now", .20)]
+
 # namn, massa, tyngdpunkt, halva matt for troghet
 BODIES = [
     ("front", (0, 0, 0), 3600, (0, 1.55, 4.85), (0.55, 0.75, 2.2)),
     ("guide_carrier", (0, R, FRONT_Z), 1900, (0, R, FRONT_Z), (1.05, 0.25, 0.46)),
-    ("rear", PIN, 14400, (0, 1.20, 0.33), (0.95, 0.95, 1.9)),
+    ("rear", PIN, 14370, (0, 1.20, 0.33), (0.95, 0.95, 1.9)),
     ("lift", DRAW, 370, (0, .93, 4.9), (0.9, 0.4, 1.3)),
     ("sway", DRAW, 370, (0, .93, 4.6), (0.9, 0.4, 1.3)),
     ("bank", (0, .93, RING_Z), 260, (0, .93, RING_Z), (1.0, 0.4, 1.0)),
@@ -53,7 +56,7 @@ BODIES = [
     ("gss_l", (0, .42, GZ - .1), 65, (.7, .25, GZ - .15), (0.8, 0.4, 0.4)),
     ("gss_wing_r", (-G_HALF, .20, GZ), 30, wing(-1, .3, .22, 0), (0.4, 0.3, 0.4)),
     ("gss_wing_l", (G_HALF, .20, GZ), 30, wing(1, .3, .22, 0), (0.4, 0.3, 0.4)),
-]
+] + [("sig_" + n, (x, 1.12, 1.90), 5, (x, 1.12, 1.90), (.18, .18, .18)) for n, x in SIGNALS]
 ORIGIN = {b[0]: b[1] for b in BODIES}
 
 # namn, typ, foralder, barn, punkt, axel, min, max, start
@@ -75,7 +78,7 @@ JOINTS = [
     ("left_fold", "hinge", "gss_rail", "gss_l", (0, .02, GZ), (0, 0, -1), 0, 3, 0),
     ("wing_right", "hinge", "gss_r", "gss_wing_r", (-G_HALF, .20, GZ), (0, 1, 0), 0, G_A1 - G_A0, 0),
     ("wing_left", "hinge", "gss_l", "gss_wing_l", (G_HALF, .20, GZ), (0, -1, 0), 0, G_A1 - G_A0, 0),
-]
+] + [("show_" + n, "hinge", "rear", "sig_" + n, (x, 1.12, 1.90), (0, 0, 1), -100, 100, 0) for n, x in SIGNALS]
 
 # namn, kropp fast, punkt, kropp rorlig, punkt, cylinderror, kolvstang, bakat forbi fastet, ror-radie, stang-radie, stiftaxel
 CYLS = [

@@ -1,6 +1,6 @@
 # Dirt Town-mods
 
-## Veekmas FG 2428 6WD (alfa 7)
+## Veekmas FG 2428 6WD (alfa 8)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -19,6 +19,7 @@ Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med piv
 | Frontblad lyft | PageUp/PageDown | Frontblad lutning |
 | Spridare lyft, sväng, sida | I/K, U/O, Z/X | |
 | Spridare bombering 0-6° | 7/8 | Vingar in/ut (3,2-3,8 m) |
+| Spridarautomatik | B | |
 | Flytläge mittblad, spridare | N, M | |
 
 ### Höjdautomatik
@@ -40,6 +41,22 @@ Håller vägens lutning i sidled, även när bladet är snedställt.
 3. Tryck 9 igen för att köra för hand.
 
 Fungerar för sig eller ihop med höjdautomatiken. Fallet räknas från maskinen, så sidan byts när man vänder.
+
+### Spridarautomatik
+
+Spridaren följer mittbladet från start. Den sänks i flytläge när mittbladet når marken och maskinen rullar framåt, vinklas åt motsatt håll och lägger sig över strängen. Den lyfts vid backning och när den passerat stället där mittbladet lyftes.
+
+- U/O och Z/X finjusterar vinkel och sidoläge medan automatiken är på.
+- I/K eller M tar över för hand. B slår på eller av automatiken.
+- Bombering och vingar körs för hand.
+
+### Display i hytten
+
+Sitter vid högra stolpen och visar mittbladets automatik.
+
+- **Höjd:** läge, inställd ändring i cm, avvikelse i mm (minus = bladet är för lågt) och om bladet lyfter, sänker eller håller.
+- **Tvärfall:** läge, inställt och verkligt tvärfall i procent. Pilen pekar mot den lägre sidan.
+- **FLYT** och **EXTRA** lyser när de är på.
 
 Alla funktioner har även knappar för två joysticks.
 
