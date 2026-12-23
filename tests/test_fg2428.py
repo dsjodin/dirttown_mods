@@ -145,7 +145,8 @@ def test_script():
     lua = LuaRuntime(attribute_filter=None); R = {r["name"]: Ram() for r in doc["ram"]}; lev, pr = Levers(), set(); occ = [True]
     G = {"on": False, "e": 0.0, "lock": False, "c": 0.0}; J = dict.fromkeys(("height", "crossfall", "turntable", "swing", *(j["name"] for j in doc["joint"])), 0.0); P = {}; Y = {}; said = []; speed = [0.0]; F = [0.0]; J.update(height=12.0, rear_lift=18.0)
     vec = lambda v: lua.table_from(dict(zip("xyz", map(float, v))))
-    def body(n): return lua.table_from({"position": lambda _: vec(Y[n]), "up": lambda _: vec(P[n] @ (0, 1, 0)), "forward": lambda _: vec(P[n] @ (0, 0, 1))})
+    H = [None]
+    def body(n): return lua.table_from({"height": lambda _: H[0], "position": lambda _: vec(Y[n]), "up": lambda _: vec(P[n] @ (0, 1, 0)), "forward": lambda _: vec(P[n] @ (0, 0, 1))})
     def grade(n):
         assert n in [g["name"] for g in doc["grade_hold"]]
         return lua.table_from({"engaged": lambda _: G["on"], "locked": lambda _: G["lock"], "cross_error": lambda _: G["c"], "error": lambda _: G["e"], "let_go": lambda _: G.update(on=False)})
@@ -254,12 +255,12 @@ def test_script():
     run[0] = False; assert not screen()[0], "displayen ska slackna med motorn"; run[0] = True; lev.clear(); go(3)
     assert {n for n in names if n.startswith("hud_")} == {n for n in turn if n.startswith("hud_")}, "alla tecken ska styras"
     # konstanttryck: kraften vaxer med djupet, marken gungar och har ojamn hardhet, matvardet brusar
-    def press(bite, lag, target=30, seconds=25, hard=lambda s_: 1.0, start=.0, wave=.01):
+    def press(bite, lag, target=30, seconds=25, hard=lambda s_: 1.0, start=.0, wave=.01, ground=None):
         """bite: skardjup i m som ger malkraften. Returnerar kraften i kN och djupet"""
-        rng = np.random.default_rng(1); lev.clear(); go(3); J["height"] = 0.0; speed[0] = 1.5; F[0] = 1000.0 * target; go(240); lev["load_auto"] = 1; go(100); assert num_target() == target, said
+        rng = np.random.default_rng(1); lev.clear(); go(3); J["height"] = 0.0; speed[0] = 1.5; F[0] = 1000.0 * target; H[0] = ground and .34 - min(bite, .02); go(240); lev["load_auto"] = 1; go(100); assert num_target() == target, said
         depth, vel, out = start, 0.0, []
         for i in range(int(seconds * 60)):
-            s_ = 1.5 * i / 60; under = depth + wave * math.sin(2 * math.pi * s_ / 8)
+            s_ = 1.5 * i / 60; under = depth + wave * math.sin(2 * math.pi * s_ / 8) - (ground(s_) if ground else 0); H[0] = ground and .34 - under
             F[0] = 1000 * target * hard(s_) * max(0, under) / bite * (1 + .15 * rng.standard_normal())
             J["height"] = -math.degrees(depth / arm); go(); vel += (R["mid_raise"].u * k - vel) / 60 / lag; depth -= vel / 60; out.append((1e-3 * 1000 * target * hard(s_) * max(0, under) / bite, depth))
         return np.array(out)
@@ -270,6 +271,11 @@ def test_script():
             assert .55 < np.percentile(r, 2.5) and np.percentile(r, 97.5) < 1.55, (bite, lag); assert abs(r.mean() - 1) < .12
     o = press(.03, .1, hard=lambda s_: 1.0 if s_ < 20 else 2.0); assert abs(o[-300:, 0].mean() / 30 - 1) < .12 and o[-300:, 1].mean() < .7 * o[600:780, 1].mean(), "hardare mark: bladet ska ga grundare"
     o = press(9.0, .1); assert .1 < o[-1, 1] < .16, ("los mark: djupet ska begransas", o[-1])
+    flat = lambda s_: 0.0
+    o = press(9.0, .1, ground=flat); assert .05 < o[-1, 1] < .10, ("los mark: hogst 5 cm djupare an nar malet lastes", o[-1])
+    dip = lambda s_: .16 * min(1, max(0, s_ - 12) / 4)
+    o = press(.02, .1, ground=dip); assert abs(o[-300:, 0].mean() / 30 - 1) < .2, ("bladet ska folja marken ner i en svacka", o[-1])
+    o = press(.02, .1, ground=lambda s_: 1.0 if s_ > 12 else 0.0); assert .17 < o[-1, 1] < .24, ("over ett stup: sank inte hur langt som helst", o[-1]); H[0] = None
     o = press(.03, .1, start=-.15, seconds=20); assert abs(o[-120:, 0].mean() / 30 - 1) < .2, "bladet ska sanka sig till marken"
     speed[0] = 0.0; go(3); assert R["mid_raise"].u == 0 and lev["load_auto"] == 1, "haller still nar maskinen star"
     J["height"] = 0.0; Y.update(front=(0, 0, 0), moldboard=(0, .2, 0))

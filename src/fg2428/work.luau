@@ -179,6 +179,8 @@ end
 local LOAD_GAIN, LOAD_BAND = 0.25, 0.05
 local LOAD_MIN, LOAD_MAX = 0.5, 99                      -- kN, spelet ger ofta bara nagra fa kN
 local LOAD_DEEP = -0.12                                 -- m under hjulens plan: ga inte djupare
+local LOAD_HOLLOW = -0.20                               -- samma, nar hojden over marken ar kand
+local LOAD_DIG = 0.05                                   -- m djupare i marken an nar malet lastes
 local load = { age = 0, last = 0 }
 local bladeLow
 local function neat(f) return f < 9.95 and math.floor(f * 10 + 0.5) / 10 or math.floor(f + 0.5) end
@@ -198,6 +200,21 @@ local function readLoad(v, dt)
     load.force = load.force and load.force + (f - load.force) * math.min(1, dt / 0.1) or f
     load.shown = load.shown and load.shown + (f - load.shown) * math.min(1, dt / 0.6) or f
     return true
+end
+-- Bladets hojd over marken. Bara skillnaden mot nar malet lastes anvands.
+local function overGround()
+    if not pcall then return nil end
+    local ok, h = pcall(function() return machine.body("moldboard"):height() end)
+    if ok and finite(h) and math.abs(h) < 2 then return h end
+    return nil
+end
+-- Sant nar bladet inte far sankas mer.
+local function tooDeep()
+    local low = bladeLow()
+    if not low then return true end
+    local h = load.ground and overGround()
+    if not h then return low < LOAD_DEEP end
+    return h < load.ground - LOAD_DIG or low < LOAD_HOLLOW
 end
 -- J valjer hojdautomatik, J i extralaget konstanttryck. De delar cylindrar, sa bara en ar pa.
 local function chooseLift()
@@ -254,6 +271,7 @@ local function loadHold(dt)
         load.wait, load.time = nil, nil
         load.target = neat(math.min(LOAD_MAX, load.sum / load.count))
         load.last = 0
+        load.ground = overGround()
         say("KONSTANTTRYCK " .. kn(load.target))
     end
     -- Ner = hardare mot marken, som nar man kor bladet for hand.
@@ -268,8 +286,7 @@ local function loadHold(dt)
     if load.moving and load.force then
         local e = load.force / load.target - 1
         if math.abs(e) > LOAD_BAND then u = math.max(-LOAD_GAIN, math.min(0.35, LOAD_GAIN * e)) end
-        local low = bladeLow()
-        load.deep = u < 0 and (not low or low < LOAD_DEEP)
+        load.deep = u < 0 and tooDeep()
         if load.deep then u = 0 end
     else
         load.deep = false
