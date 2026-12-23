@@ -358,6 +358,61 @@ def test_script():
     lev.clear(); go(2); Y["moldboard"] = (0, 1, 0); Y["front"] = (0, 1, 0); lev["blade_height"] = 1; go(); assert up.u == 1; lev.clear(); go(2)
     lev["slope"] = 1; go(); occ[0] = False; go(); assert R["bank_drive"].u == 0
 
+def test_road():
+    """3D: svangd vag over ett kron med vaxlande tvarfall, markerad var 20:e meter och kord at bada hallen"""
+    from lupa import LuaRuntime
+    src = open(os.path.join(D, "work.luau")).read().replace("local SAY_GAP = 1.1", "local SAY_GAP = 0")
+    arm = float(re.search(r"ARM = ([\d.]+)", src)[1]); kl, kb = math.radians(4.4) * arm, math.radians(3.3)
+    R0 = 80.0; crown = lambda s: 1.2 * math.sin(math.pi * s / 120); fall = lambda s: .03 - .06 * min(1, max(0, (s - 40) / 40))
+    def at(s, side=0.0):                    # vansterkurva; side = m till vanster om linjen
+        a = s / R0; tx, tz = math.sin(a), math.cos(a); x, z = R0 * (1 - math.cos(a)), R0 * math.sin(a)
+        return x + side * tz, z - side * tx, tx, tz
+    def sim():
+        lua = LuaRuntime(attribute_filter=None); S = dict(s=0.0, side=0.0, back=False, v=0.0, lift=0.0, tilt=0.0, bump=0.0, t=0.0, vl=0.0, vb=0.0)
+        rams, lev, pr, said = {}, {}, set(), []; vec = lambda *v: lua.table_from(dict(zip("xyz", map(float, v))))
+        def pos(): x, z, tx, tz = at(S["s"], S["side"]); k = -1 if S["back"] else 1; return x, z, tx * k, tz * k
+        def grade_(): return (crown(S["s"] + .5) - crown(S["s"] - .5)) * (-1 if S["back"] else 1)
+        def body(n):
+            x, z, hx, hz = pos(); g = crown(S["s"]) + S["bump"]; p = grade_(); q = math.sqrt(1 + p * p)
+            y = g + S["lift"] if n == "moldboard" else g; r = S["tilt"]                      # plus = vanster hogst
+            f = (hx / q, p / q, hz / q); m = math.sqrt(1 + r * r); l = (hz / m, r / m, -hx / m); u = (f[1] * l[2] - f[2] * l[1], f[2] * l[0] - f[0] * l[2], f[0] * l[1] - f[1] * l[0])
+            return lua.table_from({"height": lambda _: None, "position": lambda _: vec(x, y, z), "up": lambda _: vec(*u), "forward": lambda _: vec(*f)})
+        def ram(n): r = rams.setdefault(n, Ram()); return lua.table_from({"ask": lambda _, u, p: r.ask(u, p), "float": lambda _: r.float(), "stroke": lambda _: 0.0, "rate": lambda _: .15})
+        J = lambda n: math.degrees(S["lift"] / arm) if n == "height" else math.degrees(S["tilt"]) if n == "crossfall" else 0.0
+        lua.globals().machine = lua.table_from({"ram": ram, "lever": lambda n: lev.get(n, 0.0), "forward_speed": lambda: S["v"], "cut_force": lambda: 0.0, "pressed": lambda n: n in pr, "release": lambda n: lev.pop(n, None),
+            "running": lambda: True, "occupied": lambda: True, "toast": lambda t: said.append(t), "body": body, "grade": lambda n: None, "joint": J})
+        lua.execute(src + "\nfunction state() return auto, road.error, #road.points, cross.on end"); step = lua.globals().step
+        def go(n=1, v=0.0, lag=.1, rough=.03):
+            S["v"] = v
+            for _ in range(n):
+                S["t"] += 1 / 60; S["s"] += (-1 if S["back"] else 1) * v / 60; S["bump"] = rough * math.sin(2 * math.pi * S["s"] / 8)
+                step(1 / 60)
+                S["vl"] += (rams["mid_raise"].u * kl - S["vl"]) / 60 / lag; S["vb"] += (rams["bank_drive"].u * kb - S["vb"]) / 60 / lag
+                S["lift"] += S["vl"] / 60; S["tilt"] += S["vb"] / 60
+        def key(k): lev["extra"] = 1.0; go(); pr.add(k); go(); pr.clear(); go()
+        def err(): x = crown(S["s"]) + S["bump"] + S["lift"] - crown(S["s"]) - fall(S["s"]) * S["side"]; return x
+        return S, lev, said, go, key, err, lambda: lua.globals().state()
+    S, lev, said, go, key, err, state = sim(); go(5)
+    key("slope_auto"); assert state()[0] is None and any("minst 2" in t for t in said), said
+    for s in range(0, 121, 20):
+        S.update(s=float(s), tilt=fall(s), lift=0.0, vl=0.0, vb=0.0); go(3, rough=0.0); key("gss_auto")
+    assert state()[2] == 7, said; key("gss_auto"); assert state()[2] == 7, "samma stalle ska ratta punkten"
+    assert not lev.get("extra") and any(t.startswith("3D PUNKT 7") for t in said)
+    for back, side, lag in ((False, 0, .1), (True, 0, .1), (False, 3, .1), (True, -3, .2)):
+        S.update(s=115.0 if back else 5.0, back=back, side=float(side), lift=.05, tilt=0.0, vl=0.0, vb=0.0, bump=0.0); go(3); key("slope_auto"); assert state()[0] == "road" and state()[1] is not None and state()[3], (said[-4:], state())
+        go(240, 1.0, lag); E, C = [], []
+        while (S["s"] > 8) if back else (S["s"] < 112): go(1, 1.9, lag); E.append(abs(err())); C.append(abs(S["tilt"] - (-1 if back else 1) * fall(S["s"])))
+        print("   3D %s, %+d m i sidled, hydraulik %.1f s: hojd %.0f mm i snitt, %.0f mm som mest, fall %.2f procentenheter som mest" % ("tillbaka" if back else "fram", side, lag, 1000 * sum(E) / len(E), 1000 * max(E), 100 * max(C)))
+        assert max(E) < .04 and sum(E) / len(E) < .015 and max(C) < .006
+        go(420, 1.9); assert state()[0] == "road" and state()[1] is None and not state()[3], "efter linjens ande ska hyveln vanta"; key("slope_auto"); assert state()[0] is None
+    assert any(t.startswith("BETYG HOJD: BRA") for t in said) and any(t.startswith("BETYG FALL: BRA") for t in said), [t for t in said if "BETYG" in t]
+    # tryck flyttar linjen, halls Upp inne tar foraren over; for hogt blad: vanta
+    S.update(s=30.0, back=False, side=0.0, lift=0.0, tilt=fall(30), vl=0.0, vb=0.0); go(3); key("slope_auto"); lev["blade_height"] = 1.0; go(2); lev.clear(); go(200, 0.0, rough=0.0); assert abs(err() - .01) < .006, err()
+    lev["blade_height"] = 1.0; go(40); assert state()[0] is None; lev.clear(); go(5)
+    S.update(lift=.8, vl=0.0); go(3); key("slope_auto"); assert state()[0] == "road" and state()[1] is None and any("VANTAR: sank" in t for t in said), said[-3:]
+    lev["blade_height"] = -1.0; go(260); lev.clear(); go(200, rough=0.0); assert state()[1] is not None and abs(err()) < .01, "3D ska ta vid nar bladet har sankts"
+    S["side"] = 12.0; go(5); assert state()[1] is None; key("frame_centre"); assert state()[0] is None and state()[2] == 0
+
 def test_messages():
     """spelet kastar meddelanden inom 1 s fran det forra: inget viktigt far ga forlorat"""
     src = open(os.path.join(D, "work.luau")).read(); a = src.index("local SAY_GAP"); b = src.index("\nend\n", src.index("local function say(")) + 5

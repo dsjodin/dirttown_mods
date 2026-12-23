@@ -1,6 +1,6 @@
 # Dirt Town-mods
 
-## Veekmas FG 2428 6WD (alfa 19)
+## Veekmas FG 2428 6WD (alfa 20)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -51,6 +51,18 @@ Håller vägens lutning i sidled, även när bladet är snedställt.
 3. Tryck 9 igen för att köra för hand.
 
 Fungerar för sig eller ihop med höjdautomatiken. Fallet räknas från maskinen, så sidan byts när man vänder.
+
+### 3D-maskinstyrning
+
+Hyveln håller höjd och tvärfall mot en linje som man själv lägger ut längs vägen.
+
+- **0 och sedan L** markerar en punkt: mittbladets läge, höjd och tvärfall just då. Är höjd- eller tvärfallsautomatiken på används deras inställda värden. En ny punkt inom 2 m ersätter den förra. Högst 80 punkter.
+- **0 och sedan 9** slår på och av. Minst två punkter krävs.
+- **0 och sedan Home** rensar linjen.
+
+Mellan punkterna läggs en mjuk kurva i plan och höjd, och tvärfallet övergår jämnt. Tre punkter i en kurva räcker oftast. Hyveln kan köra linjen åt båda hållen, och upp till 8 m i sidled: höjden följer då tvärfallet ut från linjen.
+
+**Upp/Ner** flyttar hela linjen 1 cm per tryck och **Vänster/Höger** ändrar fallet 0,5 %. Hålls Upp/Ner inne längre än en halv sekund stängs 3D av. Displayen visar 3D i grönt när bladet följer linjen, och i orange när hyveln väntar: bladet är utanför linjen eller mer än 35 cm från den i höjd. Då körs bladet för hand. Linjen finns kvar tills spelet eller modden laddas om.
 
 ### Spridarautomatik
 

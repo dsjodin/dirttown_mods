@@ -417,7 +417,7 @@ for y in (.182, 0, -.182): m.loft(B, "black", [[hp(a * .035, y + b * .022, z) fo
 
 f = unit(.182, .100, "face")               # mittblad
 word(f, "H\u00d6JD", L1, .066, .0215, "hudw"); word(f, "FALL", L2, .066, .0215, "hudw"); divider(f, -.066, .082)
-pills(-.050, .066, .040, (("hoff", "AV", "hudq"), ("hauto", "AUTO", "hudg"), ("hpins", "PINNAR", "hudo")))
+pills(-.050, .066, .040, (("hoff", "AV", "hudq"), ("hauto", "AUTO", "hudg"), ("hpins", "PINNAR", "hudo"), ("hroad", "3D", "hudg"), ("hwait", "3D", "hudo")))
 pills(.120, .066, .040, (("soff", "AV", "hudq"), ("sauto", "AUTO", "hudg"), ("sframe", "RAM", "hudo"), ("spins", "PINNAR", "hudo")))
 value(f, "ma", "mb", L1, .019, "hudg", "M\u00c5L", "cm", sign="m"); value(f, "da", "db", L1, -.037, "hudw", "FEL", "mm", sign="d")
 value(f, "wa", "wb", L2, .019, "hudg", "M\u00c5L", "%", arrow="w", dot="w_dot"); value(f, "na", "nb", L2, -.037, "hudw", "\u00c4R", "%", arrow="n", dot="n_dot")

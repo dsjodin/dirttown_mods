@@ -689,7 +689,7 @@ stick = "left button 7 / left button 8"
 
 [[control]]
 name = "gss_auto"
-label = "Automatic GSS on/off"
+label = "Automatic GSS on/off (extra: 3D mark point)"
 kind = "press"
 key = "L"
 stick = "right button 6"
@@ -719,7 +719,7 @@ stick = "left button 9"
 
 [[control]]
 name = "slope_auto"
-label = "Automatic cross slope"
+label = "Automatic cross slope (extra: 3D on/off)"
 kind = "press"
 key = "9"
 stick = "left button 4"
@@ -757,7 +757,7 @@ stick = "left button 1"
 
 [[control]]
 name = "frame_centre"
-label = "Centre frame articulation"
+label = "Centre frame articulation (extra: 3D clear)"
 kind = "press"
 key = "Home"
 pad = "d-pad up"
