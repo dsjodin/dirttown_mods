@@ -54,6 +54,8 @@ def main():
     a = sys.argv[1:]; px, spp = 1400, 24
     for k in ("--px", "--spp"):
         if k in a: i = a.index(k); v = int(a[i + 1]); del a[i:i + 2]; px, spp = (v, spp) if k == "--px" else (px, v)
+    tool = a.pop(a.index("--tool") + 1) if "--tool" in a else None
+    if tool: a.remove("--tool")
     path, out, views = a[0], a[1], a[2].split(","); q = {}
     show = None
     for x in a[3:]:
@@ -75,7 +77,9 @@ def main():
     for c in spec.CYLS:
         A, B = T[c[1]] @ V(c[2]), T[c[3]] @ V(c[4]); pin = T[c[1]].to_3x3() @ V(c[10]); r = lambda ax: Matrix(spec.aim(ax, pin)).transposed().to_4x4()
         cyl[c[0] + "_barrel"] = Matrix.Translation(A) @ r(B - A) @ Matrix.Translation(-V(c[2])); cyl[c[0] + "_rod"] = Matrix.Translation(B) @ r(A - B) @ Matrix.Translation(-V(c[4]))
-    for pi, slot, i0, ic, v0 in rng:
+    jobs = [(names, piv, d, vo, idx, r) for r in rng]
+    if tool: tp, tr_, td, tvo, tidx = load(tool); jobs += [(["head"] * len(tp), [tp[0][2]] * len(tp), td, tvo, tidx, r) for r in tr_]
+    for names, piv, d, vo, idx, (pi, slot, i0, ic, v0) in jobs:
         if slot == 5 or names[pi] in dark: continue
         tr = idx[i0:i0 + ic]; nv = max(tr) + 1; vs, no = [], []
         for k in range(nv):

@@ -5,6 +5,7 @@ sys.path[:0] = [HERE, os.path.join(ROOT, "tools")]
 from meshkit import Model, V, frame
 from mathutils import Matrix
 from spec import *
+import tools
 
 m = Model(); S = (1, -1)
 _par = {j[3]: None for j in JOINTS}
@@ -308,41 +309,13 @@ for s in S:
     m.text(c, "black", "engcon", (s * .386, TA - .108, .13), (0, 0, -s), (0, 1, 0), .085, .004)
     m.text("hitch", "black", "EC333", (s * .307, Y0 - .07, -.20), (0, 0, -s), (0, 1, 0), .060, .003)
 for i in range(4): m.tube("hitch", "black", [(-.10 + i * .065, Y0 - .03, -.26), (-.12 + i * .08, Y0 - .20, -.44), (-.10 + i * .065, TA - .06, -.40)], .015, 8, 5)
-c = "bucket"; RY, PY = -H_ROTOR, -H_PIN
+c = "head"; RY, PY = -H_ROTOR, -H_PIN
 m.cyl(c, "dark", (0, RY, 0), (0, RY - .035, 0), .345, n=48, bevel=.004)
 for i in range(24): t = 2 * math.pi * i / 24; m.bolts(c, [(.30 * math.cos(t), RY - .035, .30 * math.sin(t))], (0, -1, 0), .011)
 for s in S:                                  # undre S80-faste
     m.side(c, "eyel", [(-.36, RY - .03), (.24, RY - .03), (.33, RY - .07), (.36, PY + .06), (.27, PY + .045), (.24, PY), (.27, PY - .045), (.40, PY - .02), (.41, PY - .05), (.34, PY - .10), (-.12, PY - .14), (-.17, PY + .02), (-.22, PY + .045), (-.30, PY + .02), (-.31, PY - .06), (-.24, PY - .12), (-.29, PY - .15), (-.38, PY - .08), (-.39, RY - .10)], s * .235, s * .285, .006)
-m.box(c, "eyel", (0, RY - .11, 0), (.24, .06, .22), bevel=.01); m.cyl(c, "steel", (-.36, PY, -pa), (.36, PY, -pa), .045, n=20); m.cyl(c, "steel", (-.36, PY, pa), (.36, PY, pa), .045, n=20)
+m.box(c, "eyel", (0, RY - .11, 0), (.24, .06, .22), bevel=.01)
 m.xf = None
-
-# ================================================================ SKOPA, 1,65 m bred, profil ur Volvos ritning
-off = V(DOWN) * H_PIN; bk = lambda px, py: tuple((V(on_bucket(px, py)) + off))[:0:-1]
-shell = [bk(*p) for p in ((560, 409), (605, 405), (650, 402), (687, 402), (712, 408), (732, 422), (746, 445), (753, 472), (752, 500), (746, 530), (735, 556))]
-HB = .80
-def skin(pts, t):                            # ytterplat med tjocklek inat
-    n = len(pts); cen = bk(640, 500); q = []
-    for i in range(n):
-        a, b = V((0, *pts[max(0, i - 1)])), V((0, *pts[min(n - 1, i + 1)])); d = (b - a).normalized(); nn = V((0, -d.z, d.y))
-        if nn.dot(V((0, *cen)) - V((0, *pts[i]))) < 0: nn = -nn
-        q.append((pts[i][0] + nn.y * t, pts[i][1] + nn.z * t))
-    return q
-m.side(c, "vgrey", shell + skin(shell, .025)[::-1], -HB, HB, 0)
-for x in (-.55, -.18, .18, .55): st = shell[1:9]; m.side(c, "dark", st + skin(st, -.018)[::-1], x - .05, x + .05, 0)           # slitplat
-wall = [bk(*p) for p in ((540, 430), (545, 412), (605, 405), (650, 402), (687, 402), (712, 408), (732, 422), (746, 445), (753, 472), (752, 500), (746, 530), (735, 556), (700, 578), (672, 580), (650, 560), (632, 540), (603, 500), (600, 478))]
-for s in S:
-    m.side(c, "vgrey", wall, s * (HB - .028), s * (HB + .002), .003)
-    m.side(c, "dark", [bk(*p) for p in ((538, 432), (545, 418), (572, 432), (608, 470), (622, 500), (650, 545), (640, 552), (603, 500), (598, 480))], s * (HB + .002), s * (HB + .024), .003)
-    for px, py in ((575, 445), (600, 475), (618, 510)): z, y = bk(px, py)[0], bk(px, py)[1]; m.side(c, "steel", [bk(px - 26, py + 8), bk(px + 4, py - 14), bk(px + 12, py + 4), bk(px - 8, py + 22)], s * (HB + .024), s * (HB + .044), .004)
-    ear = [bk(*p) for p in ((735, 556), (752, 500), (715, 500), (672, 545), (650, 560), (645, 590), (655, 612), (680, 612), (700, 590), (722, 568), (740, 573), (756, 560))]
-    for x in (.31, .355): m.side(c, "vgrey", ear, s * (x - .016), s * (x + .016), .004)
-topp = [bk(*p) for p in ((735, 556), (700, 578), (672, 580), (650, 560))]; m.side(c, "vgrey", topp + skin(topp, .025)[::-1], -HB, HB, 0)
-lip = [bk(540, 411), bk(575, 404), bk(575, 412), bk(540, 418)]; m.side(c, "steel", lip, -HB, HB, .003)
-for i in range(5):                           # fem tander
-    x = -.72 + i * .36; m.side(c, "dark", [bk(*p) for p in ((545, 404), (580, 402), (580, 416), (545, 420), (525, 416), (525, 407))], x - .062, x + .062, .012)
-    z0, y0 = bk(528, 411); z1, y1 = bk(487, 408); d = V((0, y1 - y0, z1 - z0)).normalized(); q = V((0, -d.z, d.y)); a, b = V((x, y0, z0)), V((x, y1, z1))
-    m.loft(c, "steel", [[p + V((sx * w, 0, 0)) + q * sy * t for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for p, w, t in ((a - d * .02, .050, .036), (a.lerp(b, .5), .042, .024), (b, .034, .006))], .004)
-    if i < 4: m.side(c, "dark", [bk(*p) for p in ((538, 407), (570, 403), (570, 414), (538, 419))], x + .10, x + .26, .008)
 
 # ================================================================ CYLINDRAR (ritas i spelets grundriktning)
 for nm, ba, pa_, bb, pb, tube_, rod, backw, r1, r2, ax in CYLS:
@@ -359,5 +332,5 @@ for nm, ba, pa_, bb, pb, tube_, rod, backw, r1, r2, ax in CYLS:
     m.xf = laid(b, -d); m.cyl(sh, "chrome", b - d * rod, b - d * r2 * .5, r2, n=24); m.cyl(sh, cm, b - ax * r1 * .85, b + ax * r1 * .85, r2 * 1.75, n=24, bevel=.005); m.xf = None
 
 if __name__ == "__main__":
-    out = os.path.join(ROOT, "mods", "ec400"); os.makedirs(out, exist_ok=True); p = os.path.join(out, "ec400.mesh"); st = m.write(p)
+    out = os.path.join(ROOT, "mods", "ec400"); os.makedirs(out, exist_ok=True); p = os.path.join(out, "ec400.mesh"); st = m.write(p); tools.main(out)
     print("trianglar", sum(st.values()), "delar", len(m.parts), "MB %.1f" % (os.path.getsize(p) / 1e6)); print(sorted(st.items(), key=lambda k: -k[1])[:8])

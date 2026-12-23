@@ -114,3 +114,4 @@ Modellen är ritad efter Volvos och engcons måttritningar, med hytt, hydraulik,
 
 - `src/ec400/spec.py`: mått, leder och cylindrar. `src/ec400/check_geometry.py` jämför med Volvos räckvidd, djup och cylinderslag.
 - `src/ec400/build.py`: bygger `mods/ec400/ec400.mesh`.
+- `src/ec400/tools.py`: redskapen, var sin fil i `mods/ec400`: grävskopa 1,6 m, planeringsskopa 2,2 m och avjämningsbalk 3,0 m. De ska hakas på i S80-fästet under tiltrotatorn.

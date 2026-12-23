@@ -90,7 +90,7 @@ BODIES = [
     ("chassis", (0, .55, 0), 15200, (0, 0, 0)), ("house", (0, 1.85, -1.05), 16200, (0, SLEW_Y, 0)),
     ("boom", (0, 2.75, 3.0), 3300, BF), ("arm", on_arm(1.0, .25), 1750, A),
     ("rocker", on_arm(2.4, .2), 120, L), ("link", K, 110, K), ("hitch", tool(0, 0, .25), 750, T),
-    ("tilt", tool(0, 0, .80), 450, TILT_O), ("bucket", tool(0, .1, 1.55), 1450, ROTOR_O),
+    ("tilt", tool(0, 0, .80), 450, TILT_O), ("head", tool(0, 0, H_PIN), 200, ROTOR_O),
 ]
 UP = (-1, 0, 0)
 JOINTS = [   # namn, sort, foralder, barn, punkt, axel, min, max, start
@@ -101,7 +101,7 @@ JOINTS = [   # namn, sort, foralder, barn, punkt, axel, min, max, start
     ("link_turn", "hinge", "rocker", "link", K, UP, -150, 150, 0),
     ("bucket_curl", "hinge", "arm", "hitch", T, UP, -128, 50, -75),
     ("tilt_turn", "hinge", "hitch", "tilt", TILT_O, ALONG, -45, 45, 0),
-    ("rotor", "hinge", "tilt", "bucket", ROTOR_O, DOWN, -180, 180, 0),
+    ("rotor", "hinge", "tilt", "head", ROTOR_O, DOWN, -180, 180, 0),
 ]
 _bp = lambda x: (x, BF[1] + BP[0], BF[2] + BP[1])
 X = (1, 0, 0)
