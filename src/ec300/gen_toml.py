@@ -4,7 +4,7 @@ import bpy  # noqa: laddas fore mathutils
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
 from spec import *
 from tools import SHELL, PLAN, bk
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 1
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 2
 f = lambda v: (("%.4f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v).lower() if isinstance(v, bool) else str(v)).replace("-0,", "0,") if v != 0 or isinstance(v, bool) else "0"
 arr = lambda t: "[" + ", ".join(f(float(x)) for x in t) + "]"
 o = []; w = o.append; q = lambda s: '"%s"' % s
@@ -25,18 +25,18 @@ SHAPES = {
     "boom": [beam((.12, .35), (1.02, 2.45), .19, .24, NG + G), beam((1.02, 2.65), (.12, 5.75), .19, .20, NG + G)],
     "arm": [box((.17, .85, .17), on_arm(.95, .12), 0, NG + G)],
     "hitch": [box((.20, .08, .18), tool(0, 0, .17), 0, NG)], "tilt": [box((.18, .05, .18), tool(0, 0, .80), 0, NG)], "head": [box((.14, .05, .14), ROTOR_O, 0, NG)],
-    **{k: [box((.08, .04, .08), RING, 0, NG)] for k in ("ring_a", "ring_b")}, **{k: [box((.05, .05, .05), ROTOR_O, 0, NG)] for k in ("rot_a", "rot_b")},
+    **{k: [box((.08, .04, .08), RING, 0, NG)] for k in ("ring_a", "ring_b")}, **{k: [box((.05, .05, .05), ROTOR_O, 0, NG)] for k in ("rot_a", "rot_b", "rot_c")},
 }
 INERTIA = {  # de sma mellandelarna far storre troghet an i verkligheten, annars skakar kedjan nar skopan ar full (docs/lardomar.md)
-    "ring_a": (9000, 13000, 9000), "ring_b": (7000, 10000, 7000), "boom": (9500, 9500, 900), "arm": (1700, 1700, 300), "hitch": (420, 420, 420), "tilt": (380, 380, 380), "rot_a": (340, 360, 340), "rot_b": (340, 360, 340), "head": (340, 360, 340)}
-SMALL = ("ring_a", "ring_b", "rot_a", "rot_b", "hitch", "tilt", "head")
+    "ring_a": (9000, 13000, 9000), "ring_b": (7000, 10000, 7000), "boom": (9500, 9500, 900), "arm": (1700, 1700, 300), "hitch": (420, 420, 420), "tilt": (380, 380, 380), "rot_a": (340, 360, 340), "rot_b": (340, 360, 340), "rot_c": (340, 360, 340), "head": (340, 360, 340)}
+SMALL = ("ring_a", "ring_b", "rot_a", "rot_b", "rot_c", "hitch", "tilt", "head")
 w("# Volvo EC300 med engcon EC333. GENERERAD av src/ec300/gen_toml.py. Andra i src, inte har.\n# x vanster, y upp, z framat. Marken mitt under svangkransen ar noll.")
 w('name = "Volvo EC300 engcon"'); table("scripts", step=q("work.luau"), render=q("render.luau"), cab=q("cab.luau"))
 for n, com, mass, at in BODIES:
     kv = dict(name=q(n))
     if n != "chassis": kv["origin"] = at
     if n not in ("ring_a", "ring_b"): kv["part"] = q(n)
-    if n in ("boom", "arm", "hitch", "tilt", "rot_a", "rot_b", "head"): kv["drawn"] = q("joint")
+    if n in ("boom", "arm", "hitch", "tilt", "rot_a", "rot_b", "rot_c", "head"): kv["drawn"] = q("joint")
     kv.update(mass=mass, center_of_mass=com)
     if n == "chassis": kv.update(inertia_box=(1.55, .35, 2.4), friction=.6, damping="{ linear = 0.05, angular = 0.75 }", hull=True)
     elif n == "house": kv.update(inertia_box=(1.40, .85, 2.0), friction=.6, damping="{ linear = 0.05, angular = 0.50 }", sleeps=False, solver="{ velocity_steps = 40, position_steps = 8 }")
@@ -53,6 +53,7 @@ ram("arm", "arm_ctrl", 30.0, 21000, 4.0, 2.8, True, force=588000, lever=.95)
 ram("curl", "bucket_ctrl", 48.0, 2600, 1.9, 4.0, True, force=513000, lever=.62)
 ram("tilt", "tilt_ctrl", 32.0, 900, 1.1, 3.0, False, relief=130000)
 for n in ("rotor", "rotor_b", "rotor_c"): ram(n, "rotor_ctrl", 22.0, 900, 1.1, 3.0, False, relief=110000)
+ram("grip", "bucket_ctrl", 5.0, 900, 1.1, 3.0, False, relief=600000)
 table("[track_pair]", name=q("tracks"), x=GAUGE / 2, axle_y=AXLE_Y, stations=16, spacing=round(TUMBLER / 15, 4), radius=AXLE_Y, width=SHOE, seat=.002, friction=1.35, keyed=1.0, shear_gain=.15, wear=0, flat_length=TUMBLER / 2,
       longitudinal_friction=1.8, lateral_friction=.48, rolling_resistance=.04, compact_depth=.02)
 table("[engine]", name=q("engine"), seat=q("cab"), start_s=1.15, idle_rpm=800, rated_rpm=1800, power=260000, governor='{ range = "range.position", range_rpm = [1150, 1400, 1600], load_rpm = 350, demand = "drive.push", demand_free = 0.25, demand_full = 0.70 }')
@@ -74,7 +75,7 @@ control("track_l", "Left track", "axis", ("W / S", "D / A"), ("reverse", "forwar
 control("track_r", "Right track", "axis", ("W / S", "A / D"), ("reverse", "forward"), "RT / RB", "pedals x")
 control("range", None, "select", positions=(.35, .643, 1.0), start=2)
 control("lock", "Attachment lock", "press", "Y", stick="right button 3")
-table("bracket", body=q("head"), bar=BAR, curl=q("curl_ram"), release='{ joint = "arm", min_deg = %d }' % (JOINTS[4][6] - 4), lock=q("lock.value"), lock_reach=.45, assist_s=.5, ask_reach=5.0, keep_reach=10.0)
+table("bracket", body=q("head"), bar=BAR, curl=q("grip_ram"), release='{ joint = "arm", min_deg = %d }' % (JOINTS[4][6] - 4), lock=q("lock.value"), lock_reach=.45, assist_s=.5, ask_reach=5.0, keep_reach=10.0)
 for z, side in ((.80, "front"), (-.80, "rear")):
     for s in (1, -1): table("[recovery]", body=q("chassis"), side=q(side), at=(s * .45, .60, z), through=(1, 0, 0), drawn=False)
 table("model", file=q("ec300.mesh"), rig=q("ec300_rig.toml"), axes='["left", "up", "forward"]', offset=(0, 0, 0), frames='[{ body = "house" }]', inside='["cab_stick_l", "cab_stick_r", "cab_pedal_l", "cab_pedal_r"]', see=True, color=(.984, .733, .063), trim=(.235, .239, .231))

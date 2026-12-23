@@ -341,7 +341,7 @@ c = "tilt"
 m.loft(c, "eyel", [[V((x, y, z)) for x, z in ((-hx, -hz), (hx, -hz), (hx, hz), (-hx, hz))] for y, hx, hz in ((TA + .06, .16, .28), (TA + .02, .24, .31), (TA - .06, .37, .32), (TA - .155, .385, .32))], .014)
 m.cyl(c, "steel", (0, TA, -.34), (0, TA, .34), .060, n=20); m.box(c, "dark", (0, TA + .10, .02), (.13, .07, .17), bevel=.015); m.cyl(c, "eyel", (0, TA - .15, 0), (0, -H_ROTOR + .0, 0), .33, n=48, bevel=.004)
 m.cyl(c, "dark", (.30, TA - .08, -.22), (.43, TA - .08, -.22), .072, n=24, bevel=.01)
-for k in ("rot_a", "rot_b"): m.cyl(k, "dark", (0, -H_ROTOR + .02, 0), (0, -H_ROTOR - .02, 0), .20, n=20)
+for k in ("rot_a", "rot_b", "rot_c"): m.cyl(k, "dark", (0, -H_ROTOR + .02, 0), (0, -H_ROTOR - .02, 0), .20, n=20)
 for s in S:
     m.box(c, "eyel", (s * .33, -H_TR - .507, 0), (.040, .055, .085), bevel=.01); m.cyl(c, "steel", (s * .33, -H_TR - .507, -.10), (s * .33, -H_TR - .507, .10), .030, n=16)
     m.text(c, "black", "engcon", (s * .386, TA - .108, .13), (0, 0, -s), (0, 1, 0), .085, .004)

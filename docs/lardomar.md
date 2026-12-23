@@ -25,6 +25,7 @@ Utläst ur en bandgrävare från Steam Workshop som fungerar i spelet. Vår egen
 - I riggen är `[path]` larvens bana sedd från sidan, med (z, y)-punkter jämnt fördelade från nere fram, framåt, upp och bakåt. Varje platta är en egen del ritad platt mot marken, och `phase_m` är dess plats längs banan.
 - En led klarar inte mer än ±175 grader. Tre leder i rad med lätta mellandelar ger drygt ett varv åt varje håll.
 - Spelets redskap har öppningen framåt. Fästet på en grävare måste därför ritas bakvänt och vridas 180 grader av leder i startläget. Här gör rotorn det.
+- `[bracket]` nekas om cylindern i `curl` inte vrider just den led som bär fästets kropp (sett i spelet). Med tilt och rotor under skopcylindern behövs därför en egen led vid stiftet. Vår rör sig bara en halv grad.
 - Mellandelar mellan två leder ska få mycket större tröghet än i verkligheten (`inertia`), annars blir kedjan svag när skopan är full.
 - Delar som ett skript vrider med `:turn` behöver en tom underdel med namnet `<del>_axis` som visar axeln, och `<del>_axis2` för en andra axel.
 

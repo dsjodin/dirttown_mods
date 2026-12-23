@@ -97,7 +97,7 @@ RING = (0, SLEW_Y, 0)
 BODIES = [
     ("chassis", (0, .38, 0), 11000, (0, 0, 0)), ("ring_a", RING, 900, RING), ("ring_b", RING, 750, RING), ("house", (0, 1.60, -1.05), 11900, RING),
     ("boom", rot((0, 2.75, 3.0), BF, BOOM0), 2450, BF), ("arm", on_arm(1.05, .25), 1500, A), ("hitch", tool(0, 0, .25), 500, T),
-    ("tilt", tool(0, 0, .80), 420, TILT_O), ("rot_a", ROTOR_O, 200, ROTOR_O), ("rot_b", ROTOR_O, 200, ROTOR_O), ("head", ROTOR_O, 250, ROTOR_O),
+    ("tilt", tool(0, 0, .80), 420, TILT_O), ("rot_a", ROTOR_O, 200, ROTOR_O), ("rot_b", ROTOR_O, 200, ROTOR_O), ("rot_c", ROTOR_O, 200, ROTOR_O), ("head", ROTOR_O, 200, BAR),
 ]
 UP, X = (-1, 0, 0), (1, 0, 0)
 JOINTS = [   # namn, sort, foralder, barn, punkt, axel, min, max, start. Tre leder i rad for svang och rotor: en led klarar bara +-180 grader
@@ -106,7 +106,8 @@ JOINTS = [   # namn, sort, foralder, barn, punkt, axel, min, max, start. Tre led
     ("arm", "hinge", "boom", "arm", A, UP, -60 + BOOM0, 70 + BOOM0, 0),
     ("curl", "hinge", "arm", "hitch", T, X, -45 - LEVEL, 130 - LEVEL, 0),      # plus = skopan kroks in mot hytten
     ("tilt", "hinge", "hitch", "tilt", TILT_O, ALONG, -45, 45, 0),
-    ("rotor", "hinge", "tilt", "rot_a", ROTOR_O, DOWN, -175, 175, 60), ("rotor_b", "hinge", "rot_a", "rot_b", ROTOR_O, DOWN, -175, 175, 60), ("rotor_c", "hinge", "rot_b", "head", ROTOR_O, DOWN, -175, 175, 60),
+    ("rotor", "hinge", "tilt", "rot_a", ROTOR_O, DOWN, -175, 175, 60), ("rotor_b", "hinge", "rot_a", "rot_b", ROTOR_O, DOWN, -175, 175, 60), ("rotor_c", "hinge", "rot_b", "rot_c", ROTOR_O, DOWN, -175, 175, 60),
+    ("grip", "hinge", "rot_c", "head", BAR, UP, -.5, .5, 0),   # spelet kraver att redskapsfastet hanger direkt i en led med egen skopcylinder. Halva grader syns inte
 ]
 on_boom = lambda x, p: rot((x, BF[1] + p[0], BF[2] + p[1]), BF, BOOM0)
 CYLS = [     # namn, kropp fast, punkt, kropp rorlig, punkt, cylinderror, kolvstang, bakat, ror-radie, stang-radie, stiftaxel

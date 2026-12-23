@@ -140,11 +140,25 @@ solver = { velocity_steps = 80, position_steps = 16 }
 shape = [{ box = [0.05, 0.05, 0.05], at = [0, 1.6098, 5.5002], ground = false }]
 
 [[body]]
-name = "head"
+name = "rot_c"
 origin = [0, 1.6098, 5.5002]
+part = "rot_c"
+drawn = "joint"
+mass = 200
+center_of_mass = [0, 1.6098, 5.5002]
+inertia = [340, 360, 340]
+friction = 0.2
+damping = { linear = 0.05, angular = 0.5 }
+sleeps = false
+solver = { velocity_steps = 80, position_steps = 16 }
+shape = [{ box = [0.05, 0.05, 0.05], at = [0, 1.6098, 5.5002], ground = false }]
+
+[[body]]
+name = "head"
+origin = [0, 1.4698, 5.7522]
 part = "head"
 drawn = "joint"
-mass = 250
+mass = 200
 center_of_mass = [0, 1.6098, 5.5002]
 inertia = [340, 360, 340]
 friction = 0.2
@@ -256,12 +270,23 @@ start_deg = 60
 name = "rotor_c"
 kind = "hinge"
 parent = "rot_b"
-child = "head"
+child = "rot_c"
 at = [0, 1.6098, 5.5002]
 axis = [0, -1, 0]
 min_deg = -175
 max_deg = 175
 start_deg = 60
+
+[[joint]]
+name = "grip"
+kind = "hinge"
+parent = "rot_c"
+child = "head"
+at = [0, 1.4698, 5.7522]
+axis = [-1, 0, 0]
+min_deg = -0.5
+max_deg = 0.5
+start_deg = 0
 
 [[ram]]
 name = "slew_ram"
@@ -381,6 +406,18 @@ pump = "pump"
 ask = "rotor_ctrl.value"
 rate_deg = 22
 relief = 110000
+inertia = 900
+hung_reach = 1.1
+damping = 3
+yields = false
+
+[[ram]]
+name = "grip_ram"
+joint = "grip"
+pump = "pump"
+ask = "bucket_ctrl.value"
+rate_deg = 5
+relief = 600000
 inertia = 900
 hung_reach = 1.1
 damping = 3
@@ -531,7 +568,7 @@ stick = "right button 3"
 [bracket]
 body = "head"
 bar = [0, 1.4698, 5.7522]
-curl = "curl_ram"
+curl = "grip_ram"
 release = { joint = "arm", min_deg = -30 }
 lock = "lock.value"
 lock_reach = 0.45

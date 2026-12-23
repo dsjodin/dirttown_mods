@@ -81,7 +81,8 @@ def test_names():
     for j in doc["joint"]: assert j["parent"] in seen and j["child"] in names["body"] and j["min_deg"] <= j["start_deg"] <= j["max_deg"] and -180 < j["min_deg"] and j["max_deg"] < 180, j; seen.add(j["child"])
     assert seen == names["body"]
     asks = [r["ask"] for r in doc["ram"]] + [doc["hydrostatic_drive"][0]["left"], doc["hydrostatic_drive"][0]["right"], doc["bracket"]["lock"]]; assert {a.split(".")[0] for a in asks} <= names["control"]
-    assert {r["joint"] for r in doc["ram"]} == names["joint"] and doc["bracket"]["curl"] in names["ram"] and doc["bracket"]["body"] in names["body"]
+    assert {r["joint"] for r in doc["ram"]} == names["joint"] and doc["bracket"]["body"] in names["body"]
+    cj = next(j for j in doc["joint"] if j["name"] == next(r["joint"] for r in doc["ram"] if r["name"] == doc["bracket"]["curl"])); assert cj["child"] == doc["bracket"]["body"] and cj["kind"] == "hinge" and near(cj["at"], doc["bracket"]["bar"])   # spelet nekar annars
     keys = [k for c in doc["control"] for v in [c.get("key", [])] for k in (v if isinstance(v, list) else [v])]; one = [k for s in keys for k in s.split(" / ")]
     assert sorted(set(one) - {"W", "S", "A", "D"}) == sorted(k for k in one if k not in "WSAD"), one
     for r in rig["track"] + rig["wheel"]: assert PAR[r["node"]] == "chassis"
