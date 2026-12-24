@@ -57,7 +57,7 @@ def hud(show):
     from lupa import LuaRuntime
     lua = LuaRuntime(); turn = {}; lua.execute("math.clamp=function(x,a,b) return math.max(a,math.min(b,x)) end")
     lua.globals().machine = lua.table_from({"running": lambda: True, "hands": lambda: None, "joint_ask": lambda n: 0.0, "forward_speed": lambda: 1.7, "joint": lambda n: show.get(n[5:], 9.0) if n.startswith("show_") else {"rear_turn": 16.5, "rear_slide": -.12, "turntable": show.get("ring", 28.0)}.get(n, 9.0), "part": lambda n: lua.table_from({"turn": lambda _, d, e=0: turn.__setitem__(n, d)})})
-    lua.execute(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "cab.luau")).read()); [lua.globals().cab(1 / 20, i == 0) for i in range(12)]
+    lua.execute(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "cab.luau")).read()); [lua.globals().cab(1 / 20, i == 0) for i in range(60)]
     VIEW.update({n: d for n, d in turn.items() if n.startswith("view_")})
     return {n for n, d in turn.items() if n.startswith("hud_") and d == 180}
 VIEW = {}

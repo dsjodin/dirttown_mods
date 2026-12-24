@@ -171,10 +171,27 @@ local function controls(dt, fresh)
     machine.part("cabwheel"):turn(at[7] * WHEEL)
 end
 
+-- Spelet stoppar skriptet om det gor for mycket i en bildruta (2000 avbrott). Delarna behaller sin vridning, sa bara
+-- tecken som andrats vrids. Ett femtiotal gas igenom per bildruta, och fyra av dem skickas om for sakerhets skull.
+local SWEEP = 50
+local sent, handle, cursor = {}, {}, 0
+local function sweep()
+    for i = 1, SWEEP do
+        cursor = cursor % #parts + 1
+        local name = parts[cursor]
+        local want = on[name] and 0 or 180
+        if sent[name] ~= want or i <= 4 then
+            local part = handle[name] or machine.part("hud_" .. name)
+            handle[name], sent[name] = part, want
+            part:turn(want)
+        end
+    end
+end
+
 function cab(dt, fresh)
     controls(dt or 0, fresh)
     picture(dt or 0, fresh)
-    if fresh then seen, wait = {}, 0 end
+    if fresh then seen, sent, wait = {}, {}, 0 end
     if not dt or dt <= 0 then return end
     for name in pairs(seen) do read(name, dt) end
     wait = wait - dt
@@ -182,5 +199,5 @@ function cab(dt, fresh)
         wait = 0.15
         draw()
     end
-    for _, name in ipairs(parts) do machine.part("hud_" .. name):turn(on[name] and 0 or 180) end
+    sweep()
 end

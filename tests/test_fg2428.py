@@ -104,7 +104,7 @@ def test_view():
     for s in ("sig_left", "sig_right"): assert B_[s]["origin"] == B_[s]["center_of_mass"] and next(j for j in doc["joint"] if j["child"] == s)["parent"] == "moldboard"
     for ground in (lambda x: 0.0, lambda x: .10 * (x > 0), lambda x: .05 * x, lambda x: -.08 * (x < 0)):
         def body(n):
-            b = B_[n]; o = np.array((*b["origin"], 1.)); at_ = T[n] @ o; return L_.table_from({"height": lambda _: float(at_[1] - ground(at_[0])), "up": lambda _: L_.table_from({"y": float(T[n][1, 1])})})
+            b = B_[n]; o = np.array((*b["origin"], 1.)); at_ = T[n] @ o; return L_.table_from({"height": lambda _: float((at_[1] - ground(at_[0])) / T[n][1, 1]) if T[n][1, 1] > .05 else 9.0, "up": lambda _: L_.table_from({"y": float(T[n][1, 1])})})      # langs kroppens egen nedatriktning, som i spelet
         L_.globals().machine.body = body
         for q_ in ({}, {"height": 3}, {"height": -1, "crossfall": 3, "turntable": -28}, {"height": 2, "crossfall": -8, "turntable": 36, "show_left": 70, "show_right": -90}):
             T = spec_pose(q_)
@@ -135,6 +135,16 @@ def test_lamps():
     o = 24 + 64 * np_; vs = [piv[r[0]] + struct.unpack_from("<3f", d, o + 20 * nr + 28 * (r[4] + v)) for r in (struct.unpack_from("<5I", d, o + 20 * i) for i in range(nr)) for v in set(struct.unpack_from("<%dI" % r[3], d, o + 20 * nr + 28 * nv + 4 * r[2]))]; pts = np.array(vs)
     for r in [*doc["lamp"], doc["warning_light"], doc["exhaust"]]:
         p = home[r["part"]] + np.array(r["at"]); gap = np.linalg.norm(pts - p, axis=1).min(); assert gap < .16, (r["part"], r["at"], round(float(gap), 2))
+
+def test_budget():
+    """spelet stoppar hyttskriptet vid 2000 avbrott per bildruta. Alfa 28 hade 2180 anrop och returer och stoppades"""
+    from lupa import LuaRuntime
+    for mod_ in ("fg2428", "ec300"):
+        L_ = LuaRuntime(attribute_filter=None); L_.execute("""math.atan2 = function(y, x) return math.atan(y, x) end; math.clamp = function(x, a, b) return math.max(a, math.min(b, x)) end; local v = 0
+        local stub = { turn = function() end, forward = function() return { x = 0, y = 0, z = 1 } end, lever = function() return .5 end, travel = function() return 0, 0 end }
+        machine = { joint = function() return 8 * math.floor(v / 40) % 90 end, part = function() return stub end, running = function() return true end, forward_speed = function() return 1 end, hands = function() return stub end, body = function() return stub end }
+        function run() local most, n = 0, 0; for i = 1, 600 do v = i; n = 0; debug.sethook(function() n = n + 1 end, "cr"); cab(1 / 60, i % 200 == 1); debug.sethook(); most = math.max(most, n) end return most end""")
+        L_.execute(open(os.path.join(ROOT, "mods", mod_, "cab.luau")).read()); most = L_.globals().run(); print("   hyttskript %s: hogst %d anrop och returer per bildruta" % (mod_, most)); assert most < 1100, most
 
 def test_stability():
     import check_stability as c

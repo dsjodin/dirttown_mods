@@ -59,7 +59,7 @@ Utläst ur en bandgrävare från Steam Workshop som fungerar i spelet. Vår egen
 - **[Spelet]** `body:height()` på bladet är inte noll när bladet är i marken. Vi fick cirka 30 cm med ena hörnet nere och 120 cm med bladet uppe. Använd skillnaden mot ett känt läge, inte värdet i sig.
 - **[Tolkning]** `body:height()` spretade 14 till 33 cm när bladet skar, så den duger inte att visa i cm. Lederna ger bladets höjd mot hjulens plan, och `cut_force()` visar om det skär.
 - **[Spelet]** Hjulens plan räcker inte för att visa om bladet är i marken. På ojämn mark låg ena änden i backen fast lederna gav 2 cm luft.
-- **[Tolkning]** En kropp på 5 kg med ritpunkt och tyngdpunkt på samma ställe kan mäta marken rakt under sig med `body:height()`. Samma kropp kan bära en signal till hyttskriptet, så att den inte kostar någon extra rörelse.
+- **[Tolkning]** En kropp på 5 kg med ritpunkt och tyngdpunkt på samma ställe kan mäta marken rakt under sig med `body:height()`. Samma kropp kan bära en signal till hyttskriptet, så att den inte kostar någon extra rörelse. Vrid den kring lodlinjen: spelet verkar mäta höjden längs kroppens egen nedåtriktning, och en givare som lutar sig när värdet ökar skenar.
 - **[Tolkning]** Räkna djupgränser från marken vid bladet, inte från hjulens plan. Annars stannar bladet i luften över en svacka.
 - **[Tolkning]** Försvinner kraften ska bladet hålla sitt djup. Sänker man det för att hitta kraften gräver det sig ner till stoppet.
 
@@ -109,3 +109,9 @@ Utläst ur en bandgrävare från Steam Workshop som fungerar i spelet. Vår egen
 - **Sett i spelet:** EC300 stannade 8 cm för djupt vid målet 100 cm, fast simuleringen gav en halv centimeter.
 - **Tolkning:** armen svarar på cirka 0,4 s i spelet, inte 0,18 s som i simuleringen. Ett stopp måste räkna med ledernas verkliga fart och kunna korrigera uppåt efteråt. Testa alltid med flera värden på trögheten.
 - **Plan botten:** räkna fram bommens och skopans fart ur stickans, i stället för att bara reglera på felet. En liten summerande del tar bort den drift som trögheten ger.
+
+## Skriptens gräns
+
+- **[Spelet]** `cab.luau` stoppas helt om det passerar 2000 avbrott i en bildruta. Loggen säger `ran past its budget of 2000 interrupts a cab tick`, och allt i hytten fryser utan annat felmeddelande. Vårt skript stoppades vid cirka 2180 funktionsanrop och returer.
+- **[Spelet]** En del behåller sin vridning från `part:turn()` när skriptet inte anropar den mer. Vrid därför bara det som ändras.
+- Sök efter `stopped` i `dirttown.log` först när något i hytten står still.

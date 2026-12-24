@@ -34,6 +34,7 @@ def wing(s, dx, y, dz, a=G_A0):
 SIGNALS = [("aim", -.40), ("bite", .30), ("gss", -.30), ("mode", -.20), ("moved", -.10), ("dev", 0.0), ("want", .10), ("now", .20), ("left", .40), ("right", -.50)]
 
 # left och right sitter i bladets andar och mater aven markens hojd under sig (body:height() i work.luau).
+# De vrids kring lodlinjen: spelet mater hojden langs kroppens egen nedatriktning, sa en lutad givare ser for langt.
 # Ritpunkt = tyngdpunkt, sa att det inte spelar nagon roll vilken av dem spelet mater fran.
 SENSE_X, SENSE_Y = 1.78, 0.60
 def signal_at(n, x): return (SENSE_X if n == "left" else -SENSE_X, SENSE_Y, BLADE_Z) if n in ("left", "right") else (x, 1.12, 1.90)
@@ -83,7 +84,7 @@ JOINTS = [
     ("left_fold", "hinge", "gss_rail", "gss_l", (0, .02, GZ), (0, 0, -1), 0, 3, 0),
     ("wing_right", "hinge", "gss_r", "gss_wing_r", (-G_HALF, .20, GZ), (0, 1, 0), 0, G_A1 - G_A0, 0),
     ("wing_left", "hinge", "gss_l", "gss_wing_l", (G_HALF, .20, GZ), (0, -1, 0), 0, G_A1 - G_A0, 0),
-] + [("show_" + n, "hinge", "moldboard" if n in ("left", "right") else "rear", "sig_" + n, signal_at(n, x), (0, 0, 1), -100, 100, 0) for n, x in SIGNALS]
+] + [("show_" + n, "hinge", "moldboard" if n in ("left", "right") else "rear", "sig_" + n, signal_at(n, x), (0, 1, 0) if n in ("left", "right") else (0, 0, 1), -100, 100, 0) for n, x in SIGNALS]
 
 # namn, kropp fast, punkt, kropp rorlig, punkt, cylinderror, kolvstang, bakat forbi fastet, ror-radie, stang-radie, stiftaxel
 CYLS = [
