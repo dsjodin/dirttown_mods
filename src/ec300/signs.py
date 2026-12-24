@@ -69,8 +69,15 @@ def ec300(m, part, mat, at, right, up, h):
     for g in EC300: draw(m, part, mat, g, at, right, up, h / EC_H, EC_MID)
 
 
-def iron(m, part, mat, at, right, up, r):
-    """jarnmarket: ring med pil upp at hoger och ordmarket i mitten"""
-    draw(m, part, mat, [oval(0, 0, 100, 100, 48), oval(0, 0, 84, 84, 48)], at, right, up, r / 100, (0, 0))
-    draw(m, part, mat, [[(52, -98), (98, -98), (98, -52), (84, -66), (64, -62), (66, -84)]], at, right, up, r / 100, (0, 0))
-    volvo(m, part, mat, at, right, up, r * .115)
+def iron(m, part, at, right, up, r):
+    """jarnmarket i relief: tjock kromring med pil, svart tvarbalk och ordmarket tatt satt. r = ringens ytterradie"""
+    R, U, at = V(right).normalized(), V(up).normalized(), V(at); N = R.cross(U)
+    p = lambda x, y, z: at + R * (x * r) + U * (y * r) + N * (z * r)
+    m.cyl(part, "black", p(0, 0, -.02), p(0, 0, .02), r * .80, n=40)
+    m.lathe(part, "emblem", [(-.02 * r, 1.0 * r), (.07 * r, 1.0 * r), (.13 * r, .95 * r), (.13 * r, .85 * r), (.08 * r, .776 * r), (-.02 * r, .776 * r)], at, N, n=48)
+    head = [(.60, .76), (1.237, .60), (1.02, .06), (.90, .22), (.80, .46)]; mid = [sum(q[k] for q in head) / len(head) for k in (0, 1)]
+    m.loft(part, "emblem", [[p(mid[0] + (x - mid[0]) * k, mid[1] + (y - mid[1]) * k, z) for x, y in head[::-1]] for z, k in ((-.02, 1), (.09, 1), (.15, .82))])
+    m.loft(part, "black", [[p(x, y, z) for x, y in ((-.79, -.15), (.79, -.15), (.79, .15), (-.79, .15))] for z in (-.02, .075)])
+    for y in (-.145, .145): m.loft(part, "emblem", [[p(x, y + e, z) for x, e in ((-.78, -.008), (.78, -.008), (.78, .008), (-.78, .008))] for z in (.05, .082)])
+    h = .165 * r
+    for i, (g, u) in enumerate(zip(WORD, WORD_AT)): draw(m, part, "emblem", g, p((i - 2) * .272, 0, .085), right, up, h / WORD_H, (u, 122))
