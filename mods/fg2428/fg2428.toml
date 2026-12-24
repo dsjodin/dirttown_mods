@@ -731,7 +731,7 @@ stick = "left button 7 / left button 8"
 
 [[control]]
 name = "gss_auto"
-label = "Automatic GSS on/off"
+label = "Automatic GSS on/off (extra: level blade)"
 kind = "press"
 key = "L"
 stick = "right button 6"

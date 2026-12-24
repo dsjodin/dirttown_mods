@@ -429,6 +429,21 @@ local function slopeNow()
     if finite(v) and math.abs(v) < 0.5 then return v, true end
     return nil
 end
+-- Vagratt blad (0 och sedan L): tvarfallsautomatiken med malet noll, hur maskinen an lutar.
+local tookL = false                                      -- extralaget hinner slappas innan spridaren laser samma tangent
+local function levelKey()
+    tookL = extra and machine.pressed("gss_auto")
+    if not tookL then return end
+    machine.release("extra")
+    if cross.on and cross.target == 0 then
+        cross.on, cross.mine = nil, nil
+        return
+    end
+    cross.on, cross.mine, cross.target = true, nil, 0
+    cross.frame, cross.last, cross.age = select(2, slopeNow()), 0, 0
+    blocked.slope = lever("slope") ~= 0 or nil
+    say("VAGRATT BLAD PA")
+end
 local function crossText()
     local p = math.abs(cross.target) * 100
     local where = p < 0.01 and "PLANT" or cross.target > 0 and "FALLER AT HOGER" or "FALLER AT VANSTER"
@@ -575,7 +590,7 @@ local function gssOff(text)
 end
 local JOINTS = { "swing", "crossfall", "height", "turntable", "traverse", "frame_pin", "wing_left", "wing_right", "rear_lift", "rear_turn", "rear_slide" }
 local function rearFollow(dt)
-    if machine.pressed("gss_auto") then
+    if machine.pressed("gss_auto") and not tookL then
         if gss.auto then
             gssOff("GSS HAND")
         else
@@ -968,6 +983,7 @@ function step(dt)
     end
     chooseLift()
     chooseCross()
+    levelKey()
     travel()
     passKey()
     bendKey()

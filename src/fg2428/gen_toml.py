@@ -69,7 +69,7 @@ C("gss_height", "GSS lift", "axis", "I / K", ("Lower", "Raise"), "d-pad right + 
 C("gss_angle", "GSS swivel", "axis", "U / O", ("Right end back", "Left end back"), "d-pad right + RS x", "right button 11 / right button 12")
 C("gss_shift", "GSS sideshift", "axis", "Z / X", ("Right", "Left"), "d-pad left + -RS y", "right button 13 / right button 14")
 C("crown", "GSS crown (extra: GSS wings)", "axis", "7 / 8", ("Flat", "Crown"), None, "left button 7 / left button 8")
-C("gss_auto", "Automatic GSS on/off", "press", "L", None, None, "right button 6")
+C("gss_auto", "Automatic GSS on/off (extra: level blade)", "press", "L", None, None, "right button 6")
 C("gss_float", "GSS float", "toggle", "M", None, "LS click", "left button 3")
 C("blade_float", "Moldboard float", "toggle", "N", None, "B", "right button 4")
 C("height_auto", "Automatic blade height (extra: pressure)", "press", "J", None, None, "left button 9")
@@ -128,5 +128,5 @@ for p, s, a in (("tandem_l", 1, 1), ("tandem_r", -1, 0)): table("[beam]", part=q
 FRAMES = {"front": 0, "rear": 1}            # samma ordning som [model] frames: rear skrivs som nr 1
 for c in CYLS: table("[cylinder]", base=q(c[0] + "_base"), end=q(c[0] + "_end"), barrel=q(c[0] + "_barrel"), shaft=q(c[0] + "_rod"), barrel_length_m=float(c[5]), pin_axis=c[10])
 open(os.path.join(OUT, "fg2428_rig.toml"), "w").write("\n".join(o).replace("frame = @", "frame = %d" % FRAMES["rear"]) + "\n")
-open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Alfa 32"\nversion = 32\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
+open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Alfa 33"\nversion = 33\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
 for x in ("work.luau", "render.luau", "cab.luau"): shutil.copy(os.path.join(ROOT, "src", "fg2428", x), OUT)

@@ -493,6 +493,31 @@ def test_pass():
         if g.state()[3] < -.02: break
     lev.clear(); go(5); tap("blade_home"); go(300); S["yaw"] = 180.0; go(700); assert abs(q["turntable"] - 45) < 1, (q, said[-3:]); assert any("VANT, ringen till 45" in t for t in said), said[-4:]
 
+def test_level():
+    """vagratt blad (0 och L): maskinen gungar 8 % i sidled och 5 % i langsled, bladet ska ligga kvar pa noll"""
+    from lupa import LuaRuntime
+    src = open(os.path.join(D, "work.luau")).read().replace("local SAY_GAP = 1.1", "local SAY_GAP = 0"); dt = 1 / 60; worst = 0
+    def rot(ax, a): c, s = math.cos(a), math.sin(a); return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.]]) if ax == "z" else np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+    for ring in (0, -28, 36):
+        lua = LuaRuntime(attribute_filter=None); rams, lev, pr, said = {}, {}, set(), []; q = {"turntable": ring, "crossfall": 4.0, "height": 1.0}; M = {}; t = [0.0]
+        vec = lambda a: lua.table_from(dict(zip("xyz", map(float, a)))); flow = [0.0]
+        def ram(n): r = rams.setdefault(n, Ram()); return lua.table_from({"ask": lambda _, u, p: r.ask(u, p), "float": lambda _: r.float(), "stroke": lambda _: 0.0, "rate": lambda _: .15})
+        def body(n): return lua.table_from({"height": lambda _: .5, "position": lambda _: vec((0, .5, 0)), "up": lambda _: vec(M[n][:3, 1]), "forward": lambda _: vec(M[n][:3, 2])})
+        lua.globals().machine = lua.table_from({"ram": ram, "lever": lambda n: lev.get(n, 0.0), "forward_speed": lambda: 1.5, "cut_force": lambda: 0.0, "pressed": lambda n: n in pr, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: True, "toast": lambda s_: said.append(s_), "body": body, "grade": lambda n: None, "joint": lambda n: q.get(n, 0.0)})
+        lua.execute("math.clamp = function(x, a, b) return math.max(a, math.min(b, x)) end"); lua.execute(src + "\nfunction on_() return cross.on == true, cross.target, gss.auto end"); g = lua.globals()
+        def go(n):
+            out = []
+            for _ in range(n):
+                t[0] += dt; F = np.eye(4); F[:3, :3] = rot("x", .05 * math.sin(t[0] * .7)) @ rot("z", .08 * math.sin(t[0] * .5)); T = spec_pose(q); M.clear(); M.update({k: F @ v for k, v in T.items()}); g.step(dt)
+                flow[0] += (rams["bank_drive"].u - flow[0]) * min(1, dt / .15); q["crossfall"] += 3.3 * flow[0] * dt
+                f = M["front"][:3, 2]; h = np.array((f[0], f[2])) / math.hypot(f[0], f[2]); l = M["moldboard"][:3, 0]; out.append((l[1] - (l[0] * h[0] + l[2] * h[1]) * f[1] / math.hypot(f[0], f[2])) / (l[0] * h[1] - l[2] * h[0]))
+            return max(map(abs, out))
+        def key(): lev["extra"] = 1.0; go(1); pr.add("gss_auto"); go(1); pr.clear(); go(1); assert "extra" not in lev
+        go(3); auto = g.on_()[2]; key(); assert g.on_()[0] and g.on_()[1] == 0 and g.on_()[2] == auto and "VAGRATT BLAD PA" in said, said
+        go(400); worst = max(worst, go(1500)); lev["slope"] = 1.0; go(2); lev.clear(); go(2); assert abs(g.on_()[1] - .005) < 1e-9 or abs(g.on_()[1] + .005) < 1e-9
+        key(); assert g.on_()[1] == 0, "fran ett annat mal gar tangenten till noll"; key(); assert not g.on_()[0] and g.on_()[2] == auto
+    print("   vagratt blad: hogst %.2f %% fel" % (100 * worst)); assert worst < .01
+
 def test_bend():
     """ramautomatik: en forare foljer en 90 graders kurva, radie 15 m. Boggin ska ga i framhjulens spar"""
     from lupa import LuaRuntime

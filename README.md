@@ -2,7 +2,7 @@
 
 Vad vi har lärt oss om att bygga mods till spelet finns i [docs/lardomar.md](docs/lardomar.md).
 
-## Veekmas FG 2428 6WD (alfa 32)
+## Veekmas FG 2428 6WD (alfa 33)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -22,7 +22,7 @@ Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med piv
 | Frontblad lyft | PageUp/PageDown | Frontblad lutning |
 | Spridare lyft, sväng, sida | I/K, U/O, Z/X | |
 | Spridare bombering 0-6° | 7/8 | Vingar in/ut (3,2-3,8 m) |
-| Spridarautomatik | L | |
+| Spridarautomatik | L | Vågrätt blad |
 | Flytläge mittblad, spridare | N, M | |
 
 ### Höjdautomatik
@@ -46,6 +46,8 @@ Håller samma skärkraft: bladet lyfts där det går tungt och sänks där det g
 Står maskinen still hålls bladet kvar. Bladet går som djupast 12 cm under hjulens plan.
 
 ### Tvärfallsautomatik
+
+**Vågrätt blad:** tryck **0** och sedan **L**. Bladet hålls på 0 % i sidled hur maskinen än lutar. Samma tryck stänger av, och **Vänster/Höger** ändrar målet som vanligt.
 
 Håller vägens lutning i sidled, även när bladet är snedställt.
 
