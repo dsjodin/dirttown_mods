@@ -108,7 +108,7 @@ Kräver Python 3.13 med `bpy` (Blender) och `lupa`.
 
 Alla mått, massor, leder och cylindrar finns i `src/fg2428/spec.py`. Filerna i `mods/` är genererade.
 
-## Volvo EC300 med engcon EC333 (alfa 4)
+## Volvo EC300 med engcon EC333 (alfa 5)
 
 Bandgrävare med larver, sväng, bom, sticka, skoplänkage och tiltrotator, och tre redskap som egna föremål: grävskopa 1,5 m, planeringsskopa 2,2 m och avjämningsbalk 3,0 m. Laddar och går att köra i spelet. Djupmätning och djupstopp är inte provade i spelet än.
 
@@ -127,7 +127,7 @@ Bandgrävare med larver, sväng, bom, sticka, skoplänkage och tiltrotator, och 
 | Måldjup, 5 cm djupare eller grundare | Page Down/Page Up | Hatt ner/upp, höger spak |
 | Välj redskap för mätningen | 8 | Knapp 6, höger spak |
 
-Djupet är skärets lägsta punkt under nollan, som är en höjd i världen och gäller även när maskinen flyttas. Stoppet bromsar bom, sticka, skopa, tilt och rotor, men inte sväng och körning. Spelet talar inte om vilket redskap som sitter på, så det väljs med 8. Nollan försvinner när spelet laddas om.
+Djupet är skärets lägsta punkt under nollan, som är en höjd i världen och gäller även när maskinen flyttas. Alla rörelser startar och stannar mjukt i `work.luau`, annars gungar maskinen av armens egen tyngd. Stoppet bromsar bom, sticka, skopa, tilt och rotor, men inte sväng och körning. Spelet talar inte om vilket redskap som sitter på, så det väljs med 8. Nollan försvinner när spelet laddas om.
 
 - `src/ec300/spec.py`: mått, leder och cylindrar. `check_geometry.py` jämför med Volvos tabell, `check_stability.py` räknar på om ledkedjan håller ihop med full skopa.
 - `src/ec300/build.py` och `tools.py`: bygger maskinens och redskapens `.mesh`.

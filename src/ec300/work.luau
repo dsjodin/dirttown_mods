@@ -7,14 +7,16 @@ local TOOLS = {                                          -- lagsta punkterna fra
 local NAMES = { "GRAVSKOPA", "PLANERINGSSKOPA", "AVJAMNINGSBALK" }
 local STEP, DEEPEST = 5, 400                             -- cm
 local EARLY, SOFT, CREEP = 0.01, 0.55, 0.0               -- m fore malet, s bromstid, m/s vid malet
--- reglage, leder, axel, fart i grader/s vid fullt utslag, plats i kedjan
+-- reglage, leder, fart i grader/s vid fullt utslag (samma som i ec300.toml), mjukhet vid start och stopp
 local MOVES = {
-    { "boom_ctrl", { "boom" }, 20 },
-    { "arm_ctrl", { "arm" }, 30 },
-    { "bucket_ctrl", { "curl" }, 48 },
-    { "tilt_ctrl", { "tilt" }, 32 },
-    { "rotor_ctrl", { "rotor", "rotor_b", "rotor_c" }, 66 },
+    { "boom_ctrl", { "boom" }, 14, 4.0, 6.0 },
+    { "arm_ctrl", { "arm" }, 22, 4.5, 7.5 },
+    { "bucket_ctrl", { "curl" }, 36, 6.0, 9.0 },
+    { "tilt_ctrl", { "tilt" }, 26, 6.0, 9.0 },
+    { "rotor_ctrl", { "rotor", "rotor_b", "rotor_c" }, 60, 6.0, 9.0 },
 }
+local SWING = { "swing", { "slew", "slew_b", "slew_c" }, 36, 3.0, 5.0 }
+
 local st = { tool = 1, goal = 100, stop = false, zero = nil, held = 0, near = false }
 
 local function finite(n) return type(n) == "number" and n == n and math.abs(n) < math.huge end
@@ -23,6 +25,27 @@ local function lever(name)
     local v = machine.lever(name)
     if not finite(v) or math.abs(v) < 0.035 then return 0 end
     return clamp(v, -1, 1)
+end
+
+-- Mjuk start och mjukt stopp: farten foljer spaken utan ryck. De tva sista talen ovan ar hur snabbt (1/s) vid start och stopp.
+-- Utan det lyfter armens egen tyngd larverna fran marken varje gang en rorelse borjar eller slutar.
+local flow = {}
+local function soften(move, target, dt)
+    local f = flow[move[1]]
+    if not f then
+        f = { u = 0, v = 0 }
+        flow[move[1]] = f
+    end
+    local w = target * f.u >= 0 and math.abs(target) < math.abs(f.u) and move[5] or move[4]
+    local left = math.min(dt, 0.1)
+    while left > 1e-6 do
+        local h = math.min(left, 0.01)
+        f.v = f.v + (w * w * (target - f.u) - 2 * w * f.v) * h
+        f.u = f.u + f.v * h
+        left = left - h
+    end
+    if target == 0 and math.abs(f.u) < 0.004 and math.abs(f.v) < 0.03 then f.u, f.v = 0, 0 end
+    return clamp(f.u, -1, 1)
 end
 
 -- Spelet kastar meddelanden som kommer inom 1 s fran forra. Det senaste vantar pa sin tur.
@@ -225,7 +248,8 @@ function step(dt)
     local low, points = survey(dt)
     buttons(low, dt)
     local want = {}
-    for i, move in ipairs(MOVES) do want[i] = lever(move[1]) end
+    for i, move in ipairs(MOVES) do want[i] = soften(move, lever(move[1]), dt) end
+    local turn = soften(SWING, lever("swing"), dt)
     st.near = false
     if st.stop and st.zero then
         if low then
@@ -236,8 +260,11 @@ function step(dt)
         end
     end
     for i, move in ipairs(MOVES) do
+        local f = flow[move[1]]
+        if math.abs(want[i] - f.u) > 0.02 then f.u, f.v = want[i], 0 end      -- stoppet bromsade: fortsatt darifran
         for _, joint in ipairs(move[2]) do machine.ram(joint .. "_ram"):ask(want[i], 1) end
     end
+    for _, joint in ipairs(SWING[2]) do machine.ram(joint .. "_ram"):ask(turn, 1) end
     local depth = st.zero and low and (st.zero - low) * 100 or 0
     local state = not (st.zero and low) and 0 or not st.stop and 1 or (st.near or depth >= st.goal - 4) and 3 or 2
     send("depth", depth * 0.2)

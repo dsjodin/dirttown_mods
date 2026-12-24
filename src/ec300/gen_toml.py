@@ -4,7 +4,7 @@ import bpy  # noqa: laddas fore mathutils
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
 from spec import *
 from tools import SHELL, PLAN, bk
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 4
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 5
 f = lambda v: (("%.4f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v).lower() if isinstance(v, bool) else str(v)).replace("-0,", "0,") if v != 0 or isinstance(v, bool) else "0"
 arr = lambda t: "[" + ", ".join(f(float(x)) for x in t) + "]"
 o = []; w = o.append; q = lambda s: '"%s"' % s
@@ -39,8 +39,8 @@ for n, com, mass, at in BODIES:
     if n not in ("ring_a", "ring_b"): kv["part"] = q(n)
     if n in ("boom", "arm", "hitch", "tilt", "rot_a", "rot_b", "rot_c", "head") or n.startswith("sig_"): kv["drawn"] = q("joint")
     kv.update(mass=mass, center_of_mass=com)
-    if n == "chassis": kv.update(inertia_box=(1.55, .35, 2.4), friction=.6, damping="{ linear = 0.05, angular = 0.75 }", hull=True)
-    elif n == "house": kv.update(inertia_box=(1.40, .85, 2.0), friction=.6, damping="{ linear = 0.05, angular = 0.50 }", sleeps=False, solver="{ velocity_steps = 40, position_steps = 8 }")
+    if n == "chassis": kv.update(inertia_box=(1.55, .35, 2.4), friction=.6, damping="{ linear = 0.05, angular = 2.0 }", hull=True)
+    elif n == "house": kv.update(inertia_box=(1.40, .85, 2.0), friction=.6, damping="{ linear = 0.05, angular = 2.0 }", sleeps=False, solver="{ velocity_steps = 40, position_steps = 8 }")
     elif n.startswith("sig_"): kv.update(inertia_box=(.18, .18, .18))
     else: kv.update(inertia=INERTIA[n], friction=.2 if n in SMALL else .6, damping="{ linear = 0.05, angular = %s }" % (.5 if n in SMALL else .3), sleeps=False, solver="{ velocity_steps = %d, position_steps = %d }" % ((80, 16) if n in SMALL[2:] else (60, 12)))
     kv["shape"] = "[" + ", ".join(SHAPES[n]) + "]"; table("[body]", **kv)
@@ -49,14 +49,14 @@ def ram(n, ask, rate, inertia, hung, damping, yields=None, **force):
     kv = dict(name=q(n + "_ram"), joint=q(n), pump=q("pump"), **({"ask": q(ask + ".value")} if ask else {}), rate_deg=rate, **force, inertia=inertia, hung_reach=hung, damping=damping)
     if yields is not None: kv["yields"] = yields
     table("[ram]", **kv)
-for n in ("slew", "slew_b", "slew_c"): ram(n, "swing", 16.0, 330000, 7.2, 5.0, False, relief=420000)
-# bom, sticka, skopa, tilt och rotor styrs av work.luau, som laser reglagen och kan bromsa vid maldjupet
-ram("boom", None, 20.0, 190000, 7.6, 4.0, True, force=1026000, lever=.90)
-ram("arm", None, 30.0, 21000, 4.0, 2.8, True, force=588000, lever=.95)
-ram("curl", None, 48.0, 2600, 1.9, 4.0, True, force=513000, lever=.62)
-ram("tilt", None, 32.0, 900, 1.1, 3.0, False, relief=130000)
-for n in ("rotor", "rotor_b", "rotor_c"): ram(n, None, 22.0, 900, 1.1, 3.0, False, relief=110000)
-ram("grip", "bucket_ctrl", 5.0, 900, 1.1, 3.0, False, relief=600000)
+for n in ("slew", "slew_b", "slew_c"): ram(n, None, 12.0, 330000, 7.2, 5.0, False, relief=420000)
+# svang, bom, sticka, skopa, tilt och rotor styrs av work.luau, som laser reglagen och kan bromsa vid maldjupet
+ram("boom", None, 14.0, 190000, 7.6, 4.0, True, force=1026000, lever=.90)
+ram("arm", None, 22.0, 21000, 4.0, 2.8, True, force=588000, lever=.95)
+ram("curl", None, 36.0, 2600, 1.9, 4.0, True, force=513000, lever=.62)
+ram("tilt", None, 26.0, 900, 1.1, 3.0, False, relief=130000)
+for n in ("rotor", "rotor_b", "rotor_c"): ram(n, None, 20.0, 900, 1.1, 3.0, False, relief=110000)
+ram("grip", "bucket_ctrl", 1.0, 900, 1.1, 3.0, False, relief=600000)
 for n, x in SIGNALS: table("[ram]", name=q("send_" + n), joint=q("show_" + n), pump=q("pump"), rate_deg=120, relief=100, damping=1.1)
 table("[track_pair]", name=q("tracks"), x=GAUGE / 2, axle_y=AXLE_Y, stations=16, spacing=round(TUMBLER / 15, 4), radius=AXLE_Y, width=SHOE, seat=.002, friction=1.35, keyed=1.0, shear_gain=.15, wear=0, flat_length=TUMBLER / 2,
       longitudinal_friction=1.8, lateral_friction=.48, rolling_resistance=.04, compact_depth=.02)
@@ -154,7 +154,7 @@ def outline(kind):
         y = 1 - (2 * i + 1) / 500; r = math.sqrt(1 - y * y); a = i * 2.39996; d = (r * math.cos(a), y, r * math.sin(a)); out.append(max(P, key=lambda p: p[0] * d[0] + p[1] * d[1] + p[2] * d[2]))
     keep = []
     for p in out:
-        if all(math.dist(p, k) > .012 for k in keep): keep.append(p)
+        if all(math.dist(p, k) > .004 for k in keep): keep.append(p)
     return keep
 lua = open(os.path.join(HERE, "work.luau")).read(); num = lambda p: "{ %s }" % ", ".join("%.3f" % v for v in p)
 lua = lua.replace("@PIVOTS@", ", ".join(num(p) for p in (BF, A, T, TILT_O, ROTOR_O, BAR))).replace("@ENDS@", "{ false, %s }" % ", ".join("{ %.1f, %.1f }" % next(j[6:8] for j in JOINTS if j[0] == n) for n in ("tilt", "curl", "arm", "boom"))).replace("@TOOLS@", "\n".join("    { %s }," % ", ".join(map(num, outline(k))) for k in ("grop", "planering", "balk")))

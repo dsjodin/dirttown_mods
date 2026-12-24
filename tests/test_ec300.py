@@ -85,7 +85,7 @@ class Digger:
     def __init__(self, tool="grop", ground=None, lag=.18):
         self.q = dict(START); self.v = {}; self.u = {}; self.lev = {}; self.hit = set(); self.toast = []; self.turn = {}; self.base = ground or [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; self.lag = lag; self.at = (3.0, 41.7, -8.0)
         self.rate = {r["name"][:-4] if r["name"].endswith("_ram") else "show_" + r["name"][5:]: r["rate_deg"] for r in doc["ram"]}; self.names = {r["name"]: r["joint"] for r in doc["ram"]}
-        hook = [-x for x in toml("ec300_" + tool)["hooks"]["offset"]]; self.edge = [[p[k] - hook[k] + BAR[k] for k in range(3)] for p in {tuple(round(x, 2) for x in p) for p in load("ec300_" + tool)[0]["bucket"]}]
+        hook = [-x for x in toml("ec300_" + tool)["hooks"]["offset"]]; self.edge = [[p[k] - hook[k] + BAR[k] for k in range(3)] for p in {tuple(round(x, 3) for x in p) for p in load("ec300_" + tool)[0]["bucket"]}]
         self.work, self.cab = lua("work.luau", self.env), lua("cab.luau", self.env)
     def env(self, L_):
         v = lambda p: L_.table_from(dict(zip("xyz", p)))
@@ -128,8 +128,8 @@ def test_depth():
             for _ in range(k): d.press("depth_tool")
             d.go(.6, tilt_ctrl=.8, rotor_ctrl=.5, bucket_ctrl=.4); d.go(1.2); d.press("depth_zero"); zero = d.low(); assert "s_1" in d.lit()
             for lev in (dict(boom_ctrl=-.5), dict(arm_ctrl=.6, rotor_ctrl=-1), dict(boom_ctrl=.7, bucket_ctrl=.6), dict(tilt_ctrl=-1, bucket_ctrl=-.8)):
-                d.go(.8, **lev); d.go(.8); real = (zero - d.low()) * 100; assert abs(d.number("d") - real) < 2, (t, lev, d.number("d"), real); assert d.number("r") == 100 - d.number("d") and "t_%d" % (k + 1) in d.lit()
-    print("   djupet stammer inom 2 cm for alla redskap, aven i 8 graders lutning")
+                d.go(.8, **lev); d.go(2); real = (zero - d.low()) * 100; assert abs(d.number("d") - real) < 1, (t, lev, d.number("d"), real); assert d.number("r") == 100 - d.number("d") and "t_%d" % (k + 1) in d.lit()
+    print("   djupet stammer inom 1 cm for alla redskap, aven i 8 graders lutning")
 
 
 def stop(ground):
@@ -141,8 +141,8 @@ def stop(ground):
             while d.number("g") != goal: d.go(.1, depth_goal=1 if d.number("g") < goal else -1); d.go(.2)
             y = d.go(8, **lev); over = (zero - goal / 100 - min(y)) * 100; worst = max(worst, over); assert over < 2 and zero - goal / 100 - y[-1] > -.12, (goal, lev, over, zero - y[-1]); assert "s_3" in d.lit()
             for l2 in (dict(arm_ctrl=1), dict(arm_ctrl=-1), dict(bucket_ctrl=1), dict(bucket_ctrl=-1), dict(tilt_ctrl=-1)): y = d.go(1.5, **l2); worst = max(worst, (zero - goal / 100 - min(y)) * 100)
-            a = d.low(); d.go(1.0, boom_ctrl=1); assert d.u["boom"] == 1 and d.low() - a > .5, ("uppat ar fritt", goal, lev, d.low() - a, {k: (round(v, 1), d.u.get(k)) for k, v in d.q.items()})
-            d.press("depth_stop"); d.go(3, boom_ctrl=-1); assert d.low() < zero - goal / 100 - .3 and "s_1" in d.lit() and d.number("r") < 0
+            a = d.low(); d.go(2.0, boom_ctrl=1); assert d.u["boom"] > .98 and d.low() - a > .5, ("uppat ar fritt", goal, lev, d.low() - a, {k: (round(v, 1), d.u.get(k)) for k, v in d.q.items()})
+            d.press("depth_stop"); d.go(6, boom_ctrl=-1); assert d.low() < zero - goal / 100 - .3 and "s_1" in d.lit() and d.number("r") < 0
     assert worst < 4, worst; print("   gick som mest %.1f cm for djupt" % worst)
 
 
@@ -154,8 +154,28 @@ def test_stop_keys():
     """nolla forst, maldjup med tangent, och fria rorelser nar stoppet ar av"""
     d = Digger(); d.go(.3); d.press("depth_stop"); d.go(1.5); assert any("NOLLA FORST" in t for t in d.toast) and "s_0" in d.lit()
     d.go(.1, depth_goal=1); d.go(1.2); assert d.number("g") == 105; d.go(1.3, depth_goal=-1); d.go(.3); assert d.number("g") < 95
-    # samma rorelser som forut nar stoppet ar av
-    d.go(.5, boom_ctrl=.5, arm_ctrl=-1, bucket_ctrl=.3, tilt_ctrl=1, rotor_ctrl=-1); assert (d.u["boom"], d.u["arm"], d.u["curl"], d.u["tilt"], d.u["rotor"], d.u["rotor_c"]) == (.5, -1, .3, 1, -1, -1)
+    # fulla utslag nar stoppet ar av
+    d.go(2.5, boom_ctrl=.5, arm_ctrl=-1, bucket_ctrl=.3, tilt_ctrl=1, rotor_ctrl=-1, swing=1); assert all(abs(d.u[k] - v) < .01 for k, v in dict(boom=.5, arm=-1, curl=.3, tilt=1, rotor=-1, rotor_c=-1, slew=1, slew_c=1).items()), d.u
+    d.go(2); assert all(d.u[k] == 0 for k in ("boom", "arm", "curl", "tilt", "rotor", "slew"))
+
+
+def test_smooth():
+    """rycket nar en rorelse startar, stannar eller vander, mot det moment som haller gravaren kvar pa larverna"""
+    tool = toml("ec300_grop"); M_ = {b["name"]: b for b in doc["body"]}; g = 9.81; rate = {r["joint"]: math.radians(r["rate_deg"]) for r in doc["ram"]}
+    base = sum(M_[n]["mass"] * (TUMBLER / 2 - M_[n]["center_of_mass"][2]) for n in ("chassis", "house")) * g; load = 1.6 * 1700
+    for r in doc["ram"]:                     # skriptets farter ar samma som spelfilens
+        if r["joint"] in ("boom", "arm", "curl", "tilt"): assert '{ "%s" }, %g,' % (r["joint"], r["rate_deg"]) in open(os.path.join(M, "work.luau")).read(), r
+    for n, at, hung in (("boom", BF, ("boom", "arm", "hitch", "tilt", "rot_a", "rot_b", "rot_c", "head")), ("arm", A, ("arm", "hitch", "tilt", "rot_a", "rot_b", "rot_c", "head"))):
+        for name, extra in (("tom", 0), ("full", load)):
+            I = sum(M_[b]["mass"] * dist(M_[b]["center_of_mass"], at) ** 2 for b in hung) + (tool["body"][0]["mass"] + extra) * dist(BAR, at) ** 2
+            tipp = sum(M_[b]["mass"] * (M_[b]["center_of_mass"][2] - TUMBLER / 2) for b in ("boom", "arm", "hitch", "tilt", "rot_a", "rot_b", "rot_c", "head")) * g + (tool["body"][0]["mass"] + extra) * (BAR[2] - TUMBLER / 2) * g
+            d = Digger(); us = [0.0]
+            for lev, t in ((1, 1.5), (-1, 1.5), (0, 1.5)):
+                for _ in range(round(t * 60)): d.lev = {n + "_ctrl": lev}; d.work.step(1 / 60); us.append(d.u[n])
+            hold = base - tipp; f = lambda a, b: max(abs(y - x) for x, y in zip(us[a:b], us[a + 1:b + 1])) * 60 * rate[n] * I / hold
+            print("   %-4s %-4s start %.0f %%, vandning %.0f %%, stopp %.0f %% av det som haller larverna kvar" % (n, name, 100 * f(0, 90), 100 * f(90, 180), 100 * f(180, 270))); assert max(f(0, 90), f(180, 270)) < .45 and f(90, 180) < .65
+            tap = Digger(); a = tap.q[n]; tap.go(.15, **{n + "_ctrl": 1}); tap.go(1.5); assert .05 < abs(tap.q[n] - a) < 1.8, tap.q[n] - a
+        print("   %-4s ett kort tryck flyttar %.1f grader" % (n, abs(tap.q[n] - a)))
 
 
 def test_names():
