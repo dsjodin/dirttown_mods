@@ -101,3 +101,4 @@ Utläst ur en bandgrävare från Steam Workshop som fungerar i spelet. Vår egen
 
 - **Sett i spelet:** EC300 stannade 8 cm för djupt vid målet 100 cm, fast simuleringen gav en halv centimeter.
 - **Tolkning:** armen svarar på cirka 0,4 s i spelet, inte 0,18 s som i simuleringen. Ett stopp måste räkna med ledernas verkliga fart och kunna korrigera uppåt efteråt. Testa alltid med flera värden på trögheten.
+- **Plan botten:** räkna fram bommens och skopans fart ur stickans, i stället för att bara reglera på felet. En liten summerande del tar bort den drift som trögheten ger.

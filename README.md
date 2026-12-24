@@ -2,7 +2,7 @@
 
 Vad vi har lärt oss om att bygga mods till spelet finns i [docs/lardomar.md](docs/lardomar.md).
 
-## Veekmas FG 2428 6WD (alfa 25)
+## Veekmas FG 2428 6WD (alfa 26)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -108,7 +108,7 @@ Kräver Python 3.13 med `bpy` (Blender) och `lupa`.
 
 Alla mått, massor, leder och cylindrar finns i `src/fg2428/spec.py`. Filerna i `mods/` är genererade.
 
-## Volvo EC300 med engcon EC333 (alfa 14)
+## Volvo EC300 med engcon EC333 (alfa 15)
 
 Bandgrävare med larver, sväng, bom, sticka, skoplänkage och tiltrotator, och tre redskap som egna föremål: grävskopa 1,5 m, planeringsskopa 2,2 m och avjämningsbalk 3,0 m. Laddar och går att köra i spelet. Djupmätning och djupstopp är inte provade i spelet än.
 
@@ -123,6 +123,7 @@ Bandgrävare med larver, sväng, bom, sticka, skoplänkage och tiltrotator, och 
 | Rotor vänster, höger | Q/E | Knapp 1/2, höger spak |
 | Redskapslås | Y | Knapp 3, höger spak |
 | Ställ tilt och rotor rakt | Home | Knapp 7, höger spak |
+| Plan botten av/på | 7 | Knapp 8, höger spak |
 | Nolla djupet där skäret är | 0 | Knapp 4, höger spak |
 | Djupstopp av och på | 9 | Knapp 5, höger spak |
 | Måldjup, 5 cm djupare eller grundare | Page Down/Page Up | Hatt ner/upp, höger spak |

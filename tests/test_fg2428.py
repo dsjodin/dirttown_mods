@@ -69,6 +69,28 @@ def test_display():
     assert seen == {n for n in names if n.startswith("hud_")} and doc["scripts"]["cab"] == "cab.luau"
     assert "hud_" in doc["model"]["inside"] and "hud_" not in open(os.path.join(D, "render.luau")).read(), "bara hyttskriptet nar delar i inside"
 
+def test_controls():
+    """hyttens ratt, spakar och pedaler: axlarna finns, och delarna ror sig at ratt hall"""
+    from lupa import LuaRuntime
+    piv = {}
+    for n, p in zip(names, parts): piv[n] = [p[2 + k] + (piv[names[p[1]]][k] if p[1] >= 0 else 0) for k in range(3)]
+    def about(n, ax, deg, p):                  # hogerskruv kring <del>_axis
+        a = np.array(piv[n + ax]) - piv[n]; a /= np.linalg.norm(a); t = math.radians(deg); p = np.array(p, float); return p * math.cos(t) + np.cross(a, p) * math.sin(t) + a * a.dot(p) * (1 - math.cos(t))
+    L_ = LuaRuntime(attribute_filter=None); turn = {}; lev = {}; yaw = [0.0]
+    fwd = lambda a: L_.table_from({"forward": lambda s: L_.table_from({"x": math.sin(math.radians(a())), "y": 0.0, "z": math.cos(math.radians(a()))})})
+    L_.execute("math.atan2 = function(y, x) return math.atan(y, x) end")
+    L_.globals().machine = L_.table_from({"running": lambda: False, "joint": lambda n: 0.0, "forward_speed": lambda: 0.0, "body": lambda n: fwd(lambda: yaw[0] if n == "guide_carrier" else 0.0), "part": lambda n: L_.table_from({"turn": lambda s, a, b=0: turn.__setitem__(n, (a, b))}),
+        "hands": lambda: L_.table_from({"lever": lambda s, n: lev.get(n, 0)})}); L_.execute(open(os.path.join(D, "cab.luau")).read())
+    def go(y=0.0, **k): lev.clear(); lev.update(k); yaw[0] = y; [L_.globals().cab(1 / 60, False) for _ in range(60)]; return {k: v for k, v in turn.items() if not k.startswith("hud_") and (abs(v[0]) > .1 or abs(v[1]) > .1)}
+    assert go() == {}
+    t = go(blade_height=1); assert list(t) == ["lever_r"] and about("lever_r", "_axis", t["lever_r"][0], (0, 1, 0))[2] < -.2, "hoja = spaken bakat"
+    t = go(slope=1); assert list(t) == ["lever_r"] and about("lever_r", "_axis2", t["lever_r"][1], (0, 1, 0))[0] > .2, "vanster = spaken at vanster"
+    t = go(blade_angle=-1, gss_height=-1); assert list(t) == ["lever_l"] and about("lever_l", "_axis", t["lever_l"][0], (0, 1, 0))[2] > .2 and about("lever_l", "_axis2", t["lever_l"][1], (0, 1, 0))[0] < -.2
+    for k, n in (("pedal", "pedal_go"), ("service_brake", "pedal_brake")):
+        for v in (1, -1) if k == "pedal" else (True, 1): t = go(**{k: v}); assert list(t) == [n] and about(n, "_axis", t[n][0], (0, .04, .05))[1] < .035, (k, t)
+    t = go(y=20); assert list(t) == ["cabwheel"] and 150 < t["cabwheel"][0] < 200; top = np.cross((1, 0, 0), np.array(piv["cabwheel_axis"]) - piv["cabwheel"]); top = top if top[1] > 0 else -top
+    assert about("cabwheel", "_axis", 20, top)[0] > 0, "rattens overkant gar at vanster i vanstersvang"
+
 def test_stability():
     import check_stability as c
     for joint, limit in c.LIMIT.items(): assert c.rate(doc, joint) < limit, joint + ": redskapet kan borja skaka"
@@ -230,8 +252,8 @@ def test_script():
     lev["slope"] = 1; go(); assert not G["on"]; lev.clear(); go(2); G["lock"] = False
     # displayen: riktiga cab.luau laser givarna som work.luau staller
     eye = LuaRuntime(attribute_filter=None); turn = {}; run = [True]
-    def part(n): assert n in names, n; return eye.table_from({"turn": lambda _, a: turn.__setitem__(n, a)})
-    eye.globals().machine = eye.table_from({"running": lambda: run[0], "forward_speed": lambda: speed[0], "joint": lambda n: J.get(n, 9.0), "part": part})
+    def part(n): assert n in names, n; return eye.table_from({"turn": lambda _, a, b=0: turn.__setitem__(n, a)})
+    eye.execute("math.atan2 = function(y, x) return math.atan(y, x) end"); eye.globals().machine = eye.table_from({"hands": lambda: None, "running": lambda: run[0], "forward_speed": lambda: speed[0], "joint": lambda n: J.get(n, 9.0), "part": part})
     eye.execute(open(os.path.join(D, "cab.luau")).read())
     SEG = dict(zip(("abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg", ""), "0123456789 "))
     def shown():

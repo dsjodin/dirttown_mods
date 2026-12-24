@@ -110,7 +110,37 @@ local function draw()
     sideways("x", "xa", "xb", 100 * machine.joint("rear_slide"))
 end
 
+-- Ratten foljer framhjulens verkliga vinkel, spakarna och pedalerna forarens reglage. Automatiken ror alltsa inte spakarna.
+local WHEEL, STICK, PEDAL = 9, 15, 14            -- rattvarv per hjulvinkel, spakens och pedalens utslag i grader
+local at = { 0, 0, 0, 0, 0, 0, 0 }
+local function wheelAngle()
+    local frame, axle = machine.body("front"), machine.body("guide_carrier")
+    local a, b = frame:forward(), axle:forward()
+    return math.deg(math.atan2(a.z * b.x - a.x * b.z, a.x * b.x + a.z * b.z))         -- plus = vanster
+end
+local function controls(dt, fresh)
+    local hands = machine.hands()
+    local function pull(name)
+        if not hands then return 0 end
+        local ok, v = pcall(function() return hands:lever(name) end)
+        if v == true then v = 1 end
+        return ok and type(v) == "number" and v == v and math.max(-1, math.min(1, v)) or 0
+    end
+    local go = pull("pedal")
+    local want = { -pull("gss_height"), pull("blade_angle"), -pull("blade_height"), pull("slope"), math.abs(go), pull("service_brake") }
+    local ok, steer = pcall(wheelAngle)
+    want[7] = ok and steer == steer and steer or 35 * pull("front_steer")
+    local k = fresh and 1 or 1 - math.exp(-dt / 0.08)
+    for i = 1, 7 do at[i] = at[i] + (want[i] - at[i]) * k end
+    machine.part("lever_l"):turn(at[1] * STICK, at[2] * STICK)
+    machine.part("lever_r"):turn(at[3] * STICK, at[4] * STICK)
+    machine.part("pedal_go"):turn(at[5] * PEDAL)
+    machine.part("pedal_brake"):turn(at[6] * PEDAL)
+    machine.part("cabwheel"):turn(at[7] * WHEEL)
+end
+
 function cab(dt, fresh)
+    controls(dt or 0, fresh)
     if fresh then seen, wait = {}, 0 end
     if not dt or dt <= 0 then return end
     for name in pairs(seen) do read(name, dt) end

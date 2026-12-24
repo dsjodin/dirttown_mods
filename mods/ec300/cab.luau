@@ -25,7 +25,7 @@ end
 
 -- Djupdisplayen. Slackta tecken vrids 180 grader kring en punkt langt fran skarmen och hamnar utom synhall.
 local SEGMENTS = { [0] = "abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcfgd" }
-local lamps = { "face", "t_1", "t_2", "t_3", "s_0", "s_1", "s_2", "s_3", "d_minus", "r_minus" }
+local lamps = { "face", "t_1", "t_2", "t_3", "s_0", "s_1", "s_2", "s_3", "s_4", "d_minus", "r_minus" }
 for i = 1, 10 do lamps[#lamps + 1] = "bar_" .. i end
 for _, d in ipairs({ "d1", "d2", "d3", "g1", "g2", "g3", "r1", "r2", "r3" }) do
     for k in string.gmatch("abcdefg", ".") do lamps[#lamps + 1] = d .. "_" .. k end
@@ -50,7 +50,7 @@ local function draw()
     local ok, running = pcall(function() return machine.running() end)
     local depth, goal = show("depth"), show("goal")
     if ok and running == false or not (depth and goal and code.value) then return end
-    local c = math.max(0, round(code.value / 8))
+    local c = math.max(0, round(code.value / 6))
     local state = math.floor(c / 3)
     depth, goal = round(depth * 5), 5 * round(goal)
     on.face, on["t_" .. (c % 3 + 1)], on["s_" .. state] = true, true, true

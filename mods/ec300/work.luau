@@ -300,10 +300,83 @@ local function straighten(dt)
     return clamp(-tilt / (26 * 1.1), -1, 1), clamp(off / (60 * 1.1), -1, 1), even
 end
 
+-- Plan botten (7): foraren drar stickan, bommen haller skaret pa samma hojd i varlden och skopan behaller sin vinkel.
+-- Bomspaken styr alltid for hand. Nar skaret ar tillbaka vid nivan tar automatiken over igen.
+local flat = { on = false }
+local ARM_MOST, GRIP = 0.62, 0.20          -- hogsta fart pa stickan sa att bommen hinner med, m fran nivan dar den tar tag
+local function flatOff(text)
+    if flat.on then note.text = text end
+    flat.on, flat.level, flat.pitch, flat.live = false, nil, nil, false
+end
+local function flatKey(low)
+    if not machine.pressed("flat_floor") then return end
+    if flat.on then return flatOff("PLAN BOTTEN AV") end
+    if not low then
+        note.text = "PLAN BOTTEN: laget saknas"
+        return
+    end
+    st.zero = st.zero or low
+    local goal = st.zero - st.goal / 100
+    flat.on, flat.pitch = true, nil
+    flat.level = st.stop and math.abs(low - goal) < 0.12 and goal or low
+    note.text = "PLAN BOTTEN PA: " .. math.floor((st.zero - flat.level) * 100 + 0.5) .. " CM. Dra stickan"
+end
+local function level(want, points, dt)
+    flat.live = false
+    if not flat.on then return end
+    local arm = want[2]
+    local low = points[1]
+    for _, p in ipairs(points) do
+        if p[1] < low[1] then low = p end
+    end
+    local off = flat.level - low[1]
+    if lever("boom_ctrl") ~= 0 or math.abs(arm) < 0.01 or math.abs(off) > GRIP then
+        flat.pitch, flat.sum = nil, 0
+        return
+    end
+    local boom, stick, curl = low[1 + ORDER.boom_ctrl], low[1 + ORDER.arm_ctrl], low[1 + ORDER.bucket_ctrl]
+    if boom < 0.03 then return end                              -- skaret ar for nara bommens fot for att den ska kunna lyfta det
+    flat.live = true
+    -- skopans vinkel mot overbyggnaden = skopa - sticka - bom
+    local pitch = machine.joint("curl") - machine.joint("arm") - machine.joint("boom")
+    local free = lever("bucket_ctrl") ~= 0 or math.abs(want[3]) > 0.02 and not flat.pitch
+    if free then flat.pitch = nil elseif not flat.pitch then flat.pitch = pitch end
+    local ends, angle = ENDS[ORDER.bucket_ctrl], machine.joint("curl")
+    local held = flat.pitch                                     -- i skopans andlage gar vinkeln inte att halla langre
+    if ends and (angle < ends[1] + 1.5 or angle > ends[2] - 1.5) then held = nil end
+    local fix = clamp((off - speed(low) * LEAD) / 0.6 + (flat.sum or 0), -0.15, 0.25)     -- m/s tillbaka till nivan
+    flat.sum = clamp((flat.sum or 0) + off * dt * 0.9, -0.12, 0.12)              -- tar bort den drift som slapet ger
+    local turn = held and clamp((flat.pitch - pitch) / 0.8, -8, 8) or 0
+    local other = 0
+    for i = 4, 5 do other = other + want[i] * MOVES[i][3] * low[1 + ORDER[MOVES[i][1]]] end
+    -- farter i grader/s: a sticka, b bom, c skopa. Med hallen vinkel ar c = a + b + turn, och skarets hojd ska andras med fix.
+    local function solve(a)
+        local b, c
+        if held then
+            b = (fix - other - a * stick - (a + turn) * curl) / (boom + curl)
+            c = a + b + turn
+        else
+            c = want[3] * MOVES[3][3]
+            b = (fix - other - a * stick - c * curl) / boom
+        end
+        return b, c
+    end
+    if held and boom + curl < 0.03 then held = nil end
+    local a = clamp(arm, -ARM_MOST, ARM_MOST) * MOVES[2][3]
+    local b, c = solve(a)
+    for i = 1, 8 do                                              -- hinner inte bommen eller skopan med gar stickan langsammare
+        if math.abs(b) <= 0.9 * MOVES[1][3] and math.abs(c) <= 0.9 * MOVES[3][3] then break end
+        a = i == 8 and 0 or a * 0.7
+        b, c = solve(a)
+    end
+    want[1], want[2], want[3] = clamp(b / MOVES[1][3], -1, 1), a / MOVES[2][3], clamp(c / MOVES[3][3], -1, 1)
+end
+
 function step(dt)
     if not dt or dt <= 0 then return end
     local low, points, reach = survey(dt)
     buttons(low, dt)
+    flatKey(low)
     local want = {}
     local tilt, spin, even = straighten(dt)
     for i, move in ipairs(MOVES) do
@@ -314,6 +387,9 @@ function step(dt)
     local out = clamp((5.7 / (reach or 7)) ^ 2, 0.45, 1)
     local turn = soften(SWING, lever("swing") * clamp(5.8 / (reach or 7), 0.6, 1), dt, out)
     st.near = false
+    if flat.on and not low then flatOff("PLAN BOTTEN AV: laget saknas") end
+    if low then level(want, points, dt) end
+    if flat.on and low then brake(want, points, flat.level - 0.04) end          -- under nivan slapps skopan aldrig, inte ens i armens andlage
     if st.stop and st.zero then
         if low then
             local floor, moving = st.zero - st.goal / 100, square.on
@@ -335,9 +411,9 @@ function step(dt)
     end
     for _, joint in ipairs(SWING[2]) do machine.ram(joint .. "_ram"):ask(turn, 1) end
     local depth = st.zero and low and (st.zero - low) * 100 or 0
-    local state = not (st.zero and low) and 0 or not st.stop and 1 or (st.near or depth >= st.goal - 4) and 3 or 2
+    local state = not (st.zero and low) and 0 or flat.on and 4 or not st.stop and 1 or (st.near or depth >= st.goal - 4) and 3 or 2
     send("depth", depth * 0.2)
     send("goal", st.goal * 0.2)
-    send("code", (st.tool - 1 + 3 * state) * 8)
+    send("code", (st.tool - 1 + 3 * state) * 6)
     talk(dt)
 end

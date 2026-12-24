@@ -160,6 +160,19 @@ def test_stop_slow():
     print("   troga cylindrar: hogst %.1f cm for djupt" % over)
 
 
+def test_flat():
+    """plan botten: stickan dras in, bommen haller nivan och skopan vinkeln, aldrig djupare i andlaget, och bomspaken tar over"""
+    pitch = lambda d: d.q["curl"] - d.q["arm"] - d.q["boom"]
+    for lag, ground in ((.18, None), (.4, SLOPE)):
+        for pull, slack in ((-.4, .015), (-1, .045)):
+            d = Digger(ground=ground, lag=lag); d.go(2.2, arm_ctrl=1); d.go(1)
+            while d.low() > d.at[1] - 1: d.go(.1, boom_ctrl=-.4)
+            d.go(3.5); d.press("flat_floor"); d.go(1); z = d.low(); a = pitch(d); r0 = d.frame()["head"][1]; assert any("PLAN BOTTEN PA" in t for t in d.toast) and "s_4" in d.lit() and abs(d.number("d")) <= 1; far = 0; worst = 0
+            while far < 2.6: y = d.go(.25, arm_ctrl=pull); r = d.frame()["head"][1]; far = math.dist(r0[::2], r[::2]); worst = max([worst] + [abs(v - z) for v in y]); assert abs(pitch(d) - a) < 1, pitch(d) - a
+            y = d.go(9, arm_ctrl=pull); print("   plan botten, slap %.2f s, utslag %.1f: hogst %.1f cm fel pa %.1f m, %.1f cm under nivan i andlaget" % (lag, -pull, worst * 100, far, (z - min(y)) * 100)); assert worst < slack and z - min(y) < .045
+    d.go(2, boom_ctrl=1); assert d.low() > z + .5, "bomspaken styr"; d.press("flat_floor"); d.go(1.2); assert any("PLAN BOTTEN AV" in t for t in d.toast) and "s_1" in d.lit(); a = d.q["boom"]; d.go(1, arm_ctrl=1); assert abs(d.q["boom"] - a) < .3
+
+
 def test_stop_keys():
     """nolla forst, maldjup med tangent, och fria rorelser nar stoppet ar av"""
     d = Digger(); d.go(.3); d.press("depth_stop"); d.go(1.5); assert any("NOLLA FORST" in t for t in d.toast) and "s_0" in d.lit()

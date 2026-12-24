@@ -660,6 +660,13 @@ key = "8"
 stick = "right button 6"
 
 [[control]]
+name = "flat_floor"
+label = "Flat floor on/off"
+kind = "press"
+key = "7"
+stick = "right button 8"
+
+[[control]]
 name = "tool_square"
 label = "Straighten tilt and rotor"
 kind = "press"

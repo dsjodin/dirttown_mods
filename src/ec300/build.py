@@ -341,7 +341,7 @@ for i, t in enumerate(("SKOPA", "PLAN", "BALK")): pill("t_%d" % (i + 1), t, .060
 number("d", -.062, .045, .030, "hudw", face); word(face, "cm", .066, .024, .017, "hudd")
 word(face, "M\u00c5L", -.108, -.022, .022, "hudd"); number("g", -.012, -.022, .0165, "hudg", face); word(face, "cm", .062, -.029, .017, "hudd")
 word(face, "KVAR", -.108, -.066, .022, "hudd"); number("r", -.012, -.066, .0165, "hudo", face); word(face, "cm", .062, -.073, .017, "hudd")
-for i, (t, k) in enumerate((("EJ NOLLAD", "hudo"), ("STOPP AV", "hudq"), ("STOPP P\u00c5", "hudg"), ("VID DJUP", "hudo"))): pill("s_%d" % i, t, -.020, -.108, .088, k)
+for i, (t, k) in enumerate((("EJ NOLLAD", "hudo"), ("STOPP AV", "hudq"), ("STOPP P\u00c5", "hudg"), ("VID DJUP", "hudo"), ("PLAN BOTTEN", "hudg"))): pill("s_%d" % i, t, -.020, -.108, .088, k)
 for i in range(10):
     q = [(.098 + a, .070 - i * .0205 + b) for a, b in ((0, -.0078), (.013, -.0078), (.013, .0078), (0, .0078))]; poly(face, "hudl", q, .0012); poly(hud("bar_%d" % (i + 1)), "hudg" if i < 8 else "hudo", q)
 for n, x in SIGNALS: m.box("sig_" + n, "dark", (x, 1.45, -1.60), (.008, .008, .008), bevel=0)

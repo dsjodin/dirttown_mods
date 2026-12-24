@@ -4,7 +4,7 @@ import bpy  # noqa: laddas fore mathutils
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
 from spec import *
 from tools import SHELL, PLAN, bk
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 14
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 15
 f = lambda v: (("%.4f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v).lower() if isinstance(v, bool) else str(v)).replace("-0,", "0,") if v != 0 or isinstance(v, bool) else "0"
 arr = lambda t: "[" + ", ".join(f(float(x)) for x in t) + "]"
 o = []; w = o.append; q = lambda s: '"%s"' % s
@@ -82,6 +82,7 @@ control("depth_zero", "Zero depth", "press", "0", stick="right button 4")
 control("depth_stop", "Depth stop on/off", "press", "9", stick="right button 5")
 control("depth_goal", "Target depth", "axis", "PageDown / PageUp", ("shallower", "deeper"), None, "right hat down / right hat up")
 control("depth_tool", "Depth: which tool", "press", "8", stick="right button 6")
+control("flat_floor", "Flat floor on/off", "press", "7", stick="right button 8")
 control("tool_square", "Straighten tilt and rotor", "press", "Home", stick="right button 7")
 control("range", None, "select", positions=(.35, .643, 1.0), start=2)
 control("lock", "Attachment lock", "press", "Y", stick="right button 3")

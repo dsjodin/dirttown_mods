@@ -17,6 +17,9 @@ def sub(name, parent, pivot):
     return m.part(name, pivot, parent)
 
 
+def axis(part, d=(.1, 0, 0), nm="_axis"): m.part(part + nm, V(m.parts[part].pivot) + V(d), part)      # skriptets :turn vrider kring den har
+
+
 # ---------------------------------------------------------------- hjul
 def tyre(name, x, z, parent=None):
     """17.5R25 pa silverfalg. Utsidan at +x for vanster, -x for hoger."""
@@ -355,14 +358,14 @@ for s in S:
     m.box(B, "panel", (s * .36, 1.93, 1.55), (.065, .035, .25), bevel=.02); m.box(B, "seat", (s * .36, 1.975, 1.45), (.055, .015, .13), bevel=.012); m.box(B, "panel", (s * .33, 1.82, 1.36), (.03, .10, .05))
     for i in range(3):
         for k, c in enumerate(("white", "lime", "red")): m.box(B, "dark", (s * .36 - .03 + k * .03, 1.968, 1.62 + i * .028), (.010, .006, .009), bevel=.003)
-    j = sub("lever_" + "rl"[s > 0], B, (s * .36, 1.965, 1.75)); m.lathe(j, "black", [(0, 0), (0, .035), (.02, .025), (.035, .012), (.05, .011), (.05, 0)], (s * .36, 1.965, 1.75), (0, 1, 0), 16, ring=False)
+    j = sub("lever_" + "rl"[s > 0], B, (s * .36, 1.965, 1.75)); axis(j); axis(j, (0, 0, -.1), "_axis2"); m.lathe(j, "black", [(0, 0), (0, .035), (.02, .025), (.035, .012), (.05, .011), (.05, 0)], (s * .36, 1.965, 1.75), (0, 1, 0), 16, ring=False)
     m.loft(j, "black", [[V((s * .36 + a * w, y, 1.75 + b * w * 1.2 + (y - 2) * .1)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, w in ((2.005, .016), (2.05, .022), (2.10, .021), (2.135, .026), (2.15, .022))], .006)
     m.box(j, "red" if s > 0 else "lime", (s * .36, 2.153, 1.765), (.008, .005, .008), bevel=.002); m.box(j, "steel", (s * .36, 2.148, 1.785), (.012, .005, .006), bevel=.002)
 m.tube(B, "red", [(.24, 1.76, 1.30), (.12, 1.84, 1.46), (-.10, 1.85, 1.48), (-.25, 1.76, 1.32)], .012, 6, smooth=4)
 # rattstang, instrumentpanel, pedaler
 m.box(B, "panel", (0, 1.50, 2.24), (.11, .20, .06), (-14, 0, 0), .03); m.box(B, "black", (0, 1.80, 2.13), (.065, .13, .05), (-28, 0, 0), .02)
 wc, wn = V((0, 1.985, 2.02)), V((0, .85, -.53)).normalized()
-w = sub("cabwheel", B, wc); u, q = frame(wn)
+w = sub("cabwheel", B, wc); axis(w, wn * .1); u, q = frame(wn)
 pts = [wc + (u * math.cos(t) + q * math.sin(t)) * .21 for t in (2 * math.pi * i / 40 for i in range(41))]
 m.tube(w, "black", pts, .0155, 10)
 for t in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6):
@@ -371,7 +374,7 @@ m.cyl(w, "black", wc - wn * .04, wc + wn * .012, .055, n=24, bevel=.008); m.cyl(
 d = u * math.cos(2.7) + q * math.sin(2.7); m.cyl(w, "black", wc + d * .21, wc + d * .21 + wn * .05, .012); m.lathe(w, "black", [(0, 0), (0, .018), (.02, .030), (.04, .026), (.05, 0.004), (.05, 0)], wc + d * .21 + wn * .04, wn, 18, ring=False)
 m.box(B, "black", (.20, 1.90, 2.06), (.07, .010, .012), (0, 20, 0)); m.box(B, "black", (-.18, 1.90, 2.06), (.06, .010, .012), (0, -20, 0))
 for x, nm in ((-.20, "pedal_go"), (.17, "pedal_brake")):
-    p = sub(nm, B, (x, 1.33, 2.20)); m.box(p, "steel", (x, 1.37, 2.25), (.045, .008, .085), (-38, 0, 0), .004)
+    p = sub(nm, B, (x, 1.33, 2.20)); axis(p); m.box(p, "steel", (x, 1.37, 2.25), (.045, .008, .085), (-38, 0, 0), .004)
     for i in range(6): m.box(p, "black", (x, 1.342 + i * .0165, 2.198 + i * .0205), (.04, .009, .005), (-38, 0, 0), .001)
 m.cyl(B, "steel", (.32, 1.50, 2.27), (.32, 1.50, 2.255), .032, n=20); m.cyl(B, "steel", (.40, 1.50, 2.25), (.40, 1.50, 2.235), .032, n=20)
 # Instrumentstapel pa hoger stolpe: mittblad, maskin, tryck och spridare.
