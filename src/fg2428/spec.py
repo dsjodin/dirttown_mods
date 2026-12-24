@@ -111,3 +111,7 @@ def aim(axis, pin):
     Uppmatt ur skarmbilder fran spelet. Ger kolumnerna x, y, z."""
     z = axis.normalized(); x = (pin - z * pin.dot(z)).normalized()
     return x, z.cross(x), z
+
+VIEWS = {  # extra vyer for tools/render.py: dekaler och hytt
+    "dekal": ((4.6, 2.5, 5.0), (.17, 2.1, 4.4), 62), "tak": ((5.0, 3.0, 3.4), (.7, 2.95, 1.8), 62), "blad": ((0, 1.9, 13.0), (0, .75, 8.4), 50),
+    "hytt_bak": ((.05, 2.55, 2.25), (0, 1.95, .9), 13), "hals": ((3.4, 2.0, 4.4), (.17, 1.8, 3.3), 60)}

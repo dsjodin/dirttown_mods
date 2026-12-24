@@ -1093,14 +1093,14 @@ file = "fg2428.mesh"
 axes = ["left", "up", "forward"]
 rig = "fg2428_rig.toml"
 frames = [{ body = "front", at = [0, 0, 0] }, { body = "rear", at = [0, 1, 2.5] }, { body = "guide_carrier", at = [0, 0.675, 6.5] }, { body = "lift", at = [0, 0.95, 6] }, { body = "sway", at = [0, 0.95, 6] }, { body = "bank", at = [0, 0.93, 3.85] }, { body = "circle", at = [0, 0.8, 3.85] }, { body = "slide", at = [0, 0.4, 3.6] }, { body = "moldboard", at = [0, 0, 3.95] }, { body = "fb_lift", at = [0, 0.72, 7.35] }, { body = "fb_lean", at = [0, 0.72, 7.8] }, { body = "front_blade", at = [0, 0.6, 7.95] }, { body = "gss_swivel", at = [0, 0.88, -2.52] }, { body = "gss_arm", at = [0, 0.72, -2.74] }, { body = "gss_rail", at = [0, 0.42, -3.82] }, { body = "gss_r", at = [0, 0.42, -3.82] }, { body = "gss_l", at = [0, 0.42, -3.82] }, { body = "gss_wing_r", at = [-1.3725, 0.2, -3.72] }, { body = "gss_wing_l", at = [1.3725, 0.2, -3.72] }, { body = "sig_aim", at = [-0.4, 1.12, 1.9] }, { body = "sig_bite", at = [0.3, 1.12, 1.9] }, { body = "sig_gss", at = [-0.3, 1.12, 1.9] }, { body = "sig_mode", at = [-0.2, 1.12, 1.9] }, { body = "sig_moved", at = [-0.1, 1.12, 1.9] }, { body = "sig_dev", at = [0, 1.12, 1.9] }, { body = "sig_want", at = [0.1, 1.12, 1.9] }, { body = "sig_now", at = [0.2, 1.12, 1.9] }]
-color = [0.969, 0.737, 0]
+color = [0.98, 0.749, 0.071]
 trim = [0.26, 0.275, 0.3]
 
 [model.paint]
-frame = [0.969, 0.737, 0]
-hood = [0.969, 0.737, 0]
+frame = [0.98, 0.749, 0.071]
+hood = [0.98, 0.749, 0.071]
 rims = [0.72, 0.737, 0.753]
-blade = [0.969, 0.737, 0]
+blade = [0.98, 0.749, 0.071]
 
 [warning_light]
 part = "rear"

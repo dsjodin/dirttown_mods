@@ -3,6 +3,7 @@ import math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path[:0] = [HERE, os.path.join(ROOT, "tools")]
 from meshkit import Model, V, frame
+import signs
 from mathutils import Matrix
 from spec import *
 
@@ -100,16 +101,17 @@ for s in S:                                 # svetsad platflans och nosens bredd
     d, u = V((0, 1.86 - 2.42, 6.02 - 4.34)).normalized(), V((0, 1, .333)).normalized()
     rt = d * -s
     def on(z, dy): return V((s * .1725, 2.42 - (z - 4.34) * .333 + dy, z))
-    m.quad(F, "black", [on(4.42, -.29) if s > 0 else on(5.42, -.29), on(5.42, -.29) if s < 0 else on(4.42, -.29)][:0] or
-           ([on(5.42, -.27), on(4.42, -.27), on(4.42, -.07), on(5.42, -.07)] if s > 0 else [on(4.42, -.27), on(5.42, -.27), on(5.42, -.07), on(4.42, -.07)]))
-    p = on(4.92, -.17); p.x = s * .1745
-    logo(F, "FG 2428", p, rt, u, .20, "yellow", .012)
+    for lo, hi in ((-.245, -.095), (-.273, -.257), (-.083, -.067)):      # gra dekal med en list ovanfor och en under, sneda kortsidor
+        a = [on(5.26 + lo * .3, lo), on(4.46 + lo * .3, lo), on(4.46 + hi * .3, hi), on(5.26 + hi * .3, hi)]
+        m.quad(F, "dgrey", a if s > 0 else a[::-1])
+    p = on(4.86, -.17); p.x = s * .1745
+    signs.fg2428(m, F, "yellow", p, rt, u, .132)
     dn = V((0, 2.30 - 1.56, 3.52 - 2.86)).normalized()
-    cz, cy = 3.33, 1.79
+    cz, cy = 3.33 - .121, 1.79 - .136
     c = V((s * .1725, cy, cz)); up = V((0, -dn.z, dn.y)) * (1)
     r = dn * -s; up = V((0, dn.z, -dn.y)); up = up if up.y > 0 else -up
-    m.quad(F, "black", [c + r * a + up * b for a, b in ((-.33, -.065), (.33, -.065), (.33, .065), (-.33, .065))])
-    logo(F, "VEEKMAS", c + V((s * .002, 0, 0)), r, up, .10, "yellow")
+    for lo, hi in ((-.072, .072), (-.092, -.080), (.080, .092)): m.quad(F, "dgrey", [c + r * a + up * b for a, b in ((-.31, lo), (.31, lo), (.31, hi), (-.31, hi))])
+    q = c + V((s * .002, 0, 0)); signs.slab(m, F, "yellow", "MADE BY", q + up * .036, r, up, .042); signs.slab(m, F, "yellow", "VEEKMAS OY", q - up * .020, r, up, .068)
 # svangcylinderns hallare
 m.box(F, "yellow", (-.50, 1.98, 3.66), (.30, .05, .055)); m.box(F, "grey", (-.80, 1.93, 3.60), (.05, .09, .012)); m.box(F, "grey", (-.80, 1.93, 3.72), (.05, .09, .012))
 # manometrar, lutningsmatare, smorjbehallare
@@ -168,7 +170,7 @@ for s in S:
     rail(g, "black", [(s * .66, R + .02, FRONT_Z - .16), (s * .70, R + .42, FRONT_Z - .30), (s * .72, R + .84, FRONT_Z - .28), (s * .86, R + .86, FRONT_Z - .05), (s * 1.18, R + .86, FRONT_Z + .02)], .028)
     m.cyl(g, "orange", (s * 1.18, R + .86, FRONT_Z + .02), (s * 1.23, R + .86, FRONT_Z + .02), .032, n=14)
     m.box(g, "black", (s * TRACK / 2, .55, FRONT_Z - .775), (.235, .22, .006)); m.box(g, "steel", (s * TRACK / 2, .72, FRONT_Z - .784), (.23, .012, .004))
-    logo(g, "VEEKMAS", (s * TRACK / 2, .42, FRONT_Z - .7825), (-1, 0, 0), (0, 1, 0), .085, "white")
+    signs.veekmas(m, g, "white", (s * TRACK / 2, .42, FRONT_Z - .7825), (-1, 0, 0), (0, 1, 0), .38)
 
 # ================================================================ BAKRAM, MOTOR, HYTT
 B = "rear"
@@ -191,7 +193,7 @@ for i in range(15):                         # galler ovanpa luftintaget
     m.box(B, "black", (0, 2.255 + d * math.sin(k) + .046 * math.cos(k), -.62 + d * math.cos(k) - .046 * math.sin(k)), (.31, .004, .016), (-16.7, 0, 0), .001)
 for s in S:
     X = s * .632
-    logo(B, "VEEKMAS", (X, 1.72, -.62), (0, .10, -s) if s > 0 else (0, -.10, 1), (0, 1, .1 * 1), .23, "black", .014)
+    signs.veekmas(m, B, "dgrey", (X, 1.72, -.62), (0, .10, -s) if s > 0 else (0, -.10, 1), (0, 1, .1 * 1), .78)
     for i in range(12): m.box(B, "dark", (s * .60, 1.30 + i * .038, -1.66), (.012, .010, .055), bevel=.002)
     m.box(B, "hood", (s * .635, 1.72, .72), (.055, .42, .20), bevel=.015)             # kylargaller-lada
     for i in range(4):
@@ -247,7 +249,7 @@ for s in S:
         m.box(B, "galv", (s * 1.0, y, z), (.22, .008, .07), bevel=.002)
         for e in S: m.box(B, "galv", (s * 1.0 + e * .22, y - .10, z - .03 + .015), (.006, .12, .045), bevel=.002)
         for i in range(8): m.cyl(B, "dark", (s * 1.0 - .18 + i * .051, y + .0085, z), (s * 1.0 - .18 + i * .051, y + .0095, z), .014, n=8)
-    m.box(B, "black", (s * 1.0, .76, -1.66), (.24, .14, .006)); logo(B, "VEEKMAS", (s * 1.0, .70, -1.667), (-1, 0, 0), (0, 1, 0), .085, "white")
+    m.box(B, "black", (s * 1.0, .76, -1.66), (.24, .14, .006)); signs.veekmas(m, B, "white", (s * 1.0, .72, -1.667), (-1, 0, 0), (0, 1, 0), .40)
     for y, z in ((.62, 1.92), (.90, 1.86), (1.18, 1.80)):
         m.box(B, "galv", (s * .98, y, z), (.20, .010, .10), bevel=.003)
     for e in S: m.side(B, "black", [(1.64, 1.40), (1.76, 1.40), (2.03, .56), (1.70, .56)], s * .98 + e * .205, s * .98 + e * .217, .003)
@@ -285,8 +287,8 @@ def pane(i, j, y0, y1, a, b):
     out = (o[0] + o[2]) / 2 - V((0, (y0 + y1) / 2, 1.75))
     n_in = -n if n.dot(out) > 0 else n
     o = [p + n_in * .015 for p in o]
-    m.quad(B, "window", o if n.dot(out) > 0 else o[::-1])
-m.plan(B, "yellow", plan, CY - .06, CY, .006); m.plan(B, "floor", [(x * .94, 1.75 + (z - 1.75) * .93) for x, z in plan], CY, CY + .012, .002)
+    m.quad(B, "glass", o if n.dot(out) > 0 else o[::-1])
+m.plan(B, "yellow", plan, CY - .06, CY, .006); m.plan(B, "mat", [(x * .94, 1.75 + (z - 1.75) * .93) for x, z in plan], CY, CY + .012, .002)
 m.plan(B, "yellow", plan, 3.00, 3.10, .006)
 # takplat med overhang
 roof = [(.84, .74), (.86, 2.06), (.52, 2.86), (-.52, 2.86), (-.86, 2.06), (-.84, .74)]
@@ -312,12 +314,22 @@ for i, j in ((1, 2), (4, 3)):               # sneda sidorutor
 wall("black", 2, 3, CY, 1.38, .03); pane(2, 3, 1.38, 2.94, .05, .95); wall("yellow", 2, 3, 2.94, 3.02, .03)
 wall("yellow", 0, 5, CY, 2.30, .03); pane(0, 5, 2.30, 2.96, .10, .90); wall("yellow", 0, 5, 2.96, 3.02, .03)
 for a, b in ((0, .10), (.90, 1)): wall("yellow", 0, 5, 2.30, 2.96, .03, a, b)
+# ljus inkladnad pa dorrarnas och vaggarnas insida, upp till rutorna
+def clad(mat, i, j, y0, y1, a, b, d=.034):
+    o = [P(i, y).lerp(P(j, y), f) for y, f in ((y0, a), (y0, b), (y1, b), (y1, a))]
+    n = (P(j, CY) - P(i, CY)).cross(V((0, 1, 0))).normalized()
+    if n.dot(V((0, CY, 1.75)) - o[0]) < 0: n = -n
+    m.loft(B, mat, [[p + n * d for p in o], [p + n * (d + .014) for p in o]], .004)
+for i, j in ((0, 1), (5, 4)): clad("trim", i, j, CY + .03, 2.10, .07, .46); clad("trim", i, j, CY + .05, 1.96, .57, .93); clad("trim2", i, j, 1.50, 1.60, .60, .90, .048)
+clad("trim", 0, 5, CY + .03, 2.28, .08, .92); clad("trim2", 0, 5, 1.62, 1.66, .10, .90, .048)
+for i, j in ((1, 2), (4, 3)): clad("trim", i, j, CY + .03, 1.40, .08, .92)
+m.plan(B, "liner", [(x * .95, 1.75 + (z - 1.75) * .94) for x, z in plan], 2.985, 2.998, 0)
 # osynlig volym som haller regn ute
 m.plan(B, "volume", [(x * .97, 1.75 + (z - 1.75) * .97) for x, z in plan], CY + .02, 2.99, 0)
 # skyltar, takljus, antenn
-logo(B, "VEEKMAS", (0, 3.17, .7385), (-1, 0, 0), (0, 1, 0), .13, "yellow", .012); logo(B, "VEEKMAS", (0, 3.17, 2.8615), (1, 0, 0), (0, 1, 0), .13, "yellow", .012)
+signs.veekmas(m, B, "yellow", (0, 3.17, .7385), (-1, 0, 0), (0, 1, 0), .86); signs.veekmas(m, B, "yellow", (0, 3.17, 2.8615), (1, 0, 0), (0, 1, 0), .86)
 for s in S:
-    logo(B, "FG 2428 6WD", (s * .853, 3.17, 1.40), (0, 0, -s), (0, 1, 0), .085, "yellow", .010)
+    signs.slab(m, B, "yellow", "www.veekmas.com", (s * .8535, 3.17, 1.40), (.0151 * s * -s, 0, -s), (0, 1, 0), .088)
     for x, c in ((.60, "red"), (.72, "orange")): m.box(B, c, (s * x, 3.17, .735), (.045, .03, .010), bevel=.004)
     light(B, (s * .74, 3.06, 2.28), (s * .5, -.6, 1)); light(B, (s * .40, 3.06, 2.74), (s * .15, -.6, 1)); light(B, (s * .62, 3.06, .80), (s * .2, -.6, -1))
     # backspeglar
@@ -438,7 +450,7 @@ value(f, "ta", "tb", L1, .019, "hudg", "M\u00c5L", "kN", dot="t_dot"); value(f, 
 value(f, "aa", "ab", L2, .019, "hudw", "VINK", "\u00b0", arrow="a"); value(f, "xa", "xb", L2, -.037, "hudw", "SIDA", "cm", arrow="x")
 for n, x in SIGNALS: m.box("sig_" + n, "dark", (x, 1.12, 1.90), (.008, .008, .008), bevel=0)
 # takkonsol, sidokonsol, slackare, solskydd, fotmatta
-m.box(B, "panel", (0, 2.955, 1.70), (.50, .035, .50), bevel=.02); m.box(B, "black", (0, 2.90, 2.12), (.30, .045, .06), bevel=.012); m.box(B, "screen", (.10, 2.90, 2.058), (.08, .025, .002), bevel=.001)
+m.box(B, "liner", (0, 2.955, 1.70), (.50, .035, .50), bevel=.02); m.box(B, "black", (0, 2.90, 2.12), (.30, .045, .06), bevel=.012); m.box(B, "screen", (.10, 2.90, 2.058), (.08, .025, .002), bevel=.001)
 for x in (-.34, -.12, .12, .34): m.cyl(B, "black", (x, 2.92, 1.50), (x, 2.905, 1.50), .045, n=18); m.cyl(B, "dark", (x, 2.905, 1.50), (x, 2.902, 1.50), .034, n=18)
 m.box(B, "lampw", (0, 2.917, 1.85), (.06, .004, .03)); m.box(B, "panel", (-.60, 1.50, 1.42), (.07, .20, .36), bevel=.02); m.box(B, "panel", (.60, 1.42, 1.25), (.07, .12, .22), bevel=.02)
 for i in range(4): m.box(B, "dark", (-.60, 1.705, 1.25 + i * .06), (.03, .006, .018), bevel=.003)
@@ -524,8 +536,10 @@ n = 14
 for i in range(n):
     a, b = -FB_HALF + 2 * FB_HALF * i / n, -FB_HALF + 2 * FB_HALF * (i + 1) / n
     m.quad(Z, "red" if i % 2 else "lime", [V((x, y, fz(y) + .004)) for x, y in ((a, .82), (b, .82), (b, .96), (a, .96))][::1])
-ym = .58; dz = (fz(.70) - fz(.46)) / .24
-logo(Z, "VEEKMAS", (0, ym, max(fz(.46), fz(.70), fz(ym)) + .006), (1, 0, 0), (0, 1, dz), .30, "black", .018)
+ym = .625; k = 2.36 / signs.WIDE                 # stort ordmarke som foljer bladets rundning, och ett mindre pa overkanten
+for g in signs.WORD: signs.draw(m, Z, "black", [g], lambda x, y: V(((x - signs.WIDE / 2) * k, ym - (y - 99) * k, fz(ym - (y - 99) * k) + .007)))
+k2 = .76 / signs.WIDE
+for g in signs.WORD: signs.draw(m, Z, "dgrey", [g], lambda x, y: V(((x - signs.WIDE / 2) * k2, 1.0 - (y - 99) * k2, fz(1.0 - (y - 99) * k2) + .007)))
 m.box(Z, "blade", (0, 1.05, FB_Z + .07), (FB_HALF, .014, .06), (-20, 0, 0), .005)
 for x in (-1.25, -.75, -.36, .36, .75, 1.25): m.side(Z, "blade", [(fz(1.0) - .02, 1.0), (8.17, .74), (8.13, .50), (8.20, .24), (fz(.22) - .025, .20), (fz(.4) - .025, .4), (fz(.6) - .025, .6), (fz(.8) - .025, .8)], x - .012, x + .012, .003)
 m.box(Z, "blade", (0, .62, 8.155), (1.27, .07, .035), bevel=.01); m.box(Z, "blade", (0, .30, 8.17), (1.27, .04, .03), bevel=.01)

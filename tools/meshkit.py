@@ -30,13 +30,13 @@ MATS = {
     "shoe": (10, None, "26272a"), "cloth": (10, None, "24505f"), "belt": (10, None, "ff8a1c"),
     "trim": (10, None, "c4c7c5"), "trim2": (10, None, "9da19f"), "liner": (10, None, "d6d8d4"), "mat": (10, None, "5a5e60"), "grip": (10, None, "34373b"), "keys": (10, None, "4c5156"),
     **{"em%d" % i: (10, None, "%02x%02x%02x" % tuple(round(a + (b - a) * (i / 15) ** .9) for a, b in ((22, 250), (26, 252), (31, 253)))) for i in range(16)}, **{"sv%d" % i: (10, None, "%02x%02x%02x" % tuple(round(a + (b - a) * i / 23) for a, b in ((166, 232), (170, 235), (174, 238)))) for i in range(24)},
-    "vblue": (10, None, "26376e"),   # em0..em15: silver fran morkt till ljust
+    "dgrey": (10, None, "50545b"), "vblue": (10, None, "26376e"),   # em0..em15: silver fran morkt till ljust
     "glass": (5, None, "91b2c4"),            # genomskinligt, se ALPHA
     "mirror": (11, None, "aab6bd"), "volume": (5, None, "8899aa"),
 }
 
 ALPHA = {"glass": 90}
-PAINTED = {"vgrey", "vyel"}      # skrivs vita: spelet multiplicerar med fargen i [model.paint], annars blir ytan nastan svart
+PAINTED = {"vgrey", "vyel", "yellow", "hood", "blade", "rim"}      # skrivs vita: spelet multiplicerar med fargen i [model.paint], annars blir ytan nastan svart
 
 
 def rgb(h):
@@ -148,6 +148,7 @@ class Model:
     def text(self, part, mat, s, at, right, up, size, bold=0.0, shear=0.0):
         cu = bpy.data.curves.new("t", "FONT")
         cu.body, cu.size, cu.align_x, cu.align_y = s, size, getattr(self, "align", "CENTER"), "CENTER"
+        if getattr(self, "font", None): cu.font = bpy.data.fonts.load(self.font, check_existing=True)
         cu.offset, cu.shear, cu.resolution_u = bold, shear, 2
         if size < .05 and mat.startswith("hud"): cu.space_character = 1.10
         ob = bpy.data.objects.new("t", cu)
