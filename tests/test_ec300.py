@@ -139,7 +139,7 @@ def stop(ground):
         for goal, lev in ((100, dict(boom_ctrl=-1)), (100, dict(boom_ctrl=-1, arm_ctrl=1)), (60, dict(boom_ctrl=-1, bucket_ctrl=1)), (100, dict(boom_ctrl=-1, tilt_ctrl=1, rotor_ctrl=1))):
             d = Digger("grop", ground); d.go(.9, boom_ctrl=-.12); d.go(1.2); d.press("depth_zero"); zero = d.low(); d.press("depth_stop"); assert "s_2" in d.lit(), d.toast
             while d.number("g") != goal: d.go(.1, depth_goal=1 if d.number("g") < goal else -1); d.go(.2)
-            y = d.go(8, **lev); over = (zero - goal / 100 - min(y)) * 100; worst = max(worst, over); assert over < 2 and zero - goal / 100 - y[-1] > -.12, (goal, lev, over, zero - y[-1]); assert "s_3" in d.lit()
+            y = d.go(9, **lev); over = (zero - goal / 100 - min(y)) * 100; worst = max(worst, over); assert over < 2 and zero - goal / 100 - y[-1] > -.12, (goal, lev, over, zero - y[-1]); assert "s_3" in d.lit()
             for l2 in (dict(arm_ctrl=1), dict(arm_ctrl=-1), dict(bucket_ctrl=1), dict(bucket_ctrl=-1), dict(tilt_ctrl=-1)): y = d.go(1.5, **l2); worst = max(worst, (zero - goal / 100 - min(y)) * 100)
             a = d.low(); d.go(2.0, boom_ctrl=1); assert d.u["boom"] > .98 and d.low() - a > .5, ("uppat ar fritt", goal, lev, d.low() - a, {k: (round(v, 1), d.u.get(k)) for k, v in d.q.items()})
             d.press("depth_stop"); d.go(6, boom_ctrl=-1); assert d.low() < zero - goal / 100 - .3 and "s_1" in d.lit() and d.number("r") < 0
@@ -148,6 +148,16 @@ def stop(ground):
 
 def test_stop_flat(): stop(None)
 def test_stop_slope(): stop(SLOPE)
+
+
+def test_stop_slow():
+    """troga cylindrar som i spelet: stoppet haller anda, for djup skopa lyfts tillbaka nar foraren ror nagot, och ett gammalt djupt hal lamnas i fred"""
+    for lev in (dict(boom_ctrl=-1), dict(boom_ctrl=-1, arm_ctrl=1), dict(boom_ctrl=-1, bucket_ctrl=1)):
+        d = Digger(lag=.4); d.go(.9, boom_ctrl=-.12); d.go(1.2); d.press("depth_zero"); floor = d.low() - 1; d.press("depth_stop"); y = d.go(9, **lev); over = (floor - min(y)) * 100; assert over < 1 and y[-1] - floor < .06, (lev, over, y[-1] - floor)
+    d.at = (d.at[0], d.at[1] - .08, d.at[2]); d.go(1.5); still = d.low(); assert floor - still > .02, "ror sig inte av sig sjalv"
+    d.go(5, arm_ctrl=.5); assert abs(d.low() - floor) < .04, d.low() - floor
+    d.press("depth_stop"); d.go(1.2, boom_ctrl=-.6); d.go(1); d.press("depth_stop"); a = d.q["boom"]; assert floor - d.low() > .25; d.go(2, tilt_ctrl=.3); assert abs(d.q["boom"] - a) < .3, "djupt hal"
+    print("   troga cylindrar: hogst %.1f cm for djupt" % over)
 
 
 def test_stop_keys():

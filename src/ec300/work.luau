@@ -6,7 +6,8 @@ local TOOLS = {                                          -- lagsta punkterna fra
 }
 local NAMES = { "GRAVSKOPA", "PLANERINGSSKOPA", "AVJAMNINGSBALK" }
 local STEP, DEEPEST = 5, 400                             -- cm
-local EARLY, SOFT, CREEP = 0.01, 0.55, 0.0               -- m fore malet, s bromstid, m/s vid malet
+local EARLY, SOFT, CREEP = 0.01, 0.60, 0.0               -- m fore malet, s bromstid, m/s vid malet
+local LEAD = 0.35                                        -- s: sa langt fram raknas skarets verkliga fart, for cylindrarna slapar i spelet
 -- reglage, leder, fart i grader/s vid fullt utslag (samma som i ec300.toml), mjukhet vid start och stopp
 local MOVES = {
     { "boom_ctrl", { "boom" }, 14, 4.0, 6.0 },
@@ -162,13 +163,18 @@ local function lifting(k, slope, most)
     if ends and (a + v * 0.6 > ends[2] or a + v * 0.6 < ends[1]) then return 0 end
     return clamp(v * slope, 0, most)
 end
+local function speed(point)         -- punktens verkliga fart uppat, m/s
+    local v = 0
+    for k = 1, #CHAIN do v = v + pace[k].v * CHAIN[k][4] * point[1 + k] end
+    return v
+end
 local function brake(want, points, floor)
     local asked = {}
     for i = 1, #MOVES do asked[i] = want[i] end
     for _ = 1, 4 do
         local share, tight = { 1, 1, 1, 1, 1 }, false
         for _, point in ipairs(points) do
-            local allowed = math.max(CREEP, (point[1] - floor - EARLY) / SOFT)
+            local allowed = math.max(CREEP, (point[1] + math.min(0, speed(point)) * LEAD - floor - EARLY) / SOFT)
             local down, up, part = 0, 0, {}
             for i, move in ipairs(MOVES) do
                 local k = ORDER[move[1]]
@@ -195,6 +201,20 @@ local function brake(want, points, floor)
         if asked[i] ~= 0 and want[i] / asked[i] < 0.6 then return true end
     end
     return false
+end
+
+-- For djupt anda (slap, eller maskinen sjonk): bommen lyfter mjukt tillbaka till malet medan foraren ror nagot reglage.
+-- Star skopan langt under malet var stoppet av nar det gravdes, och da lamnas den i fred.
+local rescue = false
+local function restore(points, floor)
+    local worst
+    for _, point in ipairs(points) do
+        if not worst or point[1] < worst[1] then worst = point end
+    end
+    local deep, slope = floor - worst[1], worst[1 + ORDER.boom_ctrl]
+    if deep > 0.015 then rescue = true elseif deep < 0.004 then rescue = false end
+    if not rescue or deep > 0.25 or slope < 0.02 then return 0 end
+    return clamp((deep - math.max(0, speed(worst)) * LEAD) / 0.7, 0, 0.25) / (MOVES[1][3] * slope)
 end
 
 -- Displayen far sina varden som vinklar pa sma dolda leder, for skripten delar inga variabler.
@@ -294,7 +314,11 @@ function step(dt)
     st.near = false
     if st.stop and st.zero then
         if low then
-            st.near = brake(want, points, st.zero - st.goal / 100)
+            local floor, moving = st.zero - st.goal / 100, square.on
+            for _, move in ipairs(MOVES) do moving = moving or lever(move[1]) ~= 0 end
+            st.near = brake(want, points, floor)
+            local lift = moving and restore(points, floor) or 0
+            if lift > 0 and lift > want[1] then want[1], st.near = lift, true end
         else
             st.stop = false
             note.text = "DJUPSTOPP AV: laget saknas"
