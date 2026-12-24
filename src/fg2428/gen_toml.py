@@ -94,6 +94,7 @@ ram("gss_raise", "rear_lift", 49600, 6.6, "gss_height", fl=1150); ram("gss_swing
 ram("fold_r", "right_fold", 24500, 1.25); ram("fold_l", "left_fold", 24500, 1.25); ram("wing_r", "wing_right", 14000, 12); ram("wing_l", "wing_left", 14000, 12)
 ram("bend", "frame_pin", 650000, 8.5, "frame_bend")
 for n, x in SIGNALS: table("[ram]", name=q("send_" + n), joint=q("show_" + n), pump=q("implement"), rate_deg=120, relief=100, damping=1.1)
+for n, at, a in SENSE: table("[ram]", name=q(n + "_ram"), joint=q(n + "_pin"), pump=q("implement"), rate_deg=1, relief=100, damping=1.1)    # kors aldrig, haller bara givaren stilla
 table("[steer]", name=q("front_turn_steer"), joint=q("guide_pin.yaw"), engine=q("diesel"), ask=q("front_steer.value"), torque=165000, rate_deg=41, held=False)
 table("wheels", radius=R, width=TW, mass=232, rim_radius=.35, tyre_freq=2.36, tyre_damping=.91, friction=1.04, longitudinal_friction=3.0, lateral_friction=3.6, keyed=1.0, tyre_pressure=250, shear_gain=.6, rolling_resistance=.016)
 for n, b, z in (("guide", "guide_carrier", FRONT_Z), ("tandem_lead", "rear", BOGIE), ("tandem_tail", "rear", -BOGIE)):

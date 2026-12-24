@@ -170,7 +170,7 @@ def test_names():
     for n in units + [x["name"] for k in ("body", "joint", "axle", "bogie") for x in doc[k]] + [mod["id"], mod["item"][0]["id"]]:
         assert re.fullmatch(r"[a-z][a-z0-9_]{0,31}", n) and not re.search(r"_\d+$", n), n
     J = {j["name"]: j for j in doc["joint"]}; C = {c["name"] for c in doc["control"]}
-    assert all(r["joint"] in J for r in doc["ram"]) and len({r["joint"] for r in doc["ram"]}) == len(doc["ram"]) == len(J) - 3
+    assert all(r["joint"] in J for r in doc["ram"]) and len({r["joint"] for r in doc["ram"]}) == len(doc["ram"]) == len(J) - 1
     for k in ("ram", "steer"):
         assert all(r["ask"].split(".")[0] in C for r in doc[k] if "ask" in r)
     keys = [k for c in doc["control"] for k in c.get("key", "").split(" / ") if k]; assert len(keys) == len(set(keys)), keys
