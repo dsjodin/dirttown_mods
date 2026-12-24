@@ -7,7 +7,7 @@ local DIGITS = { "ma", "mb", "da", "db", "wa", "wb", "na", "nb", "ta", "tb", "fa
 local WORDS = {
     "face", "face2", "face3", "poff", "pauto", "pwait", "pmax", "pdepth", "t_dot", "f_dot", "hoff", "hauto", "hpins", "soff", "sauto", "sframe", "spins",
     "float", "extra", "gman", "gup", "gdown", "m_minus", "m_plus", "d_minus", "d_plus", "w_left", "w_right", "n_left", "n_right", "w_dot", "n_dot", "a_left", "a_right", "x_left", "x_right",
-    "view", "bite", "l_minus", "l_plus", "r_minus", "r_plus", "v_left", "v_right",
+    "view", "bite", "rest", "touch_l", "touch_r", "l_minus", "l_plus", "r_minus", "r_plus", "v_left", "v_right",
 }
 local parts = {}
 for _, w in ipairs(WORDS) do parts[#parts + 1] = w end
@@ -113,7 +113,9 @@ local function draw()
     if left then signed("l", "la", "lb", round(left)) end
     if right then signed("r", "ra", "rb", round(right)) end
     sideways("v", "va", "vb", machine.joint("turntable"))
+    on.touch_l, on.touch_r = left ~= nil and round(left) <= 2, right ~= nil and round(right) <= 2
     on.bite = load >= 0.5
+    on.rest = not on.bite and (on.touch_l or on.touch_r)
     sideways("a", "aa", "ab", machine.joint("rear_turn"))
     sideways("x", "xa", "xb", 100 * machine.joint("rear_slide"))
 end

@@ -95,10 +95,21 @@ def test_view():
     """bladvyn: ratt hojd i bada andarna i work.luau, och bilden i hytten vrids at ratt hall"""
     from lupa import LuaRuntime
     ends = [np.array((x, 0, spec.BLADE_Z, 1.)) for x in (1.829, -1.829)]; src = open(os.path.join(D, "work.luau")).read(); q = {}
-    L_ = LuaRuntime(attribute_filter=None); L_.execute("math.clamp = function(x, a, b) return math.max(a, math.min(b, x)) end"); L_.globals().machine = L_.table_from({"joint": lambda n: q.get(n, 0.0)}); L_.execute(src + "\nfunction ends_() return bladeEnds() end")
+    L_ = LuaRuntime(attribute_filter=None); L_.execute("math.clamp = function(x, a, b) return math.max(a, math.min(b, x)) end"); L_.globals().machine = L_.table_from({"joint": lambda n: q.get(n, 0.0)}); L_.execute(src + "\nfunction ends_() return bladeEnds() end\nfunction gap_(n) return endGround(n) end")
     for q_ in ({}, {"height": 12}, {"height": 5, "crossfall": 9}, {"height": 5, "crossfall": -9, "turntable": 36}, {"height": -4, "turntable": -40, "traverse": .4, "swing": 6, "crossfall": 4}):
         q.clear(); q.update(q_); T = spec_pose(q)["moldboard"]; got = L_.globals().ends_(); want = [(T @ e)[1] for e in ends]
         assert all(abs(g - w) < .03 for g, w in zip(got, want)), (q_, got, want)
+    # ojamn mark: varje ande ska matas mot marken rakt under sig, aven nar bladet lutar
+    B_ = {b["name"]: b for b in doc["body"]}
+    for s in ("sig_left", "sig_right"): assert B_[s]["origin"] == B_[s]["center_of_mass"] and next(j for j in doc["joint"] if j["child"] == s)["parent"] == "moldboard"
+    for ground in (lambda x: 0.0, lambda x: .10 * (x > 0), lambda x: .05 * x, lambda x: -.08 * (x < 0)):
+        def body(n):
+            b = B_[n]; o = np.array((*b["origin"], 1.)); at_ = T[n] @ o; return L_.table_from({"height": lambda _: float(at_[1] - ground(at_[0])), "up": lambda _: L_.table_from({"y": float(T[n][1, 1])})})
+        L_.globals().machine.body = body
+        for q_ in ({}, {"height": 3}, {"height": -1, "crossfall": 3, "turntable": -28}, {"height": 2, "crossfall": -8, "turntable": 36, "show_left": 70, "show_right": -90}):
+            T = spec_pose(q_)
+            for n, x in (("left", 1.78), ("right", -1.78)): e = T["moldboard"] @ (x, 0, spec.BLADE_Z, 1.); g = L_.globals().gap_(n); assert abs(g - (e[1] - ground(e[0]))) < .02, (q_, n, g)
+    L_.globals().machine.body = lambda n: L_.table_from({"height": lambda _: float("nan"), "up": lambda _: L_.table_from({"y": 1.0})}); assert L_.globals().gap_("left") is None
     piv = {}
     for n, p in zip(names, parts): piv[n] = [p[2 + k] + (piv[names[p[1]]][k] if p[1] >= 0 else 0) for k in range(3)]
     parent = {n: names[p[1]] for n, p in zip(names, parts)}; turn = {}; J = {}; C = LuaRuntime(attribute_filter=None)
@@ -112,8 +123,18 @@ def test_view():
     def show(l, r, a=0.0): J.update(show_left=l, show_right=r, turntable=a, show_bite=-95.0); [C.globals().cab(1 / 60, False) for _ in range(120)]; o = np.array(piv["view_tilt"]); return [(at("view_tilt", (x, 0)) - o) @ U / .0944 * 183 for x in (-.0944, .0944)], [(at("view_top", (x, 0)) - piv["view_top"]) @ U for x in (-.04, .04)]
     for l, r in ((0, 0), (10, 10), (-5, -5), (-12, 8), (15, 5), (4, -6)):
         got, _ = show(l, r); assert all(abs(g - 3 * w) < 3 for g, w in zip(got, (l, r))), (l, r, got)
+    lamps = lambda: {n for n in ("hud_bite", "hud_rest", "hud_touch_l", "hud_touch_r") if turn[n] == 0}
+    show(1, 9); assert lamps() == {"hud_rest", "hud_touch_l"}, lamps(); show(8, 6); assert not lamps(); show(9, -4); assert lamps() == {"hud_rest", "hud_touch_r"}
     _, t = show(0, 0, 30); assert t[0] < -.015 and t[1] > .015, "plus: vanster ande bakat"
     for v in ((99, 99), (-99, -99), (99, -99)): assert all(abs(g) < 170 for g in show(*v)[0])          # stannar pa skarmen
+
+def test_lamps():
+    """lampor, varningsljus och avgasror anges fran delens vridpunkt och ska sitta pa modellen"""
+    piv, home = [], {}
+    for n, p in zip(names, parts): piv.append(np.array(p[2:5]) + (piv[p[1]] if p[1] >= 0 else 0)); home[n] = piv[-1]
+    o = 24 + 64 * np_; vs = [piv[r[0]] + struct.unpack_from("<3f", d, o + 20 * nr + 28 * (r[4] + v)) for r in (struct.unpack_from("<5I", d, o + 20 * i) for i in range(nr)) for v in set(struct.unpack_from("<%dI" % r[3], d, o + 20 * nr + 28 * nv + 4 * r[2]))]; pts = np.array(vs)
+    for r in [*doc["lamp"], doc["warning_light"], doc["exhaust"]]:
+        p = home[r["part"]] + np.array(r["at"]); gap = np.linalg.norm(pts - p, axis=1).min(); assert gap < .16, (r["part"], r["at"], round(float(gap), 2))
 
 def test_stability():
     import check_stability as c
@@ -285,7 +306,7 @@ def test_script():
         lit = {n[4:] for n, a in turn.items() if n.startswith("hud_") and a == 0}
         num = lambda d_: SEG["".join(sorted(k[3:] for k in lit if k.startswith(d_ + "_")))]
         return lit, num
-    def screen(): lit, num = shown(); assert ("view" in lit) == run[0]; return {k for k in lit if "_" not in k} - {"view", "bite"}, [num(a) + num(b) for a, b in (("ma", "mb"), ("da", "db"), ("wa", "wb"), ("na", "nb"))], {k for k in lit if k.split("_")[-1] in ("minus", "plus", "left", "right") and k[0] not in "axlrv"}
+    def screen(): lit, num = shown(); assert ("view" in lit) == run[0]; return {k for k in lit if "_" not in k} - {"view", "bite", "rest"}, [num(a) + num(b) for a, b in (("ma", "mb"), ("da", "db"), ("wa", "wb"), ("na", "nb"))], {k for k in lit if k.split("_")[-1] in ("minus", "plus", "left", "right") and k[0] not in "axlrv"}
     def left(): lit, num = shown(); return {k for k in lit if "_" not in k}, [num(a) + num(b) for a, b in (("ta", "tb"), ("fa", "fb"), ("aa", "ab"), ("xa", "xb"))], {k for k in lit if k[0] in "ax"} & {"a_left", "a_right", "x_left", "x_right"}
     assert "gman" in screen()[0], "M kopplade ur spridarautomatiken"; pr.add("gss_auto"); go(); pr.clear()
     lev.clear(); P["front"] = np.eye(3); P["moldboard"] = rot("z", math.degrees(math.atan(.027))); Y.update(front=(0, 0, 0), moldboard=(0, .2, 0))

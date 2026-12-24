@@ -2,7 +2,9 @@
 import math, os, shutil
 import bpy  # noqa: laddas fore mathutils
 from spec import *
-from build import MC, FC, GC, ROOT
+from build import MC, FC, GC, ROOT, m
+HOME = {n: tuple(m.parts[n].pivot) for n in ("front", "rear")}
+def local(part, at): return tuple(round(a - b, 4) for a, b in zip(at, HOME[part]))      # spelet raknar lampor och avgasror fran delens egen vridpunkt
 OUT = os.path.join(ROOT, "mods", "fg2428")
 f = lambda v: ("%.4f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v).lower() if isinstance(v, bool) else str(v)
 arr = lambda t: "[" + ", ".join(f(float(x)) for x in t) + "]"
@@ -30,7 +32,7 @@ SHAPES = {
 "gss_swivel": [box((.13, .28, .09), (0, .87, -2.60), 0, NG)], "gss_arm": [box((.36, .06, .50), (0, .62, -3.28), 0, NG)], "gss_rail": [box((.95, .06, .04), (0, .45, -3.84), 0, NG)],
     **{"gss_" + k: [box((G_HALF / 2 - .004, .21, .025), (s * G_HALF / 2, .21, GZ - .05), 0, ", grains = true"), box((.034, .18, .11), (s * 1.08, .185, -4.37))] for k, s in (("r", -1), ("l", 1))},
     **{"gss_wing_" + k: ["{ box = %s, at = %s, rot_deg = [0, %d, 0], grains = true }" % (arr((G_WING / 2 - .0225, .21, .025)), arr(wing(s, G_WING / 2 + .0225, .21, -.05)), -s * G_A0)] for k, s in (("r", -1), ("l", 1))}}
-SHAPES.update({"sig_" + n: [box((.02, .02, .02), (x, 1.12, 1.90), 0, NG)] for n, x in SIGNALS})
+SHAPES.update({"sig_" + n: [box((.02, .02, .02), signal_at(n, x), 0, NG)] for n, x in SIGNALS})
 CUT = {"moldboard": "{ sharpness = 0.016, face = { width = %s, height = %s, thickness = 0.05, at = %s } }" % (f(2 * MOLD_HALF), f(MOLD_H - .02), arr((0, 0, BLADE_Z))),
        "front_blade": "{ sharpness = 0.029 }", "gss_r": "{ sharpness = 0.045 }", "gss_l": "{ sharpness = 0.045 }", "gss_wing_r": "{ sharpness = 0.045 }", "gss_wing_l": "{ sharpness = 0.045 }"}
 w("# Veekmas FG 2428 6WD | frontblad, mittblad och grusstrangspridare\n# GENERERAD av src/fg2428/gen_toml.py. Andra i src, inte har.\n# x vanster, y upp, z framat. Marken mitt under boggin ar noll.")
@@ -106,13 +108,13 @@ table("[grade_hold]", name=q("survey"), body=q("front"), edge="{ body = \"moldbo
 for side, b, at in (("front", "front", (0, 1.0, 7.24)), ("rear", "rear", (0, .95, -2.26))): table("[recovery]", side=q(side), body=q(b), at=at, through=(1, 0, 0))
 table("model", inside='["cabwheel", "lever_", "pedal_", "wiper_arm", "hud_", "view_"]', lit='["hud_", "view_"]', file=q("fg2428.mesh"), axes='["left", "up", "forward"]', rig=q("fg2428_rig.toml"), frames="[%s]" % ", ".join("{ body = %s, at = %s }" % (q(n), arr(at)) for n, at, *_ in [BODIES[0], BODIES[2], BODIES[1]] + BODIES[3:]), color=(.98, .749, .071), trim=(.26, .275, .30))
 table("model.paint", frame=(.98, .749, .071), hood=(.98, .749, .071), rims=(.72, .737, .753), blade=(.98, .749, .071))
-table("warning_light", part=q("rear"), at=(.50, 3.40, 1.10))
+table("warning_light", part=q("rear"), at=local("rear", (.50, 3.40, 1.10)))
 for s in "lr": table("[tell_tale]", part=q("roof_flash_" + s), when=q("warning_light"))
-table("exhaust", part=q("rear"), at=(.14, 2.27, -1.91), aim=(0, .75, -.66))
+table("exhaust", part=q("rear"), at=local("rear", (.14, 2.27, -1.91)), aim=(0, .75, -.66))
 table("[engine_voice]", name=q("six"), engine=q("diesel"), cylinders=6, strokes=4, ignition=q("compression"), gain=.49, pipe_m=1.31, muffler_m=.74, stack_m=1.03, turbo=.94, fan=.87, knock=.95, block_modes_hz="[370, 720, 1170, 1670, 2610]", load_lift=.5, packing_hz=1000, intake=.28, intake_hz=88, valves=.9, spool_s=1.25)
 table("[drive_voice]", driveline_whine=.035, driveline_hz=750, driveline_speed=8, rolling_gain=.74); table("[pump_voice]", pump=q("implement"), whine=True)
 def lamp(part, at, aim, kind=None):
-    n = math.sqrt(sum(a * a for a in aim)); table("[lamp]", part=q(part), at=at, aim=[a / n for a in aim], **({"kind": q(kind)} if kind else {}))
+    n = math.sqrt(sum(a * a for a in aim)); table("[lamp]", part=q(part), at=local(part, at), aim=[a / n for a in aim], **({"kind": q(kind)} if kind else {}))
 for s in (-1, 1):
     lamp("front", (s * .68, 2.40, 5.03), (s * .25, -.25, 1)); lamp("front", (s * .24, 2.45, 5.03), (0, -.12, 1)); lamp("front", (s * .33, 1.42, 7.11), (s * .2, -.3, 1)); lamp("rear", (s * .74, 3.05, 2.30), (s * .6, -.9, .7))
     lamp("rear", (s * .62, 3.05, .79), (s * .2, -.6, -1)); lamp("rear", (s * .80, 1.56, -1.46), (s * .15, -.35, -1), "backup"); lamp("rear", (s * .80, 1.82, -1.46), (0, 0, -1), "tail")
@@ -124,5 +126,5 @@ for p, s, a in (("tandem_l", 1, 1), ("tandem_r", -1, 0)): table("[beam]", part=q
 FRAMES = {"front": 0, "rear": 1}            # samma ordning som [model] frames: rear skrivs som nr 1
 for c in CYLS: table("[cylinder]", base=q(c[0] + "_base"), end=q(c[0] + "_end"), barrel=q(c[0] + "_barrel"), shaft=q(c[0] + "_rod"), barrel_length_m=float(c[5]), pin_axis=c[10])
 open(os.path.join(OUT, "fg2428_rig.toml"), "w").write("\n".join(o).replace("frame = @", "frame = %d" % FRAMES["rear"]) + "\n")
-open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Alfa 27"\nversion = 27\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
+open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Alfa 28"\nversion = 28\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
 for x in ("work.luau", "render.luau", "cab.luau"): shutil.copy(os.path.join(ROOT, "src", "fg2428", x), OUT)

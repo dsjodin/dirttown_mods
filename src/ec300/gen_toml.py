@@ -4,9 +4,16 @@ import bpy  # noqa: laddas fore mathutils
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
 from spec import *
 from tools import SHELL, PLAN, bk
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 15
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 16
 f = lambda v: (("%.4f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v).lower() if isinstance(v, bool) else str(v)).replace("-0,", "0,") if v != 0 or isinstance(v, bool) else "0"
 arr = lambda t: "[" + ", ".join(f(float(x)) for x in t) + "]"
+def pivots(path):
+    d = open(path, "rb").read(); out, at = {}, []
+    for i in range(struct.unpack_from("<I", d, 8)[0]):
+        n, par, *x = struct.unpack_from("<32si3f", d, 24 + 64 * i); b = at[par] if par >= 0 else (0, 0, 0); at.append(tuple(u + v for u, v in zip(x, b))); out[n.split(b"\0")[0].decode()] = at[-1]
+    return out
+HOME = pivots(os.path.join(OUT, "ec300.mesh"))
+def local(part, at): return tuple(round(a - b, 4) for a, b in zip(at, HOME[part]))      # spelet raknar lampor och avgasror fran delens egen vridpunkt
 o = []; w = o.append; q = lambda s: '"%s"' % s
 def table(head, /, **kv):
     w("\n[%s]" % head)
@@ -91,11 +98,11 @@ for z, side in ((.80, "front"), (-.80, "rear")):
     for s in (1, -1): table("[recovery]", body=q("chassis"), side=q(side), at=(s * .45, .60, z), through=(1, 0, 0), drawn=False)
 table("model", file=q("ec300.mesh"), rig=q("ec300_rig.toml"), axes='["left", "up", "forward"]', offset=(0, 0, 0), frames='[{ body = "house" }]', inside='["cab_stick_l", "cab_stick_r", "cab_pedal_l", "cab_pedal_r", "hud_"]', lit='["hud_"]', see=True, color=(.984, .733, .063), trim=(.302, .314, .325))
 table("model.paint", frame=(.302, .314, .325), hood=(.984, .733, .063))
-def lamp(part, at, aim_, kind=None): n = math.hypot(*aim_); table("[lamp]", **{k: v for k, v in dict(kind=kind and q(kind), part=q(part), at=at, aim=[a / n for a in aim_]).items() if v})
+def lamp(part, at, aim_, kind=None): n = math.hypot(*aim_); table("[lamp]", **{k: v for k, v in dict(kind=kind and q(kind), part=q(part), at=local(part, at), aim=[a / n for a in aim_]).items() if v})
 for x in (.57, 1.31): lamp("house", (x, 3.16, 1.02), (0, -.3, 1))
 for x in (-.99, -.77): lamp("house", (x, 1.70, 1.46), (0, -.15, 1))
 for s in (1, -1): lamp("boom", on_boom(s * .30, (1.05, 3.82)), (0, -.6, .8)); lamp("house", (s * .9, 2.45, -2.85), (0, -.3, -1), "backup"); lamp("house", (s * 1.08, 1.56, -2.98), (0, 0, -1), "tail")
-table("warning_light", part=q("house"), at=(.58, 3.24, -.06)); table("exhaust", part=q("house"), at=(.406, 3.11, -2.13), aim=(0, .75, -.66))
+table("warning_light", part=q("house"), at=local("house", (.58, 3.24, -.06))); table("exhaust", part=q("house"), at=local("house", (.406, 3.11, -2.13)), aim=(0, .75, -.66))
 table("[engine_voice]", name=q("d8"), engine=q("engine"), cylinders=6, strokes=4, ignition=q("compression"), gain=.46, pipe_m=1.4, muffler_m=.8, stack_m=.8, turbo=1.1, fan=1.0, knock=.95, block_modes_hz="[350, 680, 1120, 1600, 2500]", load_lift=.6, packing_hz=1000, intake=.3, intake_hz=85, valves=.9, spool_s=1.0)
 table("[pump_voice]", pump=q("pump"), whine=True); save("ec300.toml")
 

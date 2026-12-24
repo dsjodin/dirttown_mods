@@ -47,6 +47,10 @@ Utläst ur en bandgrävare från Steam Workshop som fungerar i spelet. Vår egen
 - **[Spelet]** Kroppars `position()`, `up()` och `forward()` går att läsa i `step`. Med dem kan man räkna ut vägens verkliga tvärfall, också när bladet är snedställt och det lutar framåt.
 - **[Tolkning]** Hydrauliken släpar efter. Enbart gain på felet gav för stora höjdfel i våra simuleringar. Det som hjälpte var att mäta maskinens egen gungning och korrigera för den direkt.
 
+## Lampor och avgasrör
+
+- **[Spelet]** `[[lamp]]`, `[warning_light]` och `[exhaust]` räknar `at` från delens egen vridpunkt, inte från maskinens nollpunkt. Fel räknat hamnar ljuset i luften bredvid maskinen. Kroppar och leder räknas däremot från maskinens nollpunkt.
+
 ## Mätvärden från marken
 
 - **[Spelet]** `machine.cut_force()` är kraften från att skära, inte från att skjuta material. I en debug dump tryckte gruset på bladet med 20 till 30 kN medan `cut_force` var nära noll. I löst, redan bearbetat grus går den därför inte att styra på.
@@ -54,6 +58,8 @@ Utläst ur en bandgrävare från Steam Workshop som fungerar i spelet. Vår egen
 - **[Spelet]** Skär bara ena hörnet blir kraften nära noll. Tryckautomatik behöver därför tvärfallsautomatik samtidigt.
 - **[Spelet]** `body:height()` på bladet är inte noll när bladet är i marken. Vi fick cirka 30 cm med ena hörnet nere och 120 cm med bladet uppe. Använd skillnaden mot ett känt läge, inte värdet i sig.
 - **[Tolkning]** `body:height()` spretade 14 till 33 cm när bladet skar, så den duger inte att visa i cm. Lederna ger bladets höjd mot hjulens plan, och `cut_force()` visar om det skär.
+- **[Spelet]** Hjulens plan räcker inte för att visa om bladet är i marken. På ojämn mark låg ena änden i backen fast lederna gav 2 cm luft.
+- **[Tolkning]** En kropp på 5 kg med ritpunkt och tyngdpunkt på samma ställe kan mäta marken rakt under sig med `body:height()`. Samma kropp kan bära en signal till hyttskriptet, så att den inte kostar någon extra rörelse.
 - **[Tolkning]** Räkna djupgränser från marken vid bladet, inte från hjulens plan. Annars stannar bladet i luften över en svacka.
 - **[Tolkning]** Försvinner kraften ska bladet hålla sitt djup. Sänker man det för att hitta kraften gräver det sig ner till stoppet.
 

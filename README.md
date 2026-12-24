@@ -2,7 +2,7 @@
 
 Vad vi har lärt oss om att bygga mods till spelet finns i [docs/lardomar.md](docs/lardomar.md).
 
-## Veekmas FG 2428 6WD (alfa 27)
+## Veekmas FG 2428 6WD (alfa 28)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -89,7 +89,7 @@ Medan en automatik är på visas var femtonde meter hur den sköter sig: BRA (mi
 
 ### Displayer i hytten
 
-**Bladvyn** sitter på vänster sida och visar mittbladet bakifrån och ovanifrån. Den orange linjen är marken där hjulen står. Siffrorna är hur många cm varje ände av eggen är över (plus) eller under (minus) den linjen. Bilden förstorar höjden tre gånger. SKÄR lyser när skärkraften är minst 0,5 kN. Vinkeln är ringens vridning, och pilen pekar mot den ände som ligger bakåt.
+**Bladvyn** sitter på vänster sida och visar mittbladet bakifrån och ovanifrån. Den orange linjen är marken rakt under varje ände. Siffrorna är hur många cm varje ände av eggen är över (plus) eller under (minus) marken där. Lutningen i bilden är alltså mot marken, inte mot vågrätt. En ände som är i marken (2 cm eller mindre) får ett grönt fält under sig, och I MARK lyser. Bilden förstorar höjden tre gånger. SKÄR lyser när skärkraften är minst 0,5 kN. Vinkeln är ringens vridning, och pilen pekar mot den ände som ligger bakåt.
 
 Tre enheter på höger stolpe:
 
@@ -110,7 +110,7 @@ Kräver Python 3.13 med `bpy` (Blender) och `lupa`.
 
 Alla mått, massor, leder och cylindrar finns i `src/fg2428/spec.py`. Filerna i `mods/` är genererade.
 
-## Volvo EC300 med engcon EC333 (alfa 15)
+## Volvo EC300 med engcon EC333 (alfa 16)
 
 Bandgrävare med larver, sväng, bom, sticka, skoplänkage och tiltrotator, och tre redskap som egna föremål: grävskopa 1,5 m, planeringsskopa 2,2 m och avjämningsbalk 3,0 m. Laddar och går att köra i spelet. Djupmätning och djupstopp är inte provade i spelet än.
 

@@ -663,7 +663,14 @@ local function scale(f)
     f = neat(math.min(99, f))
     return (f < 10 and round(f * 10) or 90 + f) - 95
 end
-local function display(live)
+-- Eggens hojd over marken rakt under varje ande. Givaren sitter 60 cm ovanfor eggen. Saknas vardet galler marken vid hjulen.
+local gap = {}
+local function endGround(name)
+    if not pcall then return nil end
+    local ok, h = pcall(function() return machine.body("sig_" .. name):height() - 0.60 * machine.body("moldboard"):up().y end)
+    return ok and finite(h) and math.abs(h) < 3 and h or nil
+end
+local function display(live, dt)
     local h, s = 0, 0
     if live and level.error then h = level.pins and 2 or 1 end
     local p = live and (load.wait and 2 or load.target and (not load.moving and 2 or load.deep and 3 or load.loose and 4 or 1)) or 0        -- 2: vantar, 3: djupgrans, 4: haller djup
@@ -682,9 +689,12 @@ local function display(live)
     send("want", (s == 1 or s == 2) and round(1000 * cross.target) or 0)
     send("now", cross.now and round(1000 * cross.now) or 0)
     local a, b = bladeEnds()                                -- bladvyn, i cm
-    if a then
-        send("left", round(100 * a))
-        send("right", round(100 * b))
+    for name, e in pairs({ left = a or false, right = b or false }) do
+        local h = endGround(name) or e
+        if h then
+            gap[name] = gap[name] and gap[name] + (h - gap[name]) * math.min(1, dt / 0.15) or h
+            send(name, round(100 * gap[name]))
+        end
     end
 end
 
@@ -951,7 +961,7 @@ function step(dt)
             drive(row[2], 0)
             drive(row[3], 0)
         end
-        display(false)
+        display(false, dt)
         judge(dt)
         return
     end
@@ -1007,6 +1017,6 @@ function step(dt)
         machine.ram("gss_swing"):ask(lever("gss_angle"), 1)
         machine.ram("gss_travel"):ask(lever("gss_shift"), 1)
     end
-    display(true)
+    display(true, dt)
     judge(dt)
 end

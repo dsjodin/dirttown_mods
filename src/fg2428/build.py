@@ -460,10 +460,11 @@ m.tube(B, "black", [(.64, 1.40, 1.98), (.66, 1.72, 1.99), tuple(HC - HN * .075 -
 f = unit(0, .140, "view"); m.loft(B, "black", [[hp(a * .035, b * .022, z) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for z in (-.085, -.040)], .003)
 HUB = "hud_view"
 def quad(part, mat, x0, y0, x1, y1, z=.0022): poly(part, mat, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z)
-word(f, "BLAD", L1, .106, .0215, "hudw"); pills(.110, .106, .050, (("bite", "SK\u00c4R", "hudg"),))
+word(f, "BLAD", L1, .106, .0215, "hudw"); pills(.110, .106, .050, (("bite", "SK\u00c4R", "hudg"), ("rest", "I MARK", "hudo")))
 G0 = .018                                  # marklinjen
 quad(f, "hudo", -.160, G0 - .0012, .160, G0 + .0012, .0012)
 for i in range(16): poly(f, "hudl", [(-.156 + i * .020 + a, G0 - .003 + b) for a, b in ((0, 0), (-.007, -.009), (-.0045, -.009), (.0025, 0))], .0012)
+for n, x in (("touch_l", -.105), ("touch_r", .105)): quad(hud(n), "hudg", x - .040, G0 - .0135, x + .040, G0 - .0030, .0030)      # anden ar i marken
 def mover(name, parent, x, y): p = m.part(name, hp(x, y), parent); axis(p, HN * .1); return p
 view = mover("view_lift", HUB, .45 / SC, G0); view = mover("view_tilt", view, 0, G0)
 poly(view, "hudw", [(-.105, G0), (.105, G0), (.105, G0 + .030), (-.105, G0 + .030)], .0030); quad(view, "hudg", -.105, G0, .105, G0 + .0050, .0040)
@@ -478,7 +479,7 @@ TC = (0, -.052)                             # bladet ovanifran: fram ar uppat
 quad(f, "hudl", -.007, TC[1] - .032, .007, TC[1] + .028, .0012); poly(f, "hudl", [(-.012, TC[1] + .028), (.012, TC[1] + .028), (0, TC[1] + .036)], .0012)
 for x in (-.036, .036): quad(f, "hudl", x - .006, TC[1] + .012, x + .006, TC[1] + .032, .0012)
 top = mover("view_top", HUB, *TC); quad(top, "hudg", -.050, TC[1] - .003, .050, TC[1] + .003, .0030)
-for n, x in SIGNALS: m.box("sig_" + n, "dark", (x, 1.12, 1.90), (.008, .008, .008), bevel=0)
+for n, x in SIGNALS: m.box("sig_" + n, "dark", signal_at(n, x), (.004, .004, .004) if n in ("left", "right") else (.008, .008, .008), bevel=0)
 # takkonsol, sidokonsol, slackare, solskydd, fotmatta
 m.box(B, "liner", (0, 2.955, 1.70), (.50, .035, .50), bevel=.02); m.box(B, "black", (0, 2.90, 2.12), (.30, .045, .06), bevel=.012); m.box(B, "screen", (.10, 2.90, 2.058), (.08, .025, .002), bevel=.001)
 for x in (-.34, -.12, .12, .34): m.cyl(B, "black", (x, 2.92, 1.50), (x, 2.905, 1.50), .045, n=18); m.cyl(B, "dark", (x, 2.905, 1.50), (x, 2.902, 1.50), .034, n=18)

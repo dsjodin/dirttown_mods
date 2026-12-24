@@ -21,6 +21,14 @@ ext = lambda ps, i: (min(p[i] for p in ps), max(p[i] for p in ps))
 near = lambda a, b, t=2e-3: math.dist(a, b) < t
 
 
+def test_lamps():
+    """lampor, varningsljus och avgasror anges fran delens vridpunkt och ska sitta pa modellen"""
+    import numpy as np; pts = np.array([p for ps in V.values() for p in ps]); home = PIV
+
+    for r in [*doc["lamp"], doc["warning_light"], doc["exhaust"]]:
+        p = home[r["part"]] + np.array(r["at"]); gap = np.linalg.norm(pts - p, axis=1).min(); assert gap < .16, (r["part"], r["at"], round(float(gap), 2))
+
+
 def test_size():
     tr = []
     for side, x0 in (("l", GAUGE / 2), ("r", -GAUGE / 2)):
@@ -249,7 +257,7 @@ def test_names():
         if "inertia" in b: i = sorted(b["inertia"]); assert i[2] <= i[0] + i[1] and i[2] / b["mass"] < 14.2 or b["name"] in ("ring_a", "ring_b"), b["name"]
     for r in rig["track"] + rig["wheel"]: assert PAR[r["node"]] == "chassis"
     for c in rig["cylinder"]: assert all(c[k] in PIV for k in ("base", "end", "barrel", "shaft"))
-    for l in doc["lamp"]: assert min(math.dist(p, l["at"]) for p in V[l["part"]]) < .25, l
+    for l in doc["lamp"]: assert min(math.dist(p, [a + b for a, b in zip(l["at"], PIV[l["part"]])]) for p in V[l["part"]]) < .25, l
     pts, n = rig["path"]["points"], len(rig["path"]["points"]); assert abs(sum(math.dist(pts[i], pts[(i + 1) % n]) for i in range(n)) - rig["path"]["length"]) < 1e-4
     for r in rig["track"]:                   # plattans plats i modellen = dess plats langs banan
         d = r["phase_m"]; i = 0
