@@ -91,6 +91,30 @@ def test_controls():
     t = go(y=20); assert list(t) == ["cabwheel"] and 150 < t["cabwheel"][0] < 200; top = np.cross((1, 0, 0), np.array(piv["cabwheel_axis"]) - piv["cabwheel"]); top = top if top[1] > 0 else -top
     assert about("cabwheel", "_axis", 20, top)[0] > 0, "rattens overkant gar at vanster i vanstersvang"
 
+def test_view():
+    """bladvyn: ratt hojd i bada andarna i work.luau, och bilden i hytten vrids at ratt hall"""
+    from lupa import LuaRuntime
+    ends = [np.array((x, 0, spec.BLADE_Z, 1.)) for x in (1.829, -1.829)]; src = open(os.path.join(D, "work.luau")).read(); q = {}
+    L_ = LuaRuntime(attribute_filter=None); L_.execute("math.clamp = function(x, a, b) return math.max(a, math.min(b, x)) end"); L_.globals().machine = L_.table_from({"joint": lambda n: q.get(n, 0.0)}); L_.execute(src + "\nfunction ends_() return bladeEnds() end")
+    for q_ in ({}, {"height": 12}, {"height": 5, "crossfall": 9}, {"height": 5, "crossfall": -9, "turntable": 36}, {"height": -4, "turntable": -40, "traverse": .4, "swing": 6, "crossfall": 4}):
+        q.clear(); q.update(q_); T = spec_pose(q)["moldboard"]; got = L_.globals().ends_(); want = [(T @ e)[1] for e in ends]
+        assert all(abs(g - w) < .03 for g, w in zip(got, want)), (q_, got, want)
+    piv = {}
+    for n, p in zip(names, parts): piv[n] = [p[2 + k] + (piv[names[p[1]]][k] if p[1] >= 0 else 0) for k in range(3)]
+    parent = {n: names[p[1]] for n, p in zip(names, parts)}; turn = {}; J = {}; C = LuaRuntime(attribute_filter=None)
+    C.execute("math.atan2 = function(y, x) return math.atan(y, x) end"); C.globals().machine = C.table_from({"running": lambda: True, "hands": lambda: None, "forward_speed": lambda: 0.0, "joint": lambda n: J.get(n, 0.0), "part": lambda n: C.table_from({"turn": lambda s, a, b=0: turn.__setitem__(n, a)})}); C.execute(open(os.path.join(D, "cab.luau")).read())
+    N = np.array(piv["view_tilt_axis"]) - piv["view_tilt"]; N /= np.linalg.norm(N); U = np.array((0, 1, 0)) - N * N[1]; U /= np.linalg.norm(U); R_ = np.cross(U, N); assert N[2] < 0 and R_[0] < 0, "hoger pa skarmen = hoger for foraren"
+    def at(n, p):                              # punkten p (hoger, upp) fran delens vridpunkt, efter alla foraldrars vridning
+        p = np.array(piv[n]) + R_ * p[0] + U * p[1]
+        while n.startswith("view_"):
+            c, t = np.array(piv[n]), math.radians(turn[n]); v = p - c; p = c + v * math.cos(t) + np.cross(N, v) * math.sin(t) + N * N.dot(v) * (1 - math.cos(t)); n = parent[n]
+        return p
+    def show(l, r, a=0.0): J.update(show_left=l, show_right=r, turntable=a, show_bite=-95.0); [C.globals().cab(1 / 60, False) for _ in range(120)]; o = np.array(piv["view_tilt"]); return [(at("view_tilt", (x, 0)) - o) @ U / .0944 * 183 for x in (-.0944, .0944)], [(at("view_top", (x, 0)) - piv["view_top"]) @ U for x in (-.04, .04)]
+    for l, r in ((0, 0), (10, 10), (-5, -5), (-12, 8), (15, 5), (4, -6)):
+        got, _ = show(l, r); assert all(abs(g - 3 * w) < 3 for g, w in zip(got, (l, r))), (l, r, got)
+    _, t = show(0, 0, 30); assert t[0] < -.015 and t[1] > .015, "plus: vanster ande bakat"
+    for v in ((99, 99), (-99, -99), (99, -99)): assert all(abs(g) < 170 for g in show(*v)[0])          # stannar pa skarmen
+
 def test_stability():
     import check_stability as c
     for joint, limit in c.LIMIT.items(): assert c.rate(doc, joint) < limit, joint + ": redskapet kan borja skaka"
@@ -261,7 +285,7 @@ def test_script():
         lit = {n[4:] for n, a in turn.items() if n.startswith("hud_") and a == 0}
         num = lambda d_: SEG["".join(sorted(k[3:] for k in lit if k.startswith(d_ + "_")))]
         return lit, num
-    def screen(): lit, num = shown(); return {k for k in lit if "_" not in k}, [num(a) + num(b) for a, b in (("ma", "mb"), ("da", "db"), ("wa", "wb"), ("na", "nb"))], {k for k in lit if k.split("_")[-1] in ("minus", "plus", "left", "right") and k[0] not in "ax"}
+    def screen(): lit, num = shown(); assert ("view" in lit) == run[0]; return {k for k in lit if "_" not in k} - {"view", "bite"}, [num(a) + num(b) for a, b in (("ma", "mb"), ("da", "db"), ("wa", "wb"), ("na", "nb"))], {k for k in lit if k.split("_")[-1] in ("minus", "plus", "left", "right") and k[0] not in "axlrv"}
     def left(): lit, num = shown(); return {k for k in lit if "_" not in k}, [num(a) + num(b) for a, b in (("ta", "tb"), ("fa", "fb"), ("aa", "ab"), ("xa", "xb"))], {k for k in lit if k[0] in "ax"} & {"a_left", "a_right", "x_left", "x_right"}
     assert "gman" in screen()[0], "M kopplade ur spridarautomatiken"; pr.add("gss_auto"); go(); pr.clear()
     lev.clear(); P["front"] = np.eye(3); P["moldboard"] = rot("z", math.degrees(math.atan(.027))); Y.update(front=(0, 0, 0), moldboard=(0, .2, 0))
@@ -271,11 +295,11 @@ def test_script():
     P["moldboard"] = rot("z", -math.degrees(math.atan(.052))); Y["moldboard"] = (0, .235, 0); w, d_, m = screen(); assert d_ == [" 1", "25", "20", "52"] and {"d_plus", "n_left"} <= m, (w, d_, m)
     dots = lambda: {k for k in shown()[0] if k in ("t_dot", "f_dot")}
     lev["load_auto"] = 1; J.update(rear_turn=16.4, rear_slide=-.12); go(); w, d_, m = left(); assert {"face2", "pwait", "gup", "hoff"} <= w and d_ == ["  ", "00", "16", "12"] and m == {"a_left", "x_right"}, (w, d_, m)
-    speed[0] = 1.5; F[0] = 3400.0; J.update(height=0.0, rear_lift=1.0); go(240); w, d_, m = left(); assert {"pauto", "gdown"} <= w and d_[:2] == ["34", "34"] and dots() == {"t_dot", "f_dot"}, (w, d_, m)
+    speed[0] = 1.5; F[0] = 3400.0; J.update(height=0.0, rear_lift=1.0); go(240); w, d_, m = left(); assert {"pauto", "gdown"} <= w and d_[:2] == ["34", "34"] and dots() == {"t_dot", "f_dot"} and "bite" in shown()[0], (w, d_, m)
     lit, num = shown(); assert {k for k in lit if k.startswith("bar_")} == {"bar_%d" % i for i in range(1, 9)} and num("kb") == "5", lit
     F[0] = 34000.0; go(200); w, d_, m = left(); assert d_[:2] == ["34", "34"] and dots() == {"t_dot"}, (d_, dots())
     F[0] = 200.0; J["height"] = -5.0; go(60); assert "pmax" in left()[0], (left(), "djupgransen ska synas")
-    lev["load_auto"] = 0; go(240); w, d_, m = left(); assert "poff" in w and d_[:2] == ["  ", "02"], ("trycket ska synas aven nar automatiken ar av", w, d_); speed[0] = -1.0; J.update(height=12.0, rear_lift=18.0); go(5); speed[0] = 0.0; F[0] = 0.0
+    lev["load_auto"] = 0; go(240); w, d_, m = left(); assert "poff" in w and d_[:2] == ["  ", "02"], ("trycket ska synas aven nar automatiken ar av", w, d_); assert "bite" not in shown()[0]; speed[0] = -1.0; J.update(height=12.0, rear_lift=18.0); go(5); speed[0] = 0.0; F[0] = 0.0
     lev["height_auto"] = 0; go(); lev["blade_float"] = 1; lev["extra"] = 1; w, d_, m = screen(); assert {"float", "extra", "hoff", "sauto"} <= w, w
     run[0] = False; assert not screen()[0], "displayen ska slackna med motorn"; run[0] = True; lev.clear(); go(3)
     assert {n for n in names if n.startswith("hud_")} == {n for n in turn if n.startswith("hud_")}, "alla tecken ska styras"

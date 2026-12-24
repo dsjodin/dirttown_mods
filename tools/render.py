@@ -10,7 +10,7 @@ VIEWS = {  # oga, mal (spelkoordinater), brannvidd
     "fram": ((6.8, 3.0, 13.5), (0, 1.15, 3.3), 42), "bak": ((-7.2, 3.6, -7.6), (0, 1.2, 1.6), 38), "bakv": ((6.6, 3.2, -7.4), (0, 1.1, 1.0), 38),
     "sida": ((-26, 2.2, 2.4), (0, 1.55, 2.4), 78), "topp": ((0.01, 26, 2.4), (0, 0, 2.4), 78), "rakfram": ((0, 1.7, 26), (0, 1.6, 3), 110),
     "hytt": ((0, 2.62, 1.36), (0, 1.75, 3.2), 17), "hytt2": ((.30, 2.72, 1.10), (-.35, 1.7, 2.3), 17), "hytt3": ((-.05, 2.55, 2.30), (.05, 1.9, 1.1), 16),
-    "ring": ((4.6, 2.5, 6.4), (0, .75, 3.8), 45), "nos": ((3.4, 2.2, 9.9), (0, .9, 7.6), 42), "gss": ((3.6, 2.1, -6.8), (0, .55, -3.3), 38), "spel": ((0, 2.62, 1.42), (0, 2.12, 2.42), 7.7), "skarm": ((0, 2.62, 1.42), (-.45, 2.31, 1.90), 27), "motor": ((-4.2, 2.6, -3.4), (-.3, 1.4, -.2), 34)}
+    "ring": ((4.6, 2.5, 6.4), (0, .75, 3.8), 45), "nos": ((3.4, 2.2, 9.9), (0, .9, 7.6), 42), "gss": ((3.6, 2.1, -6.8), (0, .55, -3.3), 38), "spel": ((0, 2.62, 1.42), (0, 2.12, 2.42), 7.7), "skarmv": ((0, 2.62, 1.42), (.45, 2.31, 1.90), 20), "skarm": ((0, 2.62, 1.42), (-.45, 2.31, 1.90), 27), "motor": ((-4.2, 2.6, -3.4), (-.3, 1.4, -.2), 34)}
 
 VIEWS.update(getattr(spec, "VIEWS", {})); FG = hasattr(spec, "FRONT_Z")
 
@@ -56,9 +56,11 @@ def hud(show):
     """slackta delar enligt modens eget cab.luau. show = givarnas vinklar"""
     from lupa import LuaRuntime
     lua = LuaRuntime(); turn = {}; lua.execute("math.clamp=function(x,a,b) return math.max(a,math.min(b,x)) end")
-    lua.globals().machine = lua.table_from({"running": lambda: True, "hands": lambda: None, "joint_ask": lambda n: 0.0, "forward_speed": lambda: 1.7, "joint": lambda n: show.get(n[5:], 9.0) if n.startswith("show_") else {"rear_turn": 16.5, "rear_slide": -.12}.get(n, 9.0), "part": lambda n: lua.table_from({"turn": lambda _, d, e=0: turn.__setitem__(n, d)})})
+    lua.globals().machine = lua.table_from({"running": lambda: True, "hands": lambda: None, "joint_ask": lambda n: 0.0, "forward_speed": lambda: 1.7, "joint": lambda n: show.get(n[5:], 9.0) if n.startswith("show_") else {"rear_turn": 16.5, "rear_slide": -.12, "turntable": show.get("ring", 28.0)}.get(n, 9.0), "part": lambda n: lua.table_from({"turn": lambda _, d, e=0: turn.__setitem__(n, d)})})
     lua.execute(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "cab.luau")).read()); [lua.globals().cab(1 / 20, i == 0) for i in range(12)]
+    VIEW.update({n: d for n, d in turn.items() if n.startswith("view_")})
     return {n for n, d in turn.items() if n.startswith("hud_") and d == 180}
+VIEW = {}
 
 def main():
     a = sys.argv[1:]; px, spp = 1400, 24
@@ -71,9 +73,9 @@ def main():
     for x in a[3:]:
         k, v = x.split("=")
         if k == "hud" and not FG: show = dict(zip(("depth", "goal", "code"), map(float, v.split(","))))
-        elif k == "hud": show = dict(zip(("mode", "moved", "dev", "want", "now", "gss", "aim", "bite"), map(float, v.split(","))))
+        elif k == "hud": show = dict(zip(("mode", "moved", "dev", "want", "now", "gss", "aim", "bite", "left", "right", "ring"), map(float, v.split(","))))
         else: q[k] = float(v)
-    dark = hud(show or dict(mode=0.0, moved=0.0, dev=0.0, want=0.0, now=0.0, gss=4.0, aim=-95.0, bite=-95.0)) if FG else hud(show or dict(depth=0.0, goal=20.0, code=0.0))
+    dark = hud(show or dict(mode=0.0, moved=0.0, dev=0.0, want=0.0, now=0.0, gss=4.0, aim=-95.0, bite=-95.0, left=0.0, right=0.0)) if FG else hud(show or dict(depth=0.0, goal=20.0, code=0.0))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     parts, rng, d, vo, idx = load(path); T = poses(q); W = Matrix.Rotation(math.pi / 2, 4, "X"); names = [p[0] for p in parts]
     piv = []
@@ -93,6 +95,8 @@ def main():
             i = names.index(n); par = parts[i][1]; base = cyl.get(names[par], T["arm"]); cyl[n] = base @ Matrix.Translation(piv[i]) @ Matrix.Rotation(math.radians(a), 4, "X") @ Matrix.Translation(-piv[i])
         for s in "lr":
             for k, (z, y, a, _) in enumerate(spec.track_shoes()[0]): i = names.index("track_%s_%02d" % (s, k)); cyl[names[i]] = Matrix.Translation(piv[i]) @ Matrix.Rotation(math.radians(a), 4, "X") @ Matrix.Translation(-piv[i])
+    for i, n in enumerate(names):            # bilden av bladet i hytten, delarna ligger i varandra
+        if n in VIEW: ax = piv[names.index(n + "_axis")] - piv[i]; cyl[n] = cyl.get(names[parts[i][1]], T["rear"] if FG else None) @ Matrix.Translation(piv[i]) @ Matrix.Rotation(math.radians(VIEW[n]), 4, ax) @ Matrix.Translation(-piv[i])
     jobs = [(names, piv, d, vo, idx, r) for r in rng]
     if tool:
         kind = os.path.basename(tool)[6:-5]; at = V(spec.BAR) - V((0, -spec.H_PIN - spec.FLOOR[kind], spec.PA)); tp, tr_, td, tvo, tidx = load(tool); jobs += [(["head"] * len(tp), [at] * len(tp), td, tvo, tidx, r) for r in tr_]

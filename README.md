@@ -2,7 +2,7 @@
 
 Vad vi har lärt oss om att bygga mods till spelet finns i [docs/lardomar.md](docs/lardomar.md).
 
-## Veekmas FG 2428 6WD (alfa 26)
+## Veekmas FG 2428 6WD (alfa 27)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -88,6 +88,8 @@ Spridaren följer mittbladet från start. Den sänks i flytläge när mittbladet
 Medan en automatik är på visas var femtonde meter hur den sköter sig: BRA (minst 75 % av tiden inom gränsen), GODKANT (minst 50 %) eller OJAMNT. En sista rad kommer när den stängs av. Gränserna är 40 % av målet för tryck, 15 mm för höjd och 0,5 procentenheter för fall.
 
 ### Displayer i hytten
+
+**Bladvyn** sitter på vänster sida och visar mittbladet bakifrån och ovanifrån. Den orange linjen är marken där hjulen står. Siffrorna är hur många cm varje ände av eggen är över (plus) eller under (minus) den linjen. Bilden förstorar höjden tre gånger. SKÄR lyser när skärkraften är minst 0,5 kN. Vinkeln är ringens vridning, och pilen pekar mot den ände som ligger bakåt.
 
 Tre enheter på höger stolpe:
 

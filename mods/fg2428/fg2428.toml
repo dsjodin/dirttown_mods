@@ -33,7 +33,7 @@ roll_mass = 6400
 name = "rear"
 part = "rear"
 origin = [0, 1, 2.5]
-mass = 14360
+mass = 14350
 center_of_mass = [0, 1.2, 0.33]
 inertia_box = [0.95, 0.95, 1.9]
 solver = { velocity_steps = 16, position_steps = 6 }
@@ -280,6 +280,26 @@ center_of_mass = [0.2, 1.12, 1.9]
 inertia_box = [0.18, 0.18, 0.18]
 drawn = "joint"
 shape = [{ box = [0.02, 0.02, 0.02], at = [0.2, 1.12, 1.9], ground = false }]
+
+[[body]]
+name = "sig_left"
+part = "sig_left"
+origin = [0.4, 1.12, 1.9]
+mass = 5
+center_of_mass = [0.4, 1.12, 1.9]
+inertia_box = [0.18, 0.18, 0.18]
+drawn = "joint"
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.4, 1.12, 1.9], ground = false }]
+
+[[body]]
+name = "sig_right"
+part = "sig_right"
+origin = [-0.5, 1.12, 1.9]
+mass = 5
+center_of_mass = [-0.5, 1.12, 1.9]
+inertia_box = [0.18, 0.18, 0.18]
+drawn = "joint"
+shape = [{ box = [0.02, 0.02, 0.02], at = [-0.5, 1.12, 1.9], ground = false }]
 
 [[joint]]
 name = "frame_pin"
@@ -551,6 +571,28 @@ kind = "hinge"
 parent = "rear"
 child = "sig_now"
 at = [0.2, 1.12, 1.9]
+axis = [0, 0, 1]
+min_deg = -100
+max_deg = 100
+start_deg = 0
+
+[[joint]]
+name = "show_left"
+kind = "hinge"
+parent = "rear"
+child = "sig_left"
+at = [0.4, 1.12, 1.9]
+axis = [0, 0, 1]
+min_deg = -100
+max_deg = 100
+start_deg = 0
+
+[[joint]]
+name = "show_right"
+kind = "hinge"
+parent = "rear"
+child = "sig_right"
+at = [-0.5, 1.12, 1.9]
 axis = [0, 0, 1]
 min_deg = -100
 max_deg = 100
@@ -984,6 +1026,22 @@ rate_deg = 120
 relief = 100
 damping = 1.1
 
+[[ram]]
+name = "send_left"
+joint = "show_left"
+pump = "implement"
+rate_deg = 120
+relief = 100
+damping = 1.1
+
+[[ram]]
+name = "send_right"
+joint = "show_right"
+pump = "implement"
+rate_deg = 120
+relief = 100
+damping = 1.1
+
 [[steer]]
 name = "front_turn_steer"
 joint = "guide_pin.yaw"
@@ -1087,12 +1145,12 @@ at = [0, 0.95, -2.26]
 through = [1, 0, 0]
 
 [model]
-inside = ["cabwheel", "lever_", "pedal_", "wiper_arm", "hud_"]
-lit = ["hud_"]
+inside = ["cabwheel", "lever_", "pedal_", "wiper_arm", "hud_", "view_"]
+lit = ["hud_", "view_"]
 file = "fg2428.mesh"
 axes = ["left", "up", "forward"]
 rig = "fg2428_rig.toml"
-frames = [{ body = "front", at = [0, 0, 0] }, { body = "rear", at = [0, 1, 2.5] }, { body = "guide_carrier", at = [0, 0.675, 6.5] }, { body = "lift", at = [0, 0.95, 6] }, { body = "sway", at = [0, 0.95, 6] }, { body = "bank", at = [0, 0.93, 3.85] }, { body = "circle", at = [0, 0.8, 3.85] }, { body = "slide", at = [0, 0.4, 3.6] }, { body = "moldboard", at = [0, 0, 3.95] }, { body = "fb_lift", at = [0, 0.72, 7.35] }, { body = "fb_lean", at = [0, 0.72, 7.8] }, { body = "front_blade", at = [0, 0.6, 7.95] }, { body = "gss_swivel", at = [0, 0.88, -2.52] }, { body = "gss_arm", at = [0, 0.72, -2.74] }, { body = "gss_rail", at = [0, 0.42, -3.82] }, { body = "gss_r", at = [0, 0.42, -3.82] }, { body = "gss_l", at = [0, 0.42, -3.82] }, { body = "gss_wing_r", at = [-1.3725, 0.2, -3.72] }, { body = "gss_wing_l", at = [1.3725, 0.2, -3.72] }, { body = "sig_aim", at = [-0.4, 1.12, 1.9] }, { body = "sig_bite", at = [0.3, 1.12, 1.9] }, { body = "sig_gss", at = [-0.3, 1.12, 1.9] }, { body = "sig_mode", at = [-0.2, 1.12, 1.9] }, { body = "sig_moved", at = [-0.1, 1.12, 1.9] }, { body = "sig_dev", at = [0, 1.12, 1.9] }, { body = "sig_want", at = [0.1, 1.12, 1.9] }, { body = "sig_now", at = [0.2, 1.12, 1.9] }]
+frames = [{ body = "front", at = [0, 0, 0] }, { body = "rear", at = [0, 1, 2.5] }, { body = "guide_carrier", at = [0, 0.675, 6.5] }, { body = "lift", at = [0, 0.95, 6] }, { body = "sway", at = [0, 0.95, 6] }, { body = "bank", at = [0, 0.93, 3.85] }, { body = "circle", at = [0, 0.8, 3.85] }, { body = "slide", at = [0, 0.4, 3.6] }, { body = "moldboard", at = [0, 0, 3.95] }, { body = "fb_lift", at = [0, 0.72, 7.35] }, { body = "fb_lean", at = [0, 0.72, 7.8] }, { body = "front_blade", at = [0, 0.6, 7.95] }, { body = "gss_swivel", at = [0, 0.88, -2.52] }, { body = "gss_arm", at = [0, 0.72, -2.74] }, { body = "gss_rail", at = [0, 0.42, -3.82] }, { body = "gss_r", at = [0, 0.42, -3.82] }, { body = "gss_l", at = [0, 0.42, -3.82] }, { body = "gss_wing_r", at = [-1.3725, 0.2, -3.72] }, { body = "gss_wing_l", at = [1.3725, 0.2, -3.72] }, { body = "sig_aim", at = [-0.4, 1.12, 1.9] }, { body = "sig_bite", at = [0.3, 1.12, 1.9] }, { body = "sig_gss", at = [-0.3, 1.12, 1.9] }, { body = "sig_mode", at = [-0.2, 1.12, 1.9] }, { body = "sig_moved", at = [-0.1, 1.12, 1.9] }, { body = "sig_dev", at = [0, 1.12, 1.9] }, { body = "sig_want", at = [0.1, 1.12, 1.9] }, { body = "sig_now", at = [0.2, 1.12, 1.9] }, { body = "sig_left", at = [0.4, 1.12, 1.9] }, { body = "sig_right", at = [-0.5, 1.12, 1.9] }]
 color = [0.98, 0.749, 0.071]
 trim = [0.26, 0.275, 0.3]
 

@@ -53,6 +53,7 @@ Utläst ur en bandgrävare från Steam Workshop som fungerar i spelet. Vår egen
 - **[Spelet]** Kraften kommer i stötar. När hela eggen skar i grått grus var medlet 3 till 5 kN och topparna ungefär dubbla medelvärdet. Räkna medel över ett par sekunder innan ett mål låses.
 - **[Spelet]** Skär bara ena hörnet blir kraften nära noll. Tryckautomatik behöver därför tvärfallsautomatik samtidigt.
 - **[Spelet]** `body:height()` på bladet är inte noll när bladet är i marken. Vi fick cirka 30 cm med ena hörnet nere och 120 cm med bladet uppe. Använd skillnaden mot ett känt läge, inte värdet i sig.
+- **[Tolkning]** `body:height()` spretade 14 till 33 cm när bladet skar, så den duger inte att visa i cm. Lederna ger bladets höjd mot hjulens plan, och `cut_force()` visar om det skär.
 - **[Tolkning]** Räkna djupgränser från marken vid bladet, inte från hjulens plan. Annars stannar bladet i luften över en svacka.
 - **[Tolkning]** Försvinner kraften ska bladet hålla sitt djup. Sänker man det för att hitta kraften gräver det sig ner till stoppet.
 

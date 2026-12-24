@@ -387,7 +387,8 @@ Y0 = 0.0                                   # enhetens mitt langs stapeln
 def hp(x, y, z=0.0): return HC + (HR * x + HV * (y + Y0)) * SC + HN * z
 def oct8(w, h, c, y=0.0): return [(-w + c, y - h), (w - c, y - h), (w, y - h + c), (w, y + h - c), (w - c, y + h), (-w + c, y + h), (-w, y + h - c), (-w, y - h + c)]
 def poly(part, mat, pts, z=.0022): m.add(part, mat, [hp(x, y, z) for x, y in pts], [tuple(range(len(pts)))], closed=False)
-def hud(name): return sub("hud_" + name, B, (-.48, 1.25, 1.0))
+PIVOT = (-.48, 1.25, 1.0)
+def hud(name): return sub("hud_" + name, B, PIVOT)
 def word(part, t, x, y, size, mat, left=True, z=.0022):
     m.align = "LEFT" if left else "CENTER"; logo(part, t, hp(x, y, z), HR, HV, size * SC, mat, .011); m.align = "CENTER"
 def segments(x, y, h, w, t):
@@ -451,6 +452,32 @@ pills(-.040, .066, .036, (("poff", "AV", "hudq"), ("pauto", "AUTO", "hudg"), ("p
 pills(.120, .066, .040, (("gman", "HAND", "hudo"), ("gup", "UPPE", "hudq"), ("gdown", "NERE", "hudg")))
 value(f, "ta", "tb", L1, .019, "hudg", "M\u00c5L", "kN", dot="t_dot"); value(f, "fa", "fb", L1, -.037, "hudw", "\u00c4R", "kN", dot="f_dot")
 value(f, "aa", "ab", L2, .019, "hudw", "VINK", "\u00b0", arrow="a"); value(f, "xa", "xb", L2, -.037, "hudw", "SIDA", "cm", arrow="x")
+
+# Bladvyn: egen skarm pa vanster sida, spegelvand mot de andra. Bladet bakifran overst, ovanifran nederst.
+HC, HN = V((.45, 2.31, 1.90)), V((-.45, .31, -.48)).normalized(); HV = (V((0, 1, 0)) - HN * HN.y).normalized(); HR = HV.cross(HN)
+PIVOT = (.48, 1.25, 1.0)
+m.tube(B, "black", [(.64, 1.40, 1.98), (.66, 1.72, 1.99), tuple(HC - HN * .075 - HV * .16), tuple(HC - HN * .075 + HV * .08)], .019, 10, smooth=3)
+f = unit(0, .140, "view"); m.loft(B, "black", [[hp(a * .035, b * .022, z) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for z in (-.085, -.040)], .003)
+HUB = "hud_view"
+def quad(part, mat, x0, y0, x1, y1, z=.0022): poly(part, mat, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z)
+word(f, "BLAD", L1, .106, .0215, "hudw"); pills(.110, .106, .050, (("bite", "SK\u00c4R", "hudg"),))
+G0 = .018                                  # marklinjen
+quad(f, "hudo", -.160, G0 - .0012, .160, G0 + .0012, .0012)
+for i in range(16): poly(f, "hudl", [(-.156 + i * .020 + a, G0 - .003 + b) for a, b in ((0, 0), (-.007, -.009), (-.0045, -.009), (.0025, 0))], .0012)
+def mover(name, parent, x, y): p = m.part(name, hp(x, y), parent); axis(p, HN * .1); return p
+view = mover("view_lift", HUB, .45 / SC, G0); view = mover("view_tilt", view, 0, G0)
+poly(view, "hudw", [(-.105, G0), (.105, G0), (.105, G0 + .030), (-.105, G0 + .030)], .0030); quad(view, "hudg", -.105, G0, .105, G0 + .0050, .0040)
+quad(view, "hudb", -.0010, G0 + .009, .0010, G0 + .026, .0040)
+quad(f, "hudl", -.166, -.0127, .166, -.0113, .0014)
+for t, x, n in (("V\u00c4NSTER", -.166, "l"), ("H\u00d6GER", .066, "r")):
+    word(f, t, x, -.036, .0185, "hudd"); pair(n + "a", n + "b", x + .025, -.080, "hudw", .0215, f); word(f, "cm", x + .080, -.0925, .0165, "hudd")
+    c = x + .007; quad(hud(n + "_minus"), "hudw", c - .0065, -.0825, c + .0065, -.0775); quad(hud(n + "_plus"), "hudw", c - .0024, -.0872, c + .0024, -.0728)
+quad(f, "hudl", -.0600, -.128, -.0586, -.012, .0014); quad(f, "hudl", .0586, -.128, .0600, -.012, .0014)
+arrows("v", -.036, -.108, "hudw", .010); pair("va", "vb", -.016, -.108, "hudw", .0150, f); word(f, "\u00b0", .026, -.108, .0165, "hudd")
+TC = (0, -.052)                             # bladet ovanifran: fram ar uppat
+quad(f, "hudl", -.007, TC[1] - .032, .007, TC[1] + .028, .0012); poly(f, "hudl", [(-.012, TC[1] + .028), (.012, TC[1] + .028), (0, TC[1] + .036)], .0012)
+for x in (-.036, .036): quad(f, "hudl", x - .006, TC[1] + .012, x + .006, TC[1] + .032, .0012)
+top = mover("view_top", HUB, *TC); quad(top, "hudg", -.050, TC[1] - .003, .050, TC[1] + .003, .0030)
 for n, x in SIGNALS: m.box("sig_" + n, "dark", (x, 1.12, 1.90), (.008, .008, .008), bevel=0)
 # takkonsol, sidokonsol, slackare, solskydd, fotmatta
 m.box(B, "liner", (0, 2.955, 1.70), (.50, .035, .50), bevel=.02); m.box(B, "black", (0, 2.90, 2.12), (.30, .045, .06), bevel=.012); m.box(B, "screen", (.10, 2.90, 2.058), (.08, .025, .002), bevel=.001)

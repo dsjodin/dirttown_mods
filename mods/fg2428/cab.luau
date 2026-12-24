@@ -3,10 +3,11 @@
 local SEGMENTS = {
     [0] = "abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcfgd",
 }
-local DIGITS = { "ma", "mb", "da", "db", "wa", "wb", "na", "nb", "ta", "tb", "fa", "fb", "aa", "ab", "xa", "xb", "ka", "kb" }
+local DIGITS = { "ma", "mb", "da", "db", "wa", "wb", "na", "nb", "ta", "tb", "fa", "fb", "aa", "ab", "xa", "xb", "ka", "kb", "la", "lb", "ra", "rb", "va", "vb" }
 local WORDS = {
     "face", "face2", "face3", "poff", "pauto", "pwait", "pmax", "pdepth", "t_dot", "f_dot", "hoff", "hauto", "hpins", "soff", "sauto", "sframe", "spins",
     "float", "extra", "gman", "gup", "gdown", "m_minus", "m_plus", "d_minus", "d_plus", "w_left", "w_right", "n_left", "n_right", "w_dot", "n_dot", "a_left", "a_right", "x_left", "x_right",
+    "view", "bite", "l_minus", "l_plus", "r_minus", "r_plus", "v_left", "v_right",
 }
 local parts = {}
 for _, w in ipairs(WORDS) do parts[#parts + 1] = w end
@@ -106,8 +107,37 @@ local function draw()
     on.face3 = true
     local v = machine.forward_speed()
     if type(v) == "number" and v == v then pair("ka", "kb", round(math.abs(v) * 3.6), true) end
+    -- bladvyn: andarnas hojd, ringens vinkel och om eggen skar
+    on.view = true
+    local left, right = read("left"), read("right")
+    if left then signed("l", "la", "lb", round(left)) end
+    if right then signed("r", "ra", "rb", round(right)) end
+    sideways("v", "va", "vb", machine.joint("turntable"))
+    on.bite = load >= 0.5
     sideways("a", "aa", "ab", machine.joint("rear_turn"))
     sideways("x", "xa", "xb", 100 * machine.joint("rear_slide"))
+end
+
+-- Bilden av bladet: hojd och lutning tre ganger forstorade, sa att fem cm syns. view_lift svanger kring en punkt
+-- langt ut at hoger och ger hojden, view_tilt tar bort den vridningen igen och lagger pa bladets egen.
+local blade = {}
+local ARM, WIDE, ZOOM = 0.45, 3.66, 3
+local SCALE = 0.189 / WIDE                               -- m pa skarmen per m blad
+local function near(name, target, k)
+    if type(target) ~= "number" or target ~= target then return blade[name] or 0 end
+    blade[name] = blade[name] and blade[name] + (target - blade[name]) * k or target
+    return blade[name]
+end
+local function picture(dt, fresh)
+    local k = fresh and 1 or 1 - math.exp(-dt / 0.1)
+    local a, b = near("l", machine.joint("show_left"), k) / 100, near("r", machine.joint("show_right"), k) / 100
+    local tilt = math.deg(math.atan(ZOOM * (a - b) / WIDE))
+    tilt = math.max(-24, math.min(24, tilt))
+    local up = math.max(-0.016, math.min(0.040, ZOOM * SCALE * (a + b) / 2))
+    local swing = math.deg(math.asin(up / ARM))
+    machine.part("view_lift"):turn(-swing)
+    machine.part("view_tilt"):turn(swing - tilt)
+    machine.part("view_top"):turn(near("v", machine.joint("turntable"), k))
 end
 
 -- Ratten foljer framhjulens verkliga vinkel, spakarna och pedalerna forarens reglage. Automatiken ror alltsa inte spakarna.
@@ -141,6 +171,7 @@ end
 
 function cab(dt, fresh)
     controls(dt or 0, fresh)
+    picture(dt or 0, fresh)
     if fresh then seen, wait = {}, 0 end
     if not dt or dt <= 0 then return end
     for name in pairs(seen) do read(name, dt) end

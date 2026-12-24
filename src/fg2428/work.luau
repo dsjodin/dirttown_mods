@@ -543,7 +543,7 @@ local function bladeEnd(j, sign)
     local y = 0.93 + math.sin(b) * x - math.cos(b) * 0.93 - 0.95
     return x, 0.95 + math.cos(h) * y - math.sin(h) * z, math.deg(a)
 end
-bladeLow = function()
+local function bladeEnds()                                -- vanster och hoger ande over marken dar hjulen star
     local j = {}
     for _, n in ipairs({ "swing", "crossfall", "height", "turntable", "traverse" }) do
         j[n] = machine.joint(n)
@@ -551,7 +551,11 @@ bladeLow = function()
     end
     local _, a = bladeEnd(j, 1)
     local _, b = bladeEnd(j, -1)
-    return math.min(a, b)
+    return a, b
+end
+bladeLow = function()
+    local a, b = bladeEnds()
+    return a and math.min(a, b)
 end
 local function gssTarget(ref, j)
     local turn = clamp(-ref.angle * G.ratio + gss.trimA, G.turn)
@@ -677,6 +681,11 @@ local function display(live)
     send("dev", h > 0 and 0.8 * round(-1000 * level.error) or 0)
     send("want", (s == 1 or s == 2) and round(1000 * cross.target) or 0)
     send("now", cross.now and round(1000 * cross.now) or 0)
+    local a, b = bladeEnds()                                -- bladvyn, i cm
+    if a then
+        send("left", round(100 * a))
+        send("right", round(100 * b))
+    end
 end
 
 -- Betyg var femtonde meter och nar en automatik stangs av: hur stor del av tiden lag

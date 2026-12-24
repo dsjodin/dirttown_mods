@@ -104,7 +104,7 @@ table("[wheel_drive]", name=q("drive"), engine=q("diesel"), axles='["guide", "ta
 w("\n# Spelets inbyggda AUTO mot markpinnar. Den egna hojdautomatiken (J) finns i work.luau.\n# Eggen ar mittbladets nollpunkt. Med lasning (H) foljs aven referensens tvarfall.")
 table("[grade_hold]", name=q("survey"), body=q("front"), edge="{ body = \"moldboard\", across = [1, 0, 0], width = %s }" % f(2 * MOLD_HALF), engine=q("diesel"), tilt_lock=True, step=.02, offset_max=1.0, releases=q("blade_float"))
 for side, b, at in (("front", "front", (0, 1.0, 7.24)), ("rear", "rear", (0, .95, -2.26))): table("[recovery]", side=q(side), body=q(b), at=at, through=(1, 0, 0))
-table("model", inside='["cabwheel", "lever_", "pedal_", "wiper_arm", "hud_"]', lit='["hud_"]', file=q("fg2428.mesh"), axes='["left", "up", "forward"]', rig=q("fg2428_rig.toml"), frames="[%s]" % ", ".join("{ body = %s, at = %s }" % (q(n), arr(at)) for n, at, *_ in [BODIES[0], BODIES[2], BODIES[1]] + BODIES[3:]), color=(.98, .749, .071), trim=(.26, .275, .30))
+table("model", inside='["cabwheel", "lever_", "pedal_", "wiper_arm", "hud_", "view_"]', lit='["hud_", "view_"]', file=q("fg2428.mesh"), axes='["left", "up", "forward"]', rig=q("fg2428_rig.toml"), frames="[%s]" % ", ".join("{ body = %s, at = %s }" % (q(n), arr(at)) for n, at, *_ in [BODIES[0], BODIES[2], BODIES[1]] + BODIES[3:]), color=(.98, .749, .071), trim=(.26, .275, .30))
 table("model.paint", frame=(.98, .749, .071), hood=(.98, .749, .071), rims=(.72, .737, .753), blade=(.98, .749, .071))
 table("warning_light", part=q("rear"), at=(.50, 3.40, 1.10))
 for s in "lr": table("[tell_tale]", part=q("roof_flash_" + s), when=q("warning_light"))
@@ -124,5 +124,5 @@ for p, s, a in (("tandem_l", 1, 1), ("tandem_r", -1, 0)): table("[beam]", part=q
 FRAMES = {"front": 0, "rear": 1}            # samma ordning som [model] frames: rear skrivs som nr 1
 for c in CYLS: table("[cylinder]", base=q(c[0] + "_base"), end=q(c[0] + "_end"), barrel=q(c[0] + "_barrel"), shaft=q(c[0] + "_rod"), barrel_length_m=float(c[5]), pin_axis=c[10])
 open(os.path.join(OUT, "fg2428_rig.toml"), "w").write("\n".join(o).replace("frame = @", "frame = %d" % FRAMES["rear"]) + "\n")
-open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Alfa 26"\nversion = 26\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
+open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Alfa 27"\nversion = 27\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
 for x in ("work.luau", "render.luau", "cab.luau"): shutil.copy(os.path.join(ROOT, "src", "fg2428", x), OUT)
