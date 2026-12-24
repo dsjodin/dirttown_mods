@@ -12,8 +12,8 @@ local EARLY, SOFT, CREEP = 0.01, 0.55, 0.0               -- m fore malet, s brom
 -- reglage, leder, fart i grader/s vid fullt utslag (samma som i ec300.toml), mjukhet vid start och stopp
 local MOVES = {
     { "boom_ctrl", { "boom" }, 14, 4.0, 6.0 },
-    { "arm_ctrl", { "arm" }, 22, 4.5, 7.5 },
-    { "bucket_ctrl", { "curl" }, 36, 6.0, 9.0 },
+    { "arm_ctrl", { "arm" }, 27, 5.5, 7.5 },
+    { "bucket_ctrl", { "curl" }, 50, 9.0, 12.0 },
     { "tilt_ctrl", { "tilt" }, 26, 6.0, 9.0 },
     { "rotor_ctrl", { "rotor", "rotor_b", "rotor_c" }, 60, 6.0, 9.0 },
 }

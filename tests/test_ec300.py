@@ -174,7 +174,7 @@ def test_smooth():
                 for _ in range(round(t * 60)): d.lev = {n + "_ctrl": lev}; d.work.step(1 / 60); us.append(d.u[n])
             hold = base - tipp; f = lambda a, b: max(abs(y - x) for x, y in zip(us[a:b], us[a + 1:b + 1])) * 60 * rate[n] * I / hold
             print("   %-4s %-4s start %.0f %%, vandning %.0f %%, stopp %.0f %% av det som haller larverna kvar" % (n, name, 100 * f(0, 90), 100 * f(90, 180), 100 * f(180, 270))); assert max(f(0, 90), f(180, 270)) < .45 and f(90, 180) < .65
-            tap = Digger(); a = tap.q[n]; tap.go(.15, **{n + "_ctrl": 1}); tap.go(1.5); assert .05 < abs(tap.q[n] - a) < 1.8, tap.q[n] - a
+            tap = Digger(); a = tap.q[n]; tap.go(.15, **{n + "_ctrl": 1}); tap.go(1.5); assert .05 < abs(tap.q[n] - a) < 3.0, tap.q[n] - a
         print("   %-4s ett kort tryck flyttar %.1f grader" % (n, abs(tap.q[n] - a)))
 
 

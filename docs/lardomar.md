@@ -30,6 +30,7 @@ Utläst ur en bandgrävare från Steam Workshop som fungerar i spelet. Vår egen
 - Delar som ett skript vrider med `:turn` behöver en tom underdel med namnet `<del>_axis` som visar axeln, och `<del>_axis2` för en andra axel.
 - **[Tolkning]** Skärets höjd går att räkna ut från ledernas vinklar, överbyggnadens `up()` och `forward()` och redskapsfästets `position().y`. Lägg fästets tyngdpunkt i dess ritpunkt, då spelar det ingen roll vilken av dem spelet lämnar.
 - **[Tolkning]** Cylindrarna går till full fart nästan direkt när spaken rörs (sett i spelet: hela maskinen gungade även av små rörelser). På en grävmaskin är armen tung i förhållande till maskinen, så farten behöver byggas upp och bromsas i skriptet. Räkna rycket mot det moment som håller larverna kvar på marken, `test_smooth` gör det.
+- **[Tolkning]** En kropps `damping.angular` verkar bara på dess egen tröghet. Är armen tyngre än underredet hjälper dämpningen därför lite. Öka trögheten i nick och rull samtidigt, men lämna svängen orörd.
 - Vi har inte hittat något sätt för skriptet att se vilket redskap som sitter på.
 - En automatik som räknar med att en rörelse lyfter måste kontrollera att leden verkligen rör sig. Hålls spaken kvar i ändläget sker inget lyft, och i vår simulering gick skopan då en halv meter för djupt.
 

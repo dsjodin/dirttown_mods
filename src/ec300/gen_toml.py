@@ -4,7 +4,7 @@ import bpy  # noqa: laddas fore mathutils
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
 from spec import *
 from tools import SHELL, PLAN, bk
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 5
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 6
 f = lambda v: (("%.4f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v).lower() if isinstance(v, bool) else str(v)).replace("-0,", "0,") if v != 0 or isinstance(v, bool) else "0"
 arr = lambda t: "[" + ", ".join(f(float(x)) for x in t) + "]"
 o = []; w = o.append; q = lambda s: '"%s"' % s
@@ -39,8 +39,9 @@ for n, com, mass, at in BODIES:
     if n not in ("ring_a", "ring_b"): kv["part"] = q(n)
     if n in ("boom", "arm", "hitch", "tilt", "rot_a", "rot_b", "rot_c", "head") or n.startswith("sig_"): kv["drawn"] = q("joint")
     kv.update(mass=mass, center_of_mass=com)
-    if n == "chassis": kv.update(inertia_box=(1.55, .35, 2.4), friction=.6, damping="{ linear = 0.05, angular = 2.0 }", hull=True)
-    elif n == "house": kv.update(inertia_box=(1.40, .85, 2.0), friction=.6, damping="{ linear = 0.05, angular = 2.0 }", sleeps=False, solver="{ velocity_steps = 40, position_steps = 8 }")
+    # gungningen dampas av troghet x damping. I verkligheten ar trogheten runt x (nick) och z (rull) en fjardedel av det har, runt y (svang) ar den riktig
+    if n == "chassis": kv.update(inertia=(90000, 34000, 70000), friction=.6, damping="{ linear = 0.05, angular = 4.0 }", solver="{ velocity_steps = 80, position_steps = 16 }", hull=True)
+    elif n == "house": kv.update(inertia=(60000, 26000, 45000), friction=.6, damping="{ linear = 0.05, angular = 4.0 }", sleeps=False, solver="{ velocity_steps = 40, position_steps = 8 }")
     elif n.startswith("sig_"): kv.update(inertia_box=(.18, .18, .18))
     else: kv.update(inertia=INERTIA[n], friction=.2 if n in SMALL else .6, damping="{ linear = 0.05, angular = %s }" % (.5 if n in SMALL else .3), sleeps=False, solver="{ velocity_steps = %d, position_steps = %d }" % ((80, 16) if n in SMALL[2:] else (60, 12)))
     kv["shape"] = "[" + ", ".join(SHAPES[n]) + "]"; table("[body]", **kv)
@@ -52,8 +53,8 @@ def ram(n, ask, rate, inertia, hung, damping, yields=None, **force):
 for n in ("slew", "slew_b", "slew_c"): ram(n, None, 12.0, 330000, 7.2, 5.0, False, relief=420000)
 # svang, bom, sticka, skopa, tilt och rotor styrs av work.luau, som laser reglagen och kan bromsa vid maldjupet
 ram("boom", None, 14.0, 190000, 7.6, 4.0, True, force=1026000, lever=.90)
-ram("arm", None, 22.0, 21000, 4.0, 2.8, True, force=588000, lever=.95)
-ram("curl", None, 36.0, 2600, 1.9, 4.0, True, force=513000, lever=.62)
+ram("arm", None, 27.0, 21000, 4.0, 2.8, True, force=588000, lever=.95)
+ram("curl", None, 50.0, 2600, 1.9, 4.0, True, force=513000, lever=.62)
 ram("tilt", None, 26.0, 900, 1.1, 3.0, False, relief=130000)
 for n in ("rotor", "rotor_b", "rotor_c"): ram(n, None, 20.0, 900, 1.1, 3.0, False, relief=110000)
 ram("grip", "bucket_ctrl", 1.0, 900, 1.1, 3.0, False, relief=600000)
