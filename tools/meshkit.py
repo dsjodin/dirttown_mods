@@ -29,7 +29,8 @@ MATS = {
     "vgrey": (0, "frame", "4d5053"), "vyel": (0, "hood", "fbbb10"), "rail": (10, None, "ff5c1c"), "eyel": (10, None, "ffd200"),
     "shoe": (10, None, "26272a"), "cloth": (10, None, "24505f"), "belt": (10, None, "ff8a1c"),
     "trim": (10, None, "c4c7c5"), "trim2": (10, None, "9da19f"), "liner": (10, None, "d6d8d4"), "mat": (10, None, "5a5e60"), "grip": (10, None, "34373b"), "keys": (10, None, "4c5156"),
-    "emblem": (3, None, "dfe3e8"),           # spelets stalyta
+    **{"em%d" % i: (10, None, "%02x%02x%02x" % tuple(round(a + (b - a) * (i / 15) ** .9) for a, b in ((22, 250), (26, 252), (31, 253)))) for i in range(16)}, **{"sv%d" % i: (10, None, "%02x%02x%02x" % tuple(round(a + (b - a) * i / 23) for a, b in ((166, 232), (170, 235), (174, 238)))) for i in range(24)},
+    "vblue": (10, None, "26376e"),   # em0..em15: silver fran morkt till ljust
     "glass": (5, None, "91b2c4"),            # genomskinligt, se ALPHA
     "mirror": (11, None, "aab6bd"), "volume": (5, None, "8899aa"),
 }

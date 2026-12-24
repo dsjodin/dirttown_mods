@@ -70,14 +70,23 @@ def ec300(m, part, mat, at, right, up, h):
 
 
 def iron(m, part, at, right, up, r):
-    """jarnmarket i relief: tjock kromring med pil, svart tvarbalk och ordmarket tatt satt. r = ringens ytterradie"""
+    """jarnmarket i 2014 ars form: slat silverring, pil i 45 grader med rakt horn, bla balk med vitt ordmarke. r = ringens ytterradie"""
     R, U, at = V(right).normalized(), V(up).normalized(), V(at); N = R.cross(U)
     p = lambda x, y, z: at + R * (x * r) + U * (y * r) + N * (z * r)
-    m.cyl(part, "black", p(0, 0, -.02), p(0, 0, .02), r * .80, n=40)
-    m.lathe(part, "emblem", [(-.02 * r, 1.0 * r), (.07 * r, 1.0 * r), (.13 * r, .95 * r), (.13 * r, .85 * r), (.08 * r, .776 * r), (-.02 * r, .776 * r)], at, N, n=48)
-    head = [(.60, .76), (1.237, .60), (1.02, .06), (.90, .22), (.80, .46)]; mid = [sum(q[k] for q in head) / len(head) for k in (0, 1)]
-    m.loft(part, "emblem", [[p(mid[0] + (x - mid[0]) * k, mid[1] + (y - mid[1]) * k, z) for x, y in head[::-1]] for z, k in ((-.02, 1), (.09, 1), (.15, .82))])
-    m.loft(part, "black", [[p(x, y, z) for x, y in ((-.79, -.15), (.79, -.15), (.79, .15), (-.79, .15))] for z in (-.02, .075)])
-    for y in (-.145, .145): m.loft(part, "emblem", [[p(x, y + e, z) for x, e in ((-.78, -.008), (.78, -.008), (.78, .008), (-.78, .008))] for z in (.05, .082)])
-    h = .165 * r
-    for i, (g, u) in enumerate(zip(WORD, WORD_AT)): draw(m, part, "emblem", g, p((i - 2) * .272, 0, .085), right, up, h / WORD_H, (u, 122))
+    level = lambda y: max(0, min(15, round(11.5 + 2.6 * y)))     # ljusare upptill
+    by, IN, TOP, M = {}, .71, .10, 96
+    def put(k, f): by.setdefault("em%d" % k if isinstance(k, int) else k, []).append(f)
+    for k in range(M):
+        a, b = (2 * math.pi * (k + e) / M for e in (0, 1)); y = math.sin((a + b) / 2); lv = level(y)
+        for r0, z0, r1, z1, v in ((1.0, 0, 1.0, TOP - .02, 2), (1.0, TOP - .02, .98, TOP, max(0, lv - 5 + round(3 * y))), (.98, TOP, IN + .02, TOP, "sv%d" % round(11.5 + 11.5 * y)), (IN + .02, TOP, IN, TOP - .02, max(0, lv - round(4 + 3 * y))), (IN, TOP - .02, IN, 0, 2)):
+            put(v, [p(r0 * math.cos(a), r0 * math.sin(a), z0), p(r0 * math.cos(b), r0 * math.sin(b), z0), p(r1 * math.cos(b), r1 * math.sin(b), z1), p(r1 * math.cos(a), r1 * math.sin(a), z1)])
+    arrow = [(1.0, 1.0), (.52, 1.0), (.52, .96), (.685, .86), (.61, .79), (.53, .70), (.70, .53), (.79, .61), (.86, .685), (.96, .52), (1.0, .52)]
+    m.loft(part, "black", [[p(x + .012, y - .012, z) for x, y in arrow] for z in (0, TOP - .015)])
+    for a, b in zip(arrow, arrow[1:] + arrow[:1]): put(6 if a[1] + b[1] > 1.9 else 2, [p(*a, 0), p(*b, 0), p(*b, TOP + .003), p(*a, TOP + .003)])
+    draw(m, part, "sv20", [[(x * 100, -y * 100) for x, y in arrow]], p(0, 0, TOP + .003), right, up, r / 100, (0, 0))
+    for k, fs in by.items():
+        vs, ix = [], []
+        for f in fs: ix.append(tuple(range(len(vs), len(vs) + len(f)))); vs += f
+        m.add(part, k, vs, ix, closed=False)
+    m.loft(part, "vblue", [[p(x, y, z) for x, y in ((-.765, -.165), (.765, -.165), (.765, .165), (-.765, .165))] for z in (0, TOP + .02)])
+    for i, (g, u) in enumerate(zip(WORD, WORD_AT)): draw(m, part, "white", g, p((i - 2) * .268, 0, TOP + .032), right, up, .185 * r / WORD_H, (u, 122))
