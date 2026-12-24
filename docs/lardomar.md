@@ -144,7 +144,8 @@ Utläst ur en bandgrävare från Steam Workshop som fungerar i spelet. Vår egen
 ## Mätvärden från marken
 
 - **[Spelet]** `machine.cut_force()` gäller maskinen, inte ett visst blad. Den lämnade 0,8 till 3,4 kN medan mittbladet var högst upp, troligen från spridaren. Med flera skärande redskap kan de alltså störa varandras automatik. Vår automatik mäter därför om målet när ett annat redskap går ner eller upp.
-- **[Tolkning]** Använd inte markhöjden under eggen som djupreferens. Den är ytan bladet nyss har skurit, så bladet kryper nedåt. Räkna djupet från hjulens plan, och använd markgivaren bara för att se om bladet hänger i luften.
+- **[Tolkning]** Använd inte markhöjden under eggen som djupreferens. Den är ytan bladet nyss har skurit, så bladet kryper nedåt. Räkna djupet från hjulens plan, och använd markgivaren bara för att se om bladet hänger i luften. Att bladet hänger fritt säger inget om ifall marken är orörd.
+- **[Tolkning]** Kontrollera `type(h) == "number"` på allt som läses med `pcall`. Anropet kan lyckas och ändå lämna `nil`, och då stoppar `math.abs(nil)` skriptet.
 - **[Tolkning]** I löst, redan bearbetat grus är `cut_force` nära noll och går inte att styra på. Dumpens kraft på bladet var samtidigt 20 till 30 kN, men det är ett annat mått, så de två går inte att jämföra rakt av.
 - **[Spelet]** Kraften kommer i stötar. När hela eggen skar i grått grus var medlet 3 till 5 kN och topparna ungefär dubbla medelvärdet. Räkna medel över ett par sekunder innan ett mål låses.
 - **[Spelet]** Skär bara ena hörnet blir kraften nära noll. Tryckautomatik behöver därför tvärfallsautomatik samtidigt.

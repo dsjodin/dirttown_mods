@@ -232,16 +232,26 @@ end
 local function airGap()
     local a, b = endGround("left"), endGround("right")
     if not (a or b) then return nil end
-    return math.min(a or b, b or a) - EDGE
+    return math.min(a or b, b or a) - EDGE, a ~= nil and b ~= nil
 end
--- Djupet raknas darfor fran hjulens plan. Har bladet hangt fritt en halv meter ligger obearbetad mark under det,
--- och da flyttas referensen dit (svackor). En kort studs racker inte.
+-- Djupet raknas darfor fran hjulens plan. Har bladet hangt fritt en halv meter flyttas referensen till marken under det
+-- (svackor). Det sager inget om ifall marken ar hyvlad forut. Darfor far bladet skara LOAD_BITE dar bara en gang, och
+-- sedan forst nar kraften har kommit tillbaka. Annars laggs det bara mot ytan. Bada givarna maste svara.
 local function readGround(v, dt)
-    local low, air = bladeLow(), airGap()
+    local low, air, both = bladeLow(), airGap()
     load.above = low and (load.above and load.above + (low - load.above) * math.min(1, dt / 0.25) or low)
-    load.air = air ~= nil and air > 0.03
+    load.blind = not both and v >= 0.15 and (load.blind or 0) + dt or 0
+    if load.blind > 1 and not load.told then
+        load.told = true
+        say("GIVARFEL: djupet raknas bara fran hjulen")
+    end
+    load.air = both == true and air > 0.03
     load.free = load.air and (load.free or 0) + math.abs(v) * dt or 0
-    if low and load.ground and load.free > 0.5 then load.ground = low - air - LOAD_BITE end
+    if low and load.ground and load.free > 0.5 then
+        load.ground, load.moved = low - air - (load.proved and LOAD_BITE or 0), true
+    elseif load.moved and not load.air then
+        load.moved, load.proved = false, false
+    end
 end
 -- Sant nar bladet inte far sankas mer.
 local function tooDeep()
@@ -315,6 +325,7 @@ local function loadHold(dt)
         load.preset = nil
         if load.target then say("TRYCK AV") elseif load.wait then say("TRYCK AV: LASTES ALDRIG") end
         load.target, load.wait, load.time, load.above, load.ground, load.renew, load.tools, load.keep = nil, nil, nil, nil, nil, nil, nil, nil
+        load.blind, load.told = nil, nil
         if v >= 0.1 then
             readLoad(v, dt)                             -- sa att malet kan lasas direkt
             probeForce(v, dt)
@@ -358,7 +369,7 @@ local function loadHold(dt)
         load.wait, load.time = nil, nil
         load.target = neat(math.min(LOAD_MAX, mean))
         load.last = 0
-        load.ground = load.above
+        load.ground, load.proved, load.moved = load.above, true, false
         if load.keep and load.keep ~= load.tools then load.renew, load.sum = 0, 0 else load.keep = nil end
         say("KONSTANTTRYCK " .. kn(load.target))
     end
@@ -407,6 +418,8 @@ local function loadHold(dt)
         -- Lost grus ger ingen kraft: hall da djupet fran nar malet lastes i stallet for att grava.
         load.loose = load.shown < 0.3 * load.target and load.ground ~= nil and load.above ~= nil
         if load.loose then u = keepDepth() end
+        -- Den snabba signalen: den utjamnade drojer sig kvar fran fore kanten.
+        if not load.air and load.force >= 0.3 * load.target then load.proved = true end
         load.deep = u < 0 and tooDeep()
         if load.deep then u = 0 end
     else

@@ -2,7 +2,7 @@
 
 Vad vi har lärt oss om att bygga mods till spelet finns i [docs/lardomar.md](docs/lardomar.md).
 
-## Veekmas FG 2428 6WD (alfa 34)
+## Veekmas FG 2428 6WD (alfa 35)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -43,7 +43,7 @@ Håller samma skärkraft: bladet lyfts där det går tungt och sänks där det g
 2. Ner ger mer tryck, Upp mindre.
 3. Tryck J, eller N för flytläge, för att koppla ur.
 
-Står maskinen still hålls bladet kvar. Bladet går som djupast 4 cm djupare än när målet låstes, och aldrig mer än 20 cm under hjulens plan. Går vägen ner i en svacka flyttas gränsen med när bladet har hängt fritt en halv meter.
+Står maskinen still hålls bladet kvar. Bladet går som djupast 4 cm djupare än när målet låstes, och aldrig mer än 20 cm under hjulens plan. Går vägen ner i en svacka flyttas gränsen med när bladet har hängt fritt en halv meter. Kommer kraften inte tillbaka där läggs bladet bara mot ytan nästa gång, så att en redan hyvlad väg inte skärs ner. Visas `GIVARFEL` räknas djupet bara från hjulen.
 
 Spelets skärkraft verkar räkna in alla redskap som skär. När spridaren eller frontbladet går ner eller upp håller bladet därför djupet i två och en halv sekund, medan målet mäts om. Då visas `NYTT MAL MED MITT+GSS`.
 

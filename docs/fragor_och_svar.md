@@ -209,13 +209,15 @@ Delen `sense_l` måste också finnas i meshen. Cylindern får aldrig någon beg�
 local SENSOR = { left = "sense_l", right = "sense_r" }
 local function endGround(name)
     local ok, h = pcall(function() return machine.body(SENSOR[name]):height() end)
-    return ok and h == h and math.abs(h) < 3 and h or nil
+    if not ok or type(h) ~= "number" or h ~= h or math.abs(h) >= 3 then return nil end
+    return h
 end
 -- 0,025 = halva tjockleken på bladets kollisionslåda
-local gap = (endGround("left") or 0) - 0.025
+local h = endGround("left")
+local gap = h and h - 0.025                 -- nil: inget värde, visa givarfel
 ```
 
-I skarp kod ska ett saknat värde hanteras för sig och inte bli 0.
+En tidigare version av exemplet kontrollerade inte typen och hade stoppat skriptet om `height()` lämnade `nil`. Tack till moddaren som såg det. Hyvelns egen kod går via en funktion som kontrollerar typen och hade inte felet.
 
 **F2. Placering för en godtycklig punkt.** Spelet mäter vid maskinens nollpunkt, flyttad som om den satt fast i kroppen. Givaren ska alltså vridas kring en punkt `c` så att nollpunkten hamnar i mätpunkten `T`. För `T = (X, 0, Z)` och en lodrät axel blir det:
 
@@ -254,12 +256,36 @@ Spridaren går i material som mittbladet redan har flyttat. Kör därför frontb
 
 - Höjdautomatiken använder en fast linje i världen och läser aldrig av marken som referens.
 - Konstanttrycket räknar djupet från hjulens plan. Givaren används bara för att avgöra om bladet hänger i luften.
-- Referensen flyttas först när bladet har varit mer än 3 cm fritt i en halv meter, eftersom marken under det då är obearbetad.
+- Referensen flyttas först när bladet har varit mer än 3 cm fritt i en halv meter.
+
+Här stod tidigare att marken under bladet då är obearbetad. Den slutsatsen höll inte: bladet kan lika gärna hänga över en hyvlad sträcka, ett hjulspår eller en bortskuren sträng. I alfa 34 gav varje flytt 2 cm nytt skär. Sedan alfa 35 gäller i stället:
+
+- Bladet får skära 2 cm vid den nya nivån en gång. Kommer kraften inte tillbaka läggs det bara mot ytan nästa gång.
+- Båda givarna måste svara för att referensen ska flyttas. Saknas ett värde visas `GIVARFEL`, och djupet räknas bara från hjulens plan.
+- Gränsen på 20 cm under hjulens plan gäller alltid.
+
+Risken är begränsad men inte borta. Referensen kan fortfarande hamna för lågt i ett hjulspår, eftersom vi bara mäter i två punkter.
 
 Helt fritt från problemet är det inte. Bakhjulen går på den bearbetade ytan, så hjulens plan påverkas också, men mindre och långsammare.
 
-**F9. Givare framför eggen?** Det är en bra lösning och troligen bättre än vår, men vi har inte byggt den. Med formeln i F2 läggs mätpunkten till exempel en halv meter framför eggen, med framramen som `parent` så att den inte följer bladets rörelser. Tre saker att tänka på:
+**F9. Givare framför eggen?** Det är en bra lösning och troligen bättre än vår, men vi har inte byggt den. Vårt första förslag, en fast rad 0,5 m framför eggen med framramen som `parent`, håller inte. Med måtten för 940 hamnar den bakom den främre bladänden redan vid cirka 16 graders bladvinkel, och 0,52 m bakom vid 35 grader.
 
-- Avläsningen ska sparas med körsträckan och användas när eggen når dit, annars reagerar bladet för tidigt.
-- Vallen framför bladet kan störa om givaren ser löst grus. Därför bör F5 besvaras först.
+Låt i stället givarna följa bladet, med `parent = "moldboard"`, och lägg dem vinkelrätt framför eggen:
+
+| Bladvinkel | Framför eggen i färdriktningen | Förskjutning åt sidan |
+|---|---|---|
+| 0° | 0,50 m | 0,00 m |
+| 28° | 0,57 m | 0,23 m |
+| 35° | 0,61 m | 0,29 m |
+
+Avståndet är då d / cos(vinkeln), så givarna ligger alltid framför eggen. Förskjutningen är d · sin(vinkeln) och gör att den bakre ändens givare hamnar utanför bladets spår. Flytta därför in båda givarna minst 0,3 m från ändarna.
+
+Att de följer bladets lyft gör inget om man räknar ut markens höjd i världen i stället för avståndet:
+
+    mark_y = mätpunktens y - height()
+
+Mätpunktens y räknas från bladets läge och riktningar i samma bildruta. Allt detta är geometri på papper och inte provat i spelet. Fler saker att tänka på:
+
+- Avläsningen ska sparas med körsträckan och användas efter d / cos(vinkeln) meter, annars reagerar bladet för tidigt.
+- Vallen ligger just framför eggen och kan störa om givaren ser löst grus. Då behövs ett större avstånd än 0,5 m. Därför bör F5 besvaras först.
 - Varje givare kostar en av 32 platser. Vår hyvel är redan full, så där måste något annat tas bort.

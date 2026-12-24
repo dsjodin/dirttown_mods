@@ -385,6 +385,9 @@ def test_script():
     F[0] = 3000.0; go(240); lev["load_auto"] = 1; go(300); g = grades(); assert "TRYCK: FOR KORT" in g[0], g
     lev["height_auto"] = 1; go(900); assert reports and all(t.startswith("BETYG HOJD: ") for t in reports), reports; grades()
     F[0] = 0.0; go(240); said.clear(); lev["load_auto"] = 1; go(60); lev["load_auto"] = 0; go(2); assert any("LASTES ALDRIG" in t for t in said), said; grades()
+    # redan hyvlad vag utan motstand, tva nivaskillnader pa 6 cm: hogst ett skar pa 2 cm, sedan bara mot ytan
+    said.clear(); o = press(.02, .1, wave=0, ground=lambda s_: (s_ > 8) * .06 + (s_ > 16) * .06, hard=lambda s_: float(s_ < 8)); print("   redan hyvlad vag: %.1f cm under ytan efter forsta kanten, %.1f efter andra" % (100 * o[620, 1] - 6, 100 * o[-1, 1] - 12)); assert .06 < o[620, 1] < .09 and .11 < o[-1, 1] < .13, o[-1]; assert not any("GIVARFEL" in t for t in said), said
+    H[0] = None; go(120); said.clear(); F[0] = 3000.0; lev.clear(); go(240); lev["load_auto"] = 1; go(300); assert sum("GIVARFEL" in t for t in said) == 1, said
     o = press(.02, .1, ground=dip); assert abs(o[-300:, 0].mean() / 30 - 1) < .2, ("bladet ska folja marken ner i en svacka", o[-1])
     o = press(.02, .1, ground=lambda s_: 1.0 if s_ > 12 else 0.0); assert .17 < o[-1, 1] < .24, ("over ett stup: sank inte hur langt som helst", o[-1]); H[0] = None
     o = press(.03, .1, start=-.15, seconds=20); assert abs(o[-120:, 0].mean() / 30 - 1) < .2, "bladet ska sanka sig till marken"
