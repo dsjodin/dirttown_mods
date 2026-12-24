@@ -100,14 +100,16 @@ def test_view():
         q.clear(); q.update(q_); T = spec_pose(q)["moldboard"]; got = L_.globals().ends_(); want = [(T @ e)[1] for e in ends]
         assert all(abs(g - w) < .03 for g, w in zip(got, want)), (q_, got, want)
     # ojamn mark: varje ande ska matas mot marken rakt under sig, aven nar bladet lutar
-    B_ = {b["name"]: b for b in doc["body"]}
-    for s in ("sig_left", "sig_right"): assert B_[s]["origin"] == B_[s]["center_of_mass"] and next(j for j in doc["joint"] if j["child"] == s)["parent"] == "moldboard"
+    # matpunkten (maskinens nollpunkt som den foljer med givaren) ska ligga exakt i eggens ande i alla lagen
+    for q_ in ({}, {"height": 17, "turntable": -28}, {"height": -5, "crossfall": 12, "turntable": 36, "traverse": .4, "swing": 6, "pitch": 10}):
+        T = spec_pose({**{n + "_pin": a for n, at, a in spec.SENSE}, **q_})
+        for n, x in (("sense_l", 1.78), ("sense_r", -1.78)): assert np.allclose(T[n] @ (0, 0, 0, 1.), T["moldboard"] @ (x, 0, spec.BLADE_Z, 1.), atol=1e-6), (n, q_)
     for ground in (lambda x: 0.0, lambda x: .10 * (x > 0), lambda x: .05 * x, lambda x: -.08 * (x < 0)):
         def body(n):
-            b = B_[n]; o = np.array((*b["origin"], 1.)); at_ = T[n] @ o; return L_.table_from({"height": lambda _: float((at_[1] - ground(at_[0])) / T[n][1, 1]) if T[n][1, 1] > .05 else 9.0, "up": lambda _: L_.table_from({"y": float(T[n][1, 1])})})      # langs kroppens egen nedatriktning, som i spelet
+            at_ = T[n] @ (0, 0, 0, 1.); return L_.table_from({"height": lambda _: float(at_[1] - ground(at_[0])), "up": lambda _: L_.table_from({"y": float(T[n][1, 1])})})      # i maskinens nollpunkt som den foljer med kroppen, som i spelet
         L_.globals().machine.body = body
-        for q_ in ({}, {"height": 3}, {"height": -1, "crossfall": 3, "turntable": -28}, {"height": 2, "crossfall": -8, "turntable": 36, "show_left": 70, "show_right": -90}):
-            T = spec_pose(q_)
+        for q_ in ({}, {"height": 3}, {"height": -1, "crossfall": 3, "turntable": -28}, {"height": 2, "crossfall": -8, "turntable": 36, "show_left": 70, "show_right": -90}, {"height": 12, "turntable": -28}):
+            T = spec_pose({**{n + "_pin": a for n, at, a in spec.SENSE}, **q_})
             for n, x in (("left", 1.78), ("right", -1.78)): e = T["moldboard"] @ (x, 0, spec.BLADE_Z, 1.); g = L_.globals().gap_(n); assert abs(g - (e[1] - ground(e[0]))) < .02, (q_, n, g)
     L_.globals().machine.body = lambda n: L_.table_from({"height": lambda _: float("nan"), "up": lambda _: L_.table_from({"y": 1.0})}); assert L_.globals().gap_("left") is None
     piv = {}
@@ -168,7 +170,7 @@ def test_names():
     for n in units + [x["name"] for k in ("body", "joint", "axle", "bogie") for x in doc[k]] + [mod["id"], mod["item"][0]["id"]]:
         assert re.fullmatch(r"[a-z][a-z0-9_]{0,31}", n) and not re.search(r"_\d+$", n), n
     J = {j["name"]: j for j in doc["joint"]}; C = {c["name"] for c in doc["control"]}
-    assert all(r["joint"] in J for r in doc["ram"]) and len({r["joint"] for r in doc["ram"]}) == len(doc["ram"]) == len(J) - 1
+    assert all(r["joint"] in J for r in doc["ram"]) and len({r["joint"] for r in doc["ram"]}) == len(doc["ram"]) == len(J) - 3
     for k in ("ram", "steer"):
         assert all(r["ask"].split(".")[0] in C for r in doc[k] if "ask" in r)
     keys = [k for c in doc["control"] for k in c.get("key", "").split(" / ") if k]; assert len(keys) == len(set(keys)), keys

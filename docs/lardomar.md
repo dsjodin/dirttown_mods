@@ -56,10 +56,9 @@ Utläst ur en bandgrävare från Steam Workshop som fungerar i spelet. Vår egen
 - **[Spelet]** `machine.cut_force()` är kraften från att skära, inte från att skjuta material. I en debug dump tryckte gruset på bladet med 20 till 30 kN medan `cut_force` var nära noll. I löst, redan bearbetat grus går den därför inte att styra på.
 - **[Spelet]** Kraften kommer i stötar. När hela eggen skar i grått grus var medlet 3 till 5 kN och topparna ungefär dubbla medelvärdet. Räkna medel över ett par sekunder innan ett mål låses.
 - **[Spelet]** Skär bara ena hörnet blir kraften nära noll. Tryckautomatik behöver därför tvärfallsautomatik samtidigt.
-- **[Spelet]** `body:height()` på bladet är inte noll när bladet är i marken. Vi fick cirka 30 cm med ena hörnet nere och 120 cm med bladet uppe. Använd skillnaden mot ett känt läge, inte värdet i sig.
-- **[Tolkning]** `body:height()` spretade 14 till 33 cm när bladet skar, så den duger inte att visa i cm. Lederna ger bladets höjd mot hjulens plan, och `cut_force()` visar om det skär.
+- **[Spelet]** `body:height()` mäter inte under kroppen, utan i maskinens nollpunkt så som den följer med kroppen. Bladet sitter 3,95 m framför nollpunkten, så när det lyfts och vinklas hamnar mätpunkten högt i luften bakom det. Modellen gav 117 och 166 cm där spelet visade 120 till 130 och 165.
 - **[Spelet]** Hjulens plan räcker inte för att visa om bladet är i marken. På ojämn mark låg ena änden i backen fast lederna gav 2 cm luft.
-- **[Tolkning]** En kropp på 5 kg med ritpunkt och tyngdpunkt på samma ställe kan mäta marken rakt under sig med `body:height()`. Samma kropp kan bära en signal till hyttskriptet, så att den inte kostar någon extra rörelse. Vrid den kring lodlinjen: spelet verkar mäta höjden längs kroppens egen nedåtriktning, och en givare som lutar sig när värdet ökar skenar.
+- **[Tolkning]** Vill man mäta marken i en viss punkt P sätter man en liten kropp så att den är lika långt från nollpunkten som från P, med rät vinkel mellan, och vrider den 90 grader kring lodlinjen. Då följer nollpunkten med till P och stannar där i alla lägen. Kroppen får inte vridas för något annat.
 - **[Tolkning]** Räkna djupgränser från marken vid bladet, inte från hjulens plan. Annars stannar bladet i luften över en svacka.
 - **[Tolkning]** Försvinner kraften ska bladet hålla sitt djup. Sänker man det för att hitta kraften gräver det sig ner till stoppet.
 

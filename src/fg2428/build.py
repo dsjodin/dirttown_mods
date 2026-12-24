@@ -479,7 +479,8 @@ TC = (0, -.052)                             # bladet ovanifran: fram ar uppat
 quad(f, "hudl", -.007, TC[1] - .032, .007, TC[1] + .028, .0012); poly(f, "hudl", [(-.012, TC[1] + .028), (.012, TC[1] + .028), (0, TC[1] + .036)], .0012)
 for x in (-.036, .036): quad(f, "hudl", x - .006, TC[1] + .012, x + .006, TC[1] + .032, .0012)
 top = mover("view_top", HUB, *TC); quad(top, "hudg", -.050, TC[1] - .003, .050, TC[1] + .003, .0030)
-for n, x in SIGNALS: m.box("sig_" + n, "dark", signal_at(n, x), (.004, .004, .004) if n in ("left", "right") else (.008, .008, .008), bevel=0)
+for n, x in SIGNALS: m.box("sig_" + n, "dark", (x, 1.12, 1.90), (.008, .008, .008), bevel=0)
+for n, at, a in SENSE: m.box(n, "dark", at, (.004, .004, .004), bevel=0)
 # takkonsol, sidokonsol, slackare, solskydd, fotmatta
 m.box(B, "liner", (0, 2.955, 1.70), (.50, .035, .50), bevel=.02); m.box(B, "black", (0, 2.90, 2.12), (.30, .045, .06), bevel=.012); m.box(B, "screen", (.10, 2.90, 2.058), (.08, .025, .002), bevel=.001)
 for x in (-.34, -.12, .12, .34): m.cyl(B, "black", (x, 2.92, 1.50), (x, 2.905, 1.50), .045, n=18); m.cyl(B, "dark", (x, 2.905, 1.50), (x, 2.902, 1.50), .034, n=18)

@@ -31,19 +31,21 @@ def wing(s, dx, y, dz, a=G_A0):
 
 
 # Displayens givare: sma dolda leder i hyttgolvet. work.luau staller vinkeln, render.luau laser den.
-SIGNALS = [("aim", -.40), ("bite", .30), ("gss", -.30), ("mode", -.20), ("moved", -.10), ("dev", 0.0), ("want", .10), ("now", .20), ("left", .40), ("right", -.50)]
+SIGNALS = [("aim", -.40), ("bite", .30), ("gss", -.30), ("mode", -.20), ("dev", 0.0), ("want", .10), ("now", .20), ("left", .40), ("right", -.50)]
 
-# left och right sitter i bladets andar och mater aven markens hojd under sig (body:height() i work.luau).
-# De vrids kring lodlinjen: spelet mater hojden langs kroppens egen nedatriktning, sa en lutad givare ser for langt.
-# Ritpunkt = tyngdpunkt, sa att det inte spelar nagon roll vilken av dem spelet mater fran.
-SENSE_X, SENSE_Y = 1.78, 0.60
-def signal_at(n, x): return (SENSE_X if n == "left" else -SENSE_X, SENSE_Y, BLADE_Z) if n in ("left", "right") else (x, 1.12, 1.90)
+# Markgivare under bladets andar. body:height() mater marken i maskinens nollpunkt SA SOM DEN FOLJER MED KROPPEN, inte
+# under kroppen (dumpar fran alfa 28 och 29). Givaren sitter darfor bakom bladet och ar vriden 90 grader kring lodlinjen,
+# sa att nollpunkten hamnar exakt i eggens ande: |fran nollpunkten till givaren| = |fran givaren till anden|, rat vinkel.
+SENSE_X = 1.78
+def sense(s):
+    x, z = s * SENSE_X, BLADE_Z; return ((x - s * z) / 2, .90, (z + s * x) / 2) if s > 0 else ((x + z) / 2, .90, (z - x) / 2)
+SENSE = [("sense_l", sense(1), -90), ("sense_r", sense(-1), 90)]
 
 # namn, massa, tyngdpunkt, halva matt for troghet
 BODIES = [
     ("front", (0, 0, 0), 3600, (0, 1.55, 4.85), (0.55, 0.75, 2.2)),
     ("guide_carrier", (0, R, FRONT_Z), 1900, (0, R, FRONT_Z), (1.05, 0.25, 0.46)),
-    ("rear", PIN, 14350, (0, 1.20, 0.33), (0.95, 0.95, 1.9)),
+    ("rear", PIN, 14345, (0, 1.20, 0.33), (0.95, 0.95, 1.9)),
     ("lift", DRAW, 370, (0, .93, 4.9), (0.9, 0.4, 1.3)),
     ("sway", DRAW, 370, (0, .93, 4.6), (0.9, 0.4, 1.3)),
     ("bank", (0, .93, RING_Z), 260, (0, .93, RING_Z), (1.0, 0.4, 1.0)),
@@ -62,7 +64,7 @@ BODIES = [
     ("gss_l", (0, .42, GZ - .1), 65, (.7, .25, GZ - .15), (0.8, 0.4, 0.4)),
     ("gss_wing_r", (-G_HALF, .20, GZ), 30, wing(-1, .3, .22, 0), (0.4, 0.3, 0.4)),
     ("gss_wing_l", (G_HALF, .20, GZ), 30, wing(1, .3, .22, 0), (0.4, 0.3, 0.4)),
-] + [("sig_" + n, signal_at(n, x), 5, signal_at(n, x), (.18, .18, .18)) for n, x in SIGNALS]
+] + [("sig_" + n, (x, 1.12, 1.90), 5, (x, 1.12, 1.90), (.18, .18, .18)) for n, x in SIGNALS] + [(n, at, 5, at, (.18, .18, .18)) for n, at, a in SENSE]
 ORIGIN = {b[0]: b[1] for b in BODIES}
 
 # namn, typ, foralder, barn, punkt, axel, min, max, start
@@ -84,7 +86,7 @@ JOINTS = [
     ("left_fold", "hinge", "gss_rail", "gss_l", (0, .02, GZ), (0, 0, -1), 0, 3, 0),
     ("wing_right", "hinge", "gss_r", "gss_wing_r", (-G_HALF, .20, GZ), (0, 1, 0), 0, G_A1 - G_A0, 0),
     ("wing_left", "hinge", "gss_l", "gss_wing_l", (G_HALF, .20, GZ), (0, -1, 0), 0, G_A1 - G_A0, 0),
-] + [("show_" + n, "hinge", "moldboard" if n in ("left", "right") else "rear", "sig_" + n, signal_at(n, x), (0, 1, 0) if n in ("left", "right") else (0, 0, 1), -100, 100, 0) for n, x in SIGNALS]
+] + [("show_" + n, "hinge", "rear", "sig_" + n, (x, 1.12, 1.90), (0, 0, 1), -100, 100, 0) for n, x in SIGNALS] + [(n + "_pin", "hinge", "moldboard", n, at, (0, 1, 0), a - .5, a + .5, a) for n, at, a in SENSE]
 
 # namn, kropp fast, punkt, kropp rorlig, punkt, cylinderror, kolvstang, bakat forbi fastet, ror-radie, stang-radie, stiftaxel
 CYLS = [

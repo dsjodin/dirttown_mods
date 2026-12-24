@@ -663,11 +663,13 @@ local function scale(f)
     f = neat(math.min(99, f))
     return (f < 10 and round(f * 10) or 90 + f) - 95
 end
--- Eggens hojd over marken rakt under varje ande. Givaren sitter 60 cm ovanfor eggen. Saknas vardet galler marken vid hjulen.
+-- Eggens hojd over marken under varje ande. Givarnas matpunkt ligger i eggen, se SENSE i spec.py.
+-- Saknas vardet galler marken vid hjulen.
 local gap = {}
+local SENSOR = { left = "sense_l", right = "sense_r" }
 local function endGround(name)
     if not pcall then return nil end
-    local ok, h = pcall(function() return machine.body("sig_" .. name):height() - 0.60 * machine.body("moldboard"):up().y end)
+    local ok, h = pcall(function() return machine.body(SENSOR[name]):height() end)
     return ok and finite(h) and math.abs(h) < 3 and h or nil
 end
 local function display(live, dt)
@@ -682,9 +684,8 @@ local function display(live, dt)
     local float = live and machine.lever("blade_float") > 0.5 and 1 or 0
     send("mode", 2 * (h + 3 * s + 12 * float + 24 * (live and extra and 1 or 0)))
     send("gss", (gss.auto and (gss.down and 8 or 4) or 0) + 12 * p)
-    send("aim", scale(p > 0 and load.target or 0))
+    send("aim", h == 1 and 2 * level.moved or scale(p > 0 and load.target or 0))    -- hojd och tryck ar aldrig pa samtidigt
     send("bite", scale(live and load.shown or 0))
-    send("moved", h == 1 and 2 * level.moved or 0)
     send("dev", h > 0 and 0.8 * round(-1000 * level.error) or 0)
     send("want", (s == 1 or s == 2) and round(1000 * cross.target) or 0)
     send("now", cross.now and round(1000 * cross.now) or 0)

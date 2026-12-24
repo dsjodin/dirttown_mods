@@ -77,10 +77,10 @@ local function draw()
     on = {}
     local ok, running = pcall(function() return machine.running() end)
     if ok and running == false then return end
-    local mode, moved, dev = read("mode"), read("moved"), read("dev")
+    local mode, dev = read("mode"), read("dev")
     local want, now, gss = read("want"), read("now"), read("gss")
     local aim, bite = read("aim"), read("bite")
-    if not (gss and mode and moved and dev and want and now and aim and bite) then return end
+    if not (gss and mode and dev and want and now and aim and bite) then return end
     -- mittbladet
     on.face = true
     local code = math.max(0, round(mode / 2))
@@ -90,7 +90,7 @@ local function draw()
     on.extra = math.floor(code / 24) % 2 == 1
     on[h == 0 and "hoff" or h == 1 and "hauto" or "hpins"] = true
     on[s == 0 and "soff" or s == 1 and "sauto" or s == 2 and "sframe" or "spins"] = true
-    if h == 1 then signed("m", "ma", "mb", round(moved / 2)) end
+    if h == 1 then signed("m", "ma", "mb", round(aim / 2)) end
     if h > 0 then signed("d", "da", "db", dev) end
     slope("n", "na", "nb", now)
     if s == 1 or s == 2 then slope("w", "wa", "wb", want) end
