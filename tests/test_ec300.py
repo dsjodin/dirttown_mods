@@ -191,6 +191,24 @@ def test_swing():
         print("   %-8s rackvidd %.1f m: start %.0f %%, vandning %.0f %%, stopp %.0f %% av det som haller, rullar ut %.0f grader, full fart %.1f varv/min" % (name, reach, 100 * pull(0, 150), 100 * pull(150, 330), 100 * pull(330, 510), abs(turned[2]), max(us) * 6)); assert max(pull(0, 150), pull(330, 510)) < .6 and abs(turned[2]) < 30
 
 
+def test_square():
+    """Home: ingen tilt och oppningen mot hytten fran alla lagen, narmaste vagen, avbryts av reglagen och foljer djupstoppet"""
+    for start, want in ((40, 180), (175, 180), (300, 180), (510, 180), (-20, -180), (-400, -180)):
+        for tilt in (-44, 30):
+            d = Digger(); d.q["tilt"] = tilt; k = max(-175, min(175, start / 3 + 12)); d.q["rotor"] = k; d.q["rotor_b"] = d.q["rotor_c"] = (start - k) / 2; over = []
+            d.hit.add("tool_square")
+            for _ in range(40):
+                d.go(.25); over.append(sum(d.q[n] for n in ("rotor", "rotor_b", "rotor_c")) - want)
+                if any("AR RAKA" in t for t in d.toast): break
+            else: assert 0, (start, tilt, d.toast)
+            d.go(1); r = [d.q[n] for n in ("rotor", "rotor_b", "rotor_c")]; assert abs(sum(r) - want) < 1.5 and abs(d.q["tilt"]) < .8 and max(r) - min(r) < 3, (start, tilt, r); assert max(abs(x) for x in over) <= abs(start - want) + 1 and min(o * (1 if start > want else -1) for o in over) > -2, over
+    print("   rak pa hogst %.0f s" % (len(over) * .25))
+    d = Digger(); d.q["tilt"] = 40; d.hit.add("tool_square"); d.go(.5); d.go(.6, tilt_ctrl=1); d.go(1.5); assert d.q["tilt"] > 20 and any("AVBRUTEN" in t for t in d.toast), (d.q["tilt"], d.toast)
+    d = Digger(); d.go(.8, tilt_ctrl=1); d.go(1.5); d.press("depth_zero"); zero = d.low(); d.press("depth_stop")
+    while d.number("g") != 5: d.go(.1, depth_goal=-1); d.go(.2)
+    d.go(4, boom_ctrl=-.6); d.hit.add("tool_square"); y = d.go(16); assert zero - .05 - min(y) < .02 and any("RAK" in t for t in d.toast), (zero - min(y), d.toast)
+
+
 def test_names():
     """alla namn som filerna pekar pa finns"""
     names = {k: {r["name"] for r in doc[k]} for k in ("body", "joint", "ram", "control", "engine", "pump", "track_pair", "hydrostatic_drive", "seat")}

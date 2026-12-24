@@ -245,12 +245,49 @@ local function buttons(low, dt)
     end
 end
 
+-- Home staller tilt och rotor rakt: ingen tilt, oppningen mot hytten. Rotorn tar narmaste vagen, -180 och 180 ar samma lage.
+local square = { on = false, time = 0, still = 0 }
+local SPINS = { "rotor", "rotor_b", "rotor_c" }
+local function straighten(dt)
+    if machine.pressed("tool_square") then
+        square.on, square.time, square.still = not square.on, 0, 0
+        note.text = square.on and "RATAR UPP SKOPA OCH ROTOR" or "RAK SKOPA AVBRUTEN"
+    end
+    if not square.on then return nil end
+    if lever("tilt_ctrl") ~= 0 or lever("rotor_ctrl") ~= 0 then
+        square.on = false
+        note.text = "RAK SKOPA AVBRUTEN"
+        return nil
+    end
+    local tilt, sum = machine.joint("tilt"), 0
+    for _, n in ipairs(SPINS) do sum = sum + (finite(machine.joint(n)) and machine.joint(n) or 0 / 0) end
+    if not finite(tilt) or not finite(sum) then
+        square.on = false
+        return nil
+    end
+    local off = (sum < 0 and -180 or 180) - sum
+    square.time = square.time + dt
+    square.still = math.abs(tilt) < 0.7 and math.abs(off) < 1.5 and square.still + dt or 0
+    if square.still > 0.4 or square.time > 15 then
+        note.text = square.still > 0.4 and "SKOPA OCH ROTOR AR RAKA" or "RAK SKOPA: kom inte hela vagen"
+        square.on = false
+        return nil
+    end
+    local even = {}         -- de tre rotorlederna delar lika pa vridningen
+    for i, n in ipairs(SPINS) do even[i] = clamp((sum / 3 - machine.joint(n)) / 20, -0.3, 0.3) end
+    return clamp(-tilt / (26 * 1.1), -1, 1), clamp(off / (60 * 1.1), -1, 1), even
+end
+
 function step(dt)
     if not dt or dt <= 0 then return end
     local low, points, reach = survey(dt)
     buttons(low, dt)
     local want = {}
-    for i, move in ipairs(MOVES) do want[i] = soften(move, lever(move[1]), dt) end
+    local tilt, spin, even = straighten(dt)
+    for i, move in ipairs(MOVES) do
+        local ask = tilt and (move[1] == "tilt_ctrl" and tilt or move[1] == "rotor_ctrl" and spin) or lever(move[1])
+        want[i] = soften(move, ask, dt)
+    end
     -- sidokraften vaxer med rackvidden: langre ut svanger den lugnare och bromsar mjukare
     local out = clamp((5.7 / (reach or 7)) ^ 2, 0.45, 1)
     local turn = soften(SWING, lever("swing") * clamp(5.8 / (reach or 7), 0.6, 1), dt, out)
@@ -266,7 +303,9 @@ function step(dt)
     for i, move in ipairs(MOVES) do
         local f = flow[move[1]]
         if math.abs(want[i] - f.u) > 0.02 then f.u, f.v = want[i], 0 end      -- stoppet bromsade: fortsatt darifran
-        for _, joint in ipairs(move[2]) do machine.ram(joint .. "_ram"):ask(want[i], 1) end
+        for k, joint in ipairs(move[2]) do
+            machine.ram(joint .. "_ram"):ask(even and move[1] == "rotor_ctrl" and clamp(want[i] + even[k], -1, 1) or want[i], 1)
+        end
     end
     for _, joint in ipairs(SWING[2]) do machine.ram(joint .. "_ram"):ask(turn, 1) end
     local depth = st.zero and low and (st.zero - low) * 100 or 0

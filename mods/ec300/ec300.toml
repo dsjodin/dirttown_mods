@@ -660,6 +660,13 @@ key = "8"
 stick = "right button 6"
 
 [[control]]
+name = "tool_square"
+label = "Straighten tilt and rotor"
+kind = "press"
+key = "Home"
+stick = "right button 7"
+
+[[control]]
 name = "range"
 kind = "select"
 positions = [0.35, 0.643, 1]
