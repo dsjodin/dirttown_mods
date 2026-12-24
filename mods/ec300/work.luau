@@ -17,7 +17,7 @@ local MOVES = {
     { "tilt_ctrl", { "tilt" }, 26, 6.0, 9.0 },
     { "rotor_ctrl", { "rotor", "rotor_b", "rotor_c" }, 60, 6.0, 9.0 },
 }
-local SWING = { "swing", { "slew", "slew_b", "slew_c" }, 36, 3.0, 5.0 }
+local SWING = { "swing", { "slew", "slew_b", "slew_c" }, 36, 2.6, 4.0 }
 
 local st = { tool = 1, goal = 100, stop = false, zero = nil, held = 0, near = false }
 
@@ -32,13 +32,14 @@ end
 -- Mjuk start och mjukt stopp: farten foljer spaken utan ryck. De tva sista talen ovan ar hur snabbt (1/s) vid start och stopp.
 -- Utan det lyfter armens egen tyngd larverna fran marken varje gang en rorelse borjar eller slutar.
 local flow = {}
-local function soften(move, target, dt)
+local function soften(move, target, dt, calm)
     local f = flow[move[1]]
     if not f then
         f = { u = 0, v = 0 }
         flow[move[1]] = f
     end
     local w = target * f.u >= 0 and math.abs(target) < math.abs(f.u) and move[5] or move[4]
+    w = w * (calm or 1)
     local left = math.min(dt, 0.1)
     while left > 1e-6 do
         local h = math.min(left, 0.01)
@@ -149,7 +150,8 @@ local function survey(dt)
         low = math.min(low, v[1])
     end
     if not finite(low) then return nil end
-    return low, points
+    local hook = follow(BAR, q)
+    return low, points, math.sqrt(hook[1] * hook[1] + hook[3] * hook[3])
 end
 
 -- Minskar bara de rorelser som for en punkt for fort mot golvet. Uppat ar alltid fritt.
@@ -247,11 +249,13 @@ end
 
 function step(dt)
     if not dt or dt <= 0 then return end
-    local low, points = survey(dt)
+    local low, points, reach = survey(dt)
     buttons(low, dt)
     local want = {}
     for i, move in ipairs(MOVES) do want[i] = soften(move, lever(move[1]), dt) end
-    local turn = soften(SWING, lever("swing"), dt)
+    -- sidokraften vaxer med rackvidden: langre ut svanger den lugnare och bromsar mjukare
+    local out = clamp((5.7 / (reach or 7)) ^ 2, 0.45, 1)
+    local turn = soften(SWING, lever("swing") * clamp(5.8 / (reach or 7), 0.6, 1), dt, out)
     st.near = false
     if st.stop and st.zero then
         if low then

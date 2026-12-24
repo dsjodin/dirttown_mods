@@ -155,7 +155,7 @@ def test_stop_keys():
     d = Digger(); d.go(.3); d.press("depth_stop"); d.go(1.5); assert any("NOLLA FORST" in t for t in d.toast) and "s_0" in d.lit()
     d.go(.1, depth_goal=1); d.go(1.2); assert d.number("g") == 105; d.go(1.3, depth_goal=-1); d.go(.3); assert d.number("g") < 95
     # fulla utslag nar stoppet ar av
-    d.go(2.5, boom_ctrl=.5, arm_ctrl=-1, bucket_ctrl=.3, tilt_ctrl=1, rotor_ctrl=-1, swing=1); assert all(abs(d.u[k] - v) < .01 for k, v in dict(boom=.5, arm=-1, curl=.3, tilt=1, rotor=-1, rotor_c=-1, slew=1, slew_c=1).items()), d.u
+    d.go(2.5, boom_ctrl=.5, arm_ctrl=-1, bucket_ctrl=.3, tilt_ctrl=1, rotor_ctrl=-1, swing=1); assert all(abs(d.u[k] - v) < .01 for k, v in dict(boom=.5, arm=-1, curl=.3, tilt=1, rotor=-1, rotor_c=-1).items()) and d.u["slew"] == d.u["slew_c"] > .6, d.u
     d.go(2); assert all(d.u[k] == 0 for k in ("boom", "arm", "curl", "tilt", "rotor", "slew"))
 
 
@@ -176,6 +176,19 @@ def test_smooth():
             print("   %-4s %-4s start %.0f %%, vandning %.0f %%, stopp %.0f %% av det som haller larverna kvar" % (n, name, 100 * f(0, 90), 100 * f(90, 180), 100 * f(180, 270))); assert max(f(0, 90), f(180, 270)) < .45 and f(90, 180) < .65
             tap = Digger(); a = tap.q[n]; tap.go(.15, **{n + "_ctrl": 1}); tap.go(1.5); assert .05 < abs(tap.q[n] - a) < 3.0, tap.q[n] - a
         print("   %-4s ett kort tryck flyttar %.1f grader" % (n, abs(tap.q[n] - a)))
+
+
+def test_swing():
+    """sidokraften nar svangen startar, vander och stannar med full skopa, mot det som haller larven kvar i sidled"""
+    kg = 1015 + 1150 + 1.6 * 1700 + 750; g = 9.81; total = sum(b["mass"] for b in doc["body"] if b["name"] in ("chassis", "ring_a", "ring_b", "house")) + 3200
+    for name, arm in (("nara", 0), ("langt ut", 1.6)):
+        d = Digger(); d.go(arm, arm_ctrl=1); d.go(1.5) if arm else None; F = d.frame(); reach = math.hypot(*[F["head"][1][k] - d.at[k] for k in (0, 2)]); high = F["head"][1][1] - d.at[1] + 1.5; us = [0.0]; turned = []
+        for lev, t in ((1, 2.5), (-1, 3), (0, 3)):
+            a = sum(d.q[k] for k in ("slew", "slew_b", "slew_c"))
+            for _ in range(round(t * 60)): d.go(1 / 60, swing=lev); us.append(d.u["slew"])
+            turned.append(sum(d.q[k] for k in ("slew", "slew_b", "slew_c")) - a)
+        hold = (total * (GAUGE + SHOE) / 2 - kg * (reach - (GAUGE + SHOE) / 2)) * g; pull = lambda a, b: max(abs(y - x) for x, y in zip(us[a:b], us[a + 1:b + 1])) * 60 * math.radians(36) * kg * reach * high / hold
+        print("   %-8s rackvidd %.1f m: start %.0f %%, vandning %.0f %%, stopp %.0f %% av det som haller, rullar ut %.0f grader, full fart %.1f varv/min" % (name, reach, 100 * pull(0, 150), 100 * pull(150, 330), 100 * pull(330, 510), abs(turned[2]), max(us) * 6)); assert max(pull(0, 150), pull(330, 510)) < .6 and abs(turned[2]) < 30
 
 
 def test_names():

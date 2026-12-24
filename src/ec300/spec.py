@@ -93,9 +93,10 @@ TILT_O, ROTOR_O = tool(0, 0, H_TILT), tool(0, 0, H_ROTOR)
 FLOOR = {"grop": -2.276, "planering": -2.142, "balk": -1.918}     # redskapets lagsta punkt i verktygets hojdled, noll i redskapets egen fil
 BAR = tool(0, PA, H_PIN)                    # stiftet som redskapets krok letar efter. Fastet ritas vant 180 grader, rotorn vander tillbaka
 RING = (0, SLEW_Y, 0)
+# Underredet vager 2 500 kg mer an i verkligheten: med tiltrotator och full skopa at sidan ar marginalen annars nastan slut.
 # namn, tyngdpunkt, massa, ritpunkt, troghet (halva latsasmatt eller None), egen modelldel?
 BODIES = [
-    ("chassis", (0, .38, 0), 11000, (0, 0, 0)), ("ring_a", RING, 900, RING), ("ring_b", RING, 750, RING), ("house", (0, 1.60, -1.05), 11900, RING),
+    ("chassis", (0, .38, 0), 13500, (0, 0, 0)), ("ring_a", RING, 900, RING), ("ring_b", RING, 750, RING), ("house", (0, 1.60, -1.05), 11900, RING),
     ("boom", rot((0, 2.75, 3.0), BF, BOOM0), 2450, BF), ("arm", on_arm(1.05, .25), 1500, A), ("hitch", tool(0, 0, .25), 500, T),
     ("tilt", tool(0, 0, .80), 420, TILT_O), ("rot_a", ROTOR_O, 200, ROTOR_O), ("rot_b", ROTOR_O, 200, ROTOR_O), ("rot_c", ROTOR_O, 200, ROTOR_O), ("head", BAR, 200, BAR),       # tyngdpunkt = ritpunkt: da spelar det ingen roll vilken av dem position() ger
 ]

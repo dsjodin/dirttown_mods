@@ -10,7 +10,7 @@ cab = "cab.luau"
 [[body]]
 name = "chassis"
 part = "chassis"
-mass = 11000
+mass = 13500
 center_of_mass = [0, 0.38, 0]
 inertia = [155000, 45000, 115000]
 friction = 0.6
