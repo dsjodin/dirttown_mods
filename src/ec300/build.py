@@ -53,7 +53,7 @@ def slab(part, mat, pts, x, t, bevel=.004):
     m.side(part, mat, pts, x, x + t, bevel)
 
 
-def glass(part, pts): m.quad(part, "window", pts)
+def glass(part, pts): m.quad(part, "glass", pts)
 
 
 def pin(part, at, half, r, mat="steel", boss=None):
@@ -197,7 +197,20 @@ XI, XO = .47, 1.475; r = lambda px, py: h2(px, py)
 sil = [r(972, 430), r(975, 385), r(1003, 200), r(1100, 178), r(1215, 190), r(1228, 215), r(1240, 292), r(1240, 430)]
 m.box(c, "vgrey", (.972, 1.54, .52), (.50, .06, .92), bevel=.012)                            # golv
 roof = [r(998, 186), r(1000, 196), r(1070, 189), r(1180, 189), r(1205, 200), r(1226, 212), r(1222, 192), r(1160, 178), r(1090, 174)]
-m.side(c, "vyel", roof, XI - .01, XO + .01, .012); m.box(c, "dark", (.972, 3.115, .42), (.47, .02, .72), bevel=.004)
+def strip(pts, z0, z1):
+    """profilen klippt mellan tva z"""
+    for z_, sg in ((z0, 1), (z1, -1)):
+        o = []
+        for a, b in zip(pts, pts[1:] + pts[:1]):
+            da, db = sg * (a[0] - z_), sg * (b[0] - z_)
+            if da >= 0: o.append(a)
+            if da * db < 0: t = da / (da - db); o.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+        pts = o
+    return pts
+HZ0, HZ1, HX = .30, .82, .27                  # takluckan
+for x0, x1 in ((XI - .01, .972 - HX), (.972 + HX, XO + .01)): m.side(c, "vyel", roof, x0, x1, .010)
+for z0, z1 in ((-1, HZ0), (HZ1, 2)): m.side(c, "vyel", strip(roof, z0, z1), .972 - HX, .972 + HX, .004)
+glass(c, [(.972 - HX, 3.165, HZ0), (.972 - HX, 3.165, HZ1), (.972 + HX, 3.165, HZ1), (.972 + HX, 3.165, HZ0)])
 def post(a, b, w=.045, d=.045, mat="vgrey"):
     a, b = V(a), V(b); m.loft(c, mat, [[p + V((sx * d, 0, sz * w)) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for p in (a, b)], .008)
 f0, f1, f2 = r(977, 415), r(985, 330), r(1005, 200)
@@ -216,7 +229,7 @@ m.tube(c, "rail", [(XO + .03, 1.42, h2(1011, 0)[0]), (XO + .06, 1.32, h2(1013, 0
 # glas: ensidigt, syns bara utifran
 Lz = lambda x, pts: [(x, y, z) for z, y in pts]
 gl = [r(1138, 350), r(1138, 205), r(1016, 210), r(992, 330), r(987, 388), r(1100, 362)]
-glass(c, Lz(XO - .004, gl)); glass(c, Lz(XI + .004, [r(1138, 420), r(1138, 205), r(1016, 210), r(992, 330), r(987, 415)][::-1]))
+glass(c, Lz(XO - .004, gl)); glass(c, Lz(XI + .004, [r(1138, 372), r(1138, 205), r(1016, 210), r(992, 330), r(988, 372)][::-1]))
 glass(c, Lz(XO - .02, [r(1224, 300), r(1212, 208), r(1160, 205), r(1160, 335)])); glass(c, Lz(XI + .02, [r(1224, 300), r(1212, 208), r(1160, 205), r(1160, 335)][::-1]))
 glass(c, [(XO - .06, 1.66, f0[0]), (XO - .06, f1[1], f1[0]), (XI + .06, f1[1], f1[0]), (XI + .06, 1.66, f0[0])]); glass(c, [(XO - .06, f1[1], f1[0]), (XO - .06, 3.03, f2[0]), (XI + .06, 3.03, f2[0]), (XI + .06, f1[1], f1[0])])
 glass(c, [(XI + .06, 2.52, h2(1238, 0)[0]), (XI + .06, 3.02, h2(1224, 0)[0]), (XO - .06, 3.02, h2(1224, 0)[0]), (XO - .06, 2.52, h2(1238, 0)[0])])
@@ -227,27 +240,67 @@ m.tube(c, "black", [(XO, 2.90, 1.22), (XO + .22, 2.95, 1.36)], .012, 6); m.box(c
 
 # -- inredning: stol med blatt tyg, konsoler, spakar, pedaler, tva skarmar
 SX = .97
-m.box(c, "floor", (SX, 1.605, .55), (.44, .006, .80), bevel=0)
-for i in range(16): m.box(c, "black", (SX, 1.613, 1.22 - i * .05), (.34, .003, .010), bevel=0)
+m.box(c, "mat", (SX, 1.605, .55), (.44, .006, .80), bevel=0)
+for i in range(16): m.box(c, "dark", (SX, 1.613, 1.22 - i * .05), (.34, .003, .007), bevel=0)
+# ljusa paneler: dorr, hoger vagg, stolpar, bakvagg och innertak
+zr = h2(1232, 0)[0]
+slab(c, "trim", [r(988, 419), r(986, 398), r(1100, 371), r(1134, 353), r(1134, 419)], XO - .062, .026, .008)
+slab(c, "dark", [(z, y) for z, y in (r(1010, 398), r(1100, 379), r(1100, 390), r(1010, 408))], XO - .070, .010, .003)
+slab(c, "vgrey", [r(985, 420), r(987, 374), r(1236, 374), r(1236, 420)], XI - .004, .030, .004); slab(c, "trim", [r(988, 419), r(989, 371), r(1232, 371), r(1232, 419)], XI + .032, .026, .010)
+m.loft(c, "trim", [[V((XI + .055 + x * k, y, 1.10 + z * k)) for x, z in ((0, -.22), (.10, -.18), (.15, .02), (.13, .12), (0, .14))] for y, k in ((1.61, 1.0), (1.86, .95), (2.02, .55))], .012)
+for y, k in ((1.70, 1), (1.88, .8)):         # runda luftmunstycken
+    n = V((.88, .12, -.46)).normalized(); o = V((XI + .055 + .135 * (1 if y < 1.8 else .90), y, 1.10 - .085)); m.cyl(c, "dark", o - n * .02, o + n * .008, .040 * k, n=24); m.cyl(c, "trim2", o + n * .006, o + n * .011, .031 * k, n=24)
+    for e in (-.016, 0, .016): m.box(c, "dark", o + n * .012 + V((0, e, 0)), (.022 * k, .003, .003), (0, math.degrees(math.atan2(n.x, n.z)), 0), 0)
+for x, sg in ((XI + .075, 1), (XO - .075, -1)):
+    zb = h2(1150, 0)[0]; m.box(c, "trim2", (x, 2.52, zb), (.008, .52, .040), bevel=.006); m.box(c, "trim2", (x, 2.72, h2(1227, 0)[0] + .01), (.010, .34, .045), bevel=.006)
+m.box(c, "trim", (SX, 2.03, zr + .055), (.43, .42, .03), bevel=.012); m.box(c, "trim2", (SX, 2.47, zr + .10), (.42, .015, .075), bevel=.006)
+m.box(c, "dark", (SX + .22, 1.76, zr + .16), (.15, .13, .08), bevel=.02); m.box(c, "trim2", (SX + .22, 1.90, zr + .16), (.15, .012, .08), bevel=.006); m.box(c, "keys", (SX + .22, 1.89, zr + .245), (.03, .012, .006), bevel=.003)       # kylfack
+for e in S: m.cyl(c, "dark", (SX + e * .34, 2.36, zr + .08), (SX + e * .34, 2.36, zr + .092), .055, n=24)
+LY = 3.082
+for x0, x1, z0, z1 in ((XI + .04, .972 - HX, .01, f2[0] - .03), (.972 + HX, XO - .04, .01, f2[0] - .03), (.972 - HX, .972 + HX, .01, HZ0), (.972 - HX, .972 + HX, HZ1, f2[0] - .03)):
+    m.box(c, "liner", ((x0 + x1) / 2, LY, (z0 + z1) / 2), ((x1 - x0) / 2, .012, (z1 - z0) / 2), bevel=0)
+m.side(c, "liner", [(.03, 3.094), (.01, 3.090), (-.154, 3.012), (-.285, 2.940), (-.285, 2.920), (-.160, 2.990), (.01, 3.070), (.03, 3.070)], XI + .04, XO - .04, 0)
+for x in (.972 - HX, .972 + HX): m.box(c, "trim2", (x, LY + .02, (HZ0 + HZ1) / 2), (.010, .055, (HZ1 - HZ0) / 2 + .01), bevel=.003)
+for z in (HZ0, HZ1): m.box(c, "trim2", (.972, LY + .02, z), (HX, .055, .010), bevel=.003)
+m.tube(c, "dark", [(.972 - .08, LY - .02, HZ0 + .02), (.972 - .08, LY - .05, HZ0 + .03), (.972 + .08, LY - .05, HZ0 + .03), (.972 + .08, LY - .02, HZ0 + .02)], .008, 8)
+m.cyl(c, "trim2", (SX - .38, 3.045, f2[0] - .085), (SX + .38, 3.045, f2[0] - .085), .020, n=16); m.box(c, "lampw", (SX, LY - .015, HZ0 - .12), (.07, .006, .03), bevel=.003); m.box(c, "dark", (SX + .33, LY - .03, .10), (.06, .022, .11), bevel=.008)
 m.box(c, "dark", (SX, 1.73, .14), (.20, .13, .22), bevel=.02); m.box(c, "black", (SX, 1.87, .14), (.25, .03, .26), bevel=.015)
 m.loft(c, "cloth", [[V((SX + x * k, y, z)) for x, y in ((-.25, 1.90), (.25, 1.90), (.26, 1.99), (.17, 2.02), (-.17, 2.02), (-.26, 1.99))] for z, k in ((-.10, .92), (.12, 1), (.36, .98), (.42, .86))], .02)
 back = lambda y: -.10 - (y - 1.95) * .20
 m.loft(c, "cloth", [[V((SX + x * k, y, back(y) + z)) for x, z in ((-.25, .06), (-.17, .02), (.17, .02), (.25, .06), (.22, -.08), (-.22, -.08))] for y, k in ((1.98, .95), (2.20, 1), (2.50, .95), (2.66, .80))], .02)
 for s in S: m.box(c, "black", (SX + s * .20, 2.30, back(2.30) + .045), (.035, .28, .035), (11, 0, 0), .015)
-m.box(c, "cloth", (SX, 2.79, back(2.79) + .01), (.15, .10, .045), (11, 0, 0), .025); m.text(c, "white", "VOLVO", (SX, 2.80, back(2.79) + .060), (-1, 0, 0), (0, 1, -.2), .06, .003)
+m.box(c, "cloth", (SX, 2.79, back(2.79) + .01), (.15, .10, .045), (11, 0, 0), .025); m.text(c, "white", "VOLVO", (SX, 2.80, back(2.79) + .072), (1, 0, 0), (0, 1, -.2), .06, .003)
 for a in ((-.21, 2.62), (0,0))[:1]: m.tube(c, "belt", [(SX + .22, 2.60, back(2.60) + .06), (SX + .10, 2.34, back(2.34) + .10), (SX - .10, 2.08, .06), (SX - .25, 1.97, .10)], .017, 6, 4)
 m.box(c, "black", (SX - .27, 1.98, .10), (.014, .05, .02), bevel=.004); m.box(c, "mred", (SX - .27, 2.03, .10), (.010, .006, .014), bevel=.002)
 for s, nm in ((1, "l"), (-1, "r")):
     x = SX + s * .345
-    m.side(c, "panel", [(-.18, 1.84), (-.18, 2.02), (.20, 2.06), (.50, 2.03), (.56, 1.95), (.40, 1.86)], x - .085, x + .085, .015)
-    m.box(c, "black", (x, 2.17, -.02), (.05, .025, .17), bevel=.02); m.box(c, "dark", (x, 2.09, -.12), (.025, .06, .025), bevel=.005)
+    m.side(c, "trim", [(-.20, 1.80), (-.20, 2.005), (.20, 2.045), (.52, 2.015), (.58, 1.95), (.42, 1.83)], x - .092, x + .092, .018)
+    m.side(c, "dark", [(-.19, 2.000), (-.19, 2.018), (.20, 2.058), (.51, 2.028), (.545, 2.000), (.50, 2.005), (.20, 2.035)], x - .096, x + .096, .005)
+    m.box(c, "grip", (x, 2.19, -.02), (.058, .034, .19), (-3, 0, 0), .024); m.box(c, "dark", (x, 2.10, -.12), (.028, .07, .03), bevel=.006)
     j = m.part("cab_stick_" + nm, (x * 2.89 / 2.99, pw(YW, 2.05), pw(ZW, .38)), c); axis(j); axis(j, (0, 0, -.1), "_axis2")
-    for k in range(5): m.cyl(j, "black", (x, 2.05 + k * .016, .38), (x, 2.062 + k * .016, .38), .060 - k * .008, n=20, bevel=.003)
-    m.tube(j, "dark", [(x, 2.12, .38), (x, 2.20, .38), (x - s * .004, 2.27, .395), (x - s * .008, 2.33, .40)], .021, 10, 3); m.box(j, "dark", (x - s * .008, 2.355, .405), (.030, .032, .024), (-15, 0, 0), .010)
-    for k, mt in ((-.013, "orange"), (.013, "steel")): m.cyl(j, mt, (x - s * .008 + k, 2.365, .380), (x - s * .008 + k, 2.365, .372), .007, n=10)
-    for k in range(8): m.box(c, "dark" if k % 3 else "teal", (x - .045 + (k % 4) * .030, 2.063, .16 + (k // 4) * .045), (.011, .004, .015), bevel=.002)
+    for k in range(6): r0 = .066 - k * .0062; m.cyl(j, "grip", (x, 2.040 + k * .0165, .38), (x, 2.050 + k * .0165, .38), r0 - .004, r0, n=24); m.cyl(j, "dark", (x, 2.050 + k * .0165, .38), (x, 2.0565 + k * .0165, .38), r0, r0 - .010, n=24)
+    rings = []                               # handtaget: ovalt, bredare upptill och lutat in mot foraren
+    for y, dx, dz, rx, rz in ((2.135, 0, 0, .024, .027), (2.160, 0, 0, .026, .032), (2.200, .002, -.002, .022, .028), (2.245, .006, -.004, .022, .029), (2.290, .012, -.004, .026, .032), (2.325, .018, .000, .033, .036), (2.355, .022, .006, .037, .038), (2.378, .024, .010, .034, .034), (2.388, .025, .012, .022, .022)):
+        rings.append([V((x - s * dx + rx * math.cos(t), y - .22 * rz * math.sin(t) * (y > 2.3), .38 + dz + rz * math.sin(t))) for t in (2 * math.pi * k / 18 for k in range(18))])
+    m.loft(j, "grip", rings)
+    hx_, hn = x - s * .024, V((0, .92, -.38)).normalized()
+    for k, mt in ((-.013, "keys"), (.013, "keys")):      # tva rullar och tva knappar pa toppen
+        m.box(j, "black", (hx_ + k, 2.384, .374), (.0105, .006, .015), (-22, 0, 0), .003); m.cyl(j, mt, (hx_ + k - .006, 2.386, .374), (hx_ + k + .006, 2.386, .374), .0095, n=14)
+        o = V((hx_ + k, 2.386, .404)); m.cyl(j, "orange" if k * s > 0 else "keys", o - hn * .004, o + hn * .005, .0075, n=14)
+    m.box(j, "black", (hx_, 2.33, .424), (.008, .016, .006), (-12, 0, 0), .003)                                                     # avtryckare
+    if s < 0:                                # hoger: knappsats 3 x 4 och rod brytare
+        for k in range(12): zz = .06 + (k // 3) * .042; m.box(c, "keys", (x - .050 + (k % 3) * .050, 2.048 + (zz - .06) * .10, zz), (.021, .004, .017), (-5.7, 0, 0), .003)
+        for k in range(12): zz = .06 + (k // 3) * .042; m.box(c, "teal" if k in (0, 7) else "trim", (x - .050 + (k % 3) * .050, 2.0525 + (zz - .06) * .10, zz + .007), (.008, .0012, .0022), (-5.7, 0, 0), 0)
+        m.box(c, "mred", (x + .060, 2.045, .470), (.012, .010, .016), (6, 0, 0), .004)
+    else:                                    # vanster: storre vippbrytare och sparrspak
+        for k in range(6): zz = .07 + (k // 2) * .055; m.box(c, "keys", (x - .032 + (k % 2) * .064, 2.049 + (zz - .06) * .10, zz), (.027, .005, .022), (-5.7, 0, 0), .004); m.box(c, "trim", (x - .032 + (k % 2) * .064, 2.0548 + (zz - .06) * .10, zz), (.010, .0012, .003), (-5.7, 0, 0), 0)
+        m.tube(c, "mred", [(x + .085, 1.93, .40), (x + .085, 1.99, .50), (x + .085, 2.03, .60)], .010, 8, 3)
     px = SX + s * .07; p = m.part("cab_pedal_" + nm, (px * 2.89 / 2.99, pw(YW, 1.63), pw(ZW, 1.02)), c); axis(p)
-    m.box(p, "black", (px, 1.68, 1.06), (.050, .010, .13), (-22, 0, 0), .004); m.tube(p, "dark", [(px, 1.70, 1.08), (px, 1.95, 1.05), (px, 2.10, .96)], .012, 8, 4); m.cyl(p, "black", (px, 2.08, .975), (px, 2.17, .92), .018, n=12, bevel=.005)
+    m.box(p, "keys", (px, 1.68, 1.06), (.054, .010, .135), (-22, 0, 0), .006)
+    for k in range(6): zz = (k - 2.5) * .042; m.box(p, "trim2", (px, 1.692 + zz * .40, 1.056 + zz * .93), (.046, .0035, .007), (-22, 0, 0), .001)
+    m.tube(p, "keys", [(px + s * .03, 1.70, 1.08), (px + s * .03, 1.92, 1.06), (px + s * .02, 2.08, .97)], .011, 8, 4); m.tube(p, "grip", [(px - s * .035, 2.085, .967), (px + s * .075, 2.085, .967)], .017, 12)
+    m.box(c, "keys", (SX + s * .24, 1.65, 1.06), (.075, .010, .15), (-16, 0, 0), .006)                                                # fotstod
+    for k in range(6): zz = (k - 2.5) * .046; m.box(c, "trim2", (SX + s * .24, 1.662 + zz * .28, 1.057 + zz * .95), (.066, .0035, .007), (-16, 0, 0), .001)
 def screen(at, n, w, h, mat="screen"):
     n = V(n).normalized(); u = V((0, 1, 0)).cross(n).normalized(); q = n.cross(u); p = V(at); R = Matrix((u, q, n)).transposed()
     old = m.xf; m.xf = Matrix.Translation(p) @ R.to_4x4(); m.box(c, "black", (0, 0, -.014), (w / 2 + .014, h / 2 + .014, .014), bevel=.006); m.box(c, mat, (0, 0, .001), (w / 2, h / 2, .0008), bevel=0); return p, u, q, n
@@ -272,9 +325,15 @@ def number(n, x, y, h, mat, face):
     if n != "g": poly(hud(n + "_minus"), mat, [(x - h * 1.45 + a * h * .38, y + b * t) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
 def pill(n, t, x, y, w, col):
     p = hud(n); poly(p, col, [(x + a, b) for a, b in oct8(w, .0150, .005, y)]); word(p, t, x, y - .0004, .0215, "hudw" if col == "hudq" else "hudb", False, .0032)
-W, H = .128, .138
-m.loft(c, "black", [[hp(a * k, b * k, z) for a, b in oct8(W, H, .016)] for z, k in ((-.034, .90), (-.022, 1), (-.004, 1), (0, .98))], .002)
-poly(c, "hudb", oct8(W - .010, H - .010, .010), .0005); face = hud("face")
+W, H, HD = .124, .138, .092                    # HD = sa mycket langre nedat, dar ikonraden ligger
+case = lambda e: [(a, b - (HD if b < 0 else 0)) for a, b in oct8(W + .012 - e, H + .012 - e, .014)]
+m.loft(c, "black", [[hp(a, b, z) for a, b in case(e)] for z, e in ((-.020, .010), (-.013, 0), (-.003, 0), (0, .003))])
+poly(c, "hudb", case(.014), .0005); face = hud("face")
+for i in range(4):
+    a = -.084 + i * .056; poly(face, "hudq", [(a + u, v) for u, v in oct8(.021, .021, .006, -.178)], .0012)
+poly(face, "hudw", [(-.084 + u, -.178 + v) for u, v in ((-.012, .006), (.010, .010), (.012, .002), (.002, -.012), (-.008, -.008))]); poly(face, "hudg", [(-.028 + u, -.178 + v) for u, v in ((-.012, -.010), (.012, -.010), (.012, -.004), (-.012, .008))])
+poly(face, "hudw", [(.028 + u, -.178 + v) for u, v in ((-.013, 0), (0, .012), (.013, 0), (.008, 0), (.008, -.011), (-.008, -.011), (-.008, 0))])
+for k in (-1, 0, 1): poly(face, "hudw", [(.084 + u, -.178 + k * .007 + v) for u, v in ((-.012, -.0018), (.012, -.0018), (.012, .0018), (-.012, .0018))])
 word(face, "DJUP", -.108, .104, .027, "hudw")
 for i, t in enumerate(("SKOPA", "PLAN", "BALK")): pill("t_%d" % (i + 1), t, .060, .104, .046, "hudq")
 number("d", -.062, .045, .030, "hudw", face); word(face, "cm", .066, .024, .017, "hudd")
@@ -284,11 +343,14 @@ for i, (t, k) in enumerate((("EJ NOLLAD", "hudo"), ("STOPP AV", "hudq"), ("STOPP
 for i in range(10):
     q = [(.098 + a, .070 - i * .0205 + b) for a, b in ((0, -.0078), (.013, -.0078), (.013, .0078), (0, .0078))]; poly(face, "hudl", q, .0012); poly(hud("bar_%d" % (i + 1)), "hudg" if i < 8 else "hudo", q)
 for n, x in SIGNALS: m.box("sig_" + n, "dark", (x, 1.45, -1.60), (.008, .008, .008), bevel=0)
-screen((.575, 2.14, .92), (.55, .35, -1), .11, .17, "hudb")
-for i in range(9): t = math.pi * (.15 + .7 * i / 8); m.box(c, "hudg" if i < 6 else "hudo", (-.036 * math.cos(t), .010 + .036 * math.sin(t), .002), (.004, .006, .0006), (0, 0, math.degrees(math.pi / 2 - t) * -1 * -1), 0)
-m.text(c, "hudw", "1600", (0, .012, .003), (1, 0, 0), (0, 1, 0), .020); m.xf = None
+screen((.640, 2.015, .90), (.45, .50, -1), .11, .165, "hudb")
+for x, y, R_ in ((-.030, .048, .017), (0, .054, .020), (.030, .048, .017)):
+    for i in range(10): t = math.pi * (-.2 + 1.4 * i / 9); m.box(c, "hudd", (x + R_ * math.cos(t), y + R_ * math.sin(t), .002), (.0028, .0012, .0005), (0, 0, math.degrees(t) + 90), 0)
+    m.box(c, "mred", (x - R_ * .3, y + R_ * .25, .002), (R_ * .42, .0009, .0005), (0, 0, -40), 0)
+for i in range(9): t = math.pi * (.10 + .8 * i / 8); m.box(c, "hudg" if i > 2 else "hudo", (-.038 * math.cos(t), -.022 + .038 * math.sin(t), .002), (.004, .0055, .0005), (0, 0, 90 - math.degrees(t)), 0)
+for k, mt in ((-.032, "mred"), (-.011, "hudo"), (.011, "hudg"), (.032, "hudd")): m.box(c, mt, (k, -.062, .002), (.006, .005, .0005), bevel=0)
+m.xf = None
 m.tube(c, "black", [(.51, 2.05, 1.02), (.53, 2.20, .98), tuple(HO - HN * .040)], .014, 8, 3)
-m.box(c, "panel", (SX, 2.10, h2(1232, 0)[0] + .06), (.42, .38, .03), bevel=.01); m.box(c, "panel", (SX, 3.08, .40), (.42, .015, .62), bevel=.005)
 
 # ================================================================ BOM
 c = "boom"; m.xf = Matrix.Translation(BF) @ Matrix.Rotation(math.radians(-BOOM0), 4, "X") @ Matrix.Translation(-V(BF)); bm_ = lambda px, py: (BF[2] + (1347 - px) / 125.8 * SC, BF[1] + (254 - py) / 125.8 * SC)

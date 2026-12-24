@@ -35,8 +35,8 @@ drawn = false
 file = "ec300_balk.mesh"
 axes = ["left", "up", "forward"]
 offset = [0, 0, 0]
-color = [0.235, 0.239, 0.231]
+color = [0.302, 0.314, 0.325]
 trim = [0.141, 0.149, 0.165]
 
 [model.paint]
-frame = [0.235, 0.239, 0.231]
+frame = [0.302, 0.314, 0.325]

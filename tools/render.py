@@ -1,5 +1,6 @@
 """Renderar en .mesh, lasad fran filen som spelet laser den (ensidiga trianglar).
 python tools/render.py <mesh> <utmapp> <vy>[,<vy>...] [led=varde ...] [--px 1400] [--spp 24]"""
+import tomllib
 import math, os, struct, sys
 import bpy
 from mathutils import Matrix, Quaternion, Vector as V
@@ -19,7 +20,15 @@ def load(path):
     for i in range(np_):
         n, par, *f = struct.unpack_from("<32si7f", d, o + 64 * i); parts.append((n.split(b"\0")[0].decode(), par, V(f[:3])))
     o += 64 * np_; rng = [struct.unpack_from("<5I", d, o + 20 * i) for i in range(nr)]; o += 20 * nr; vo = o; o += 28 * nv
-    return parts, rng, d, vo, struct.unpack_from("<%dI" % ni, d, o)
+    idx = struct.unpack_from("<%dI" % ni, d, o); o += 4 * ni; ng, = struct.unpack_from("<I", d, o); names = [d[o + 4 + 32 * i:o + 36 + 32 * i].split(b"\0")[0].decode() for i in range(ng)]; o += 4 + 32 * ng
+    t = path[:-5] + ".toml"; paint = tomllib.load(open(t, "rb"))["model"].get("paint", {}) if os.path.exists(t) else {}; d = bytearray(d)
+    for r, g in zip(rng, struct.unpack_from("<%di" % nr, d, o)):     # som spelet: vertexfarg x lackfarg
+        if r[1] != 0 or g < 0 or names[g] not in paint: continue
+        used = set(idx[r[2]:r[2] + r[3]])
+        for v in used:
+            q = vo + 28 * (r[4] + v) + 24
+            for k in range(3): d[q + k] = round(d[q + k] * paint[names[g]][k])
+    return parts, rng, bytes(d), vo, idx
 
 def material(slot, col):
     name = f"{slot}_{col}"
@@ -31,6 +40,7 @@ def material(slot, col):
     b.inputs["Metallic"].default_value = 1 if slot == 11 else .6 if col[:3] in ((201, 205, 210), (163, 169, 174), (141, 146, 152)) else 0
     if col[:3] == (244, 243, 230): b.inputs["Emission Color"].default_value = (1, .97, .85, 1); b.inputs["Emission Strength"].default_value = .8
     if col[:3] == (21, 80, 106): b.inputs["Emission Color"].default_value = (.05, .3, .45, 1); b.inputs["Emission Strength"].default_value = .6
+    if slot == 5: b.inputs["Alpha"].default_value = .14; b.inputs["Roughness"].default_value = .1
     out = nt.nodes["Material Output"]; mix = nt.nodes.new("ShaderNodeMixShader"); tr = nt.nodes.new("ShaderNodeBsdfTransparent"); g = nt.nodes.new("ShaderNodeNewGeometry")
     nt.links.new(g.outputs["Backfacing"], mix.inputs[0]); nt.links.new(b.outputs[0], mix.inputs[1]); nt.links.new(tr.outputs[0], mix.inputs[2]); nt.links.new(mix.outputs[0], out.inputs[0])
     return mt

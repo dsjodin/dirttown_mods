@@ -33,6 +33,8 @@ Utläst ur en bandgrävare från Steam Workshop som fungerar i spelet. Vår egen
 - **[Tolkning]** Sväng med full skopa är värst: sidokraften växer med räckvidden, och tiltrotatorn tar redan en stor del av marginalen i sidled. Låt fart och bromstid följa räckvidden.
 - **[Tolkning]** En kropps `damping.angular` verkar bara på dess egen tröghet. Är armen tyngre än underredet hjälper dämpningen därför lite. Öka trögheten i nick och rull samtidigt, men håll svängen låg.
 - **[Spelet]** `damping.angular` får vara högst 2 (`is outside 0..2`), annars nekas modden.
+- **[Tolkning]** Hytten blev mycket mörk i spelet (sett) med täta rutor i material 10. En fungerande Workshop-grävare har rutor i material 5 med genomskinlighet i vertexfärgens fjärde värde (alfa under 255). Använd det, ljusa paneler och en taklucka.
+- **[Tolkning]** Lackytor (material 0) ska vara **vita** i modellen. Spelet multiplicerar med färgen i `[model.paint]`. Är vertexfärgen redan grå blir ytan nästan svart (sett på EC300 till och med alfa 9). `tools/render.py` räknar likadant.
 - Vi har inte hittat något sätt för skriptet att se vilket redskap som sitter på.
 - En automatik som räknar med att en rörelse lyfter måste kontrollera att leden verkligen rör sig. Hålls spaken kvar i ändläget sker inget lyft, och i vår simulering gick skopan då en halv meter för djupt.
 

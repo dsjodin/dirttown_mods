@@ -26,10 +26,15 @@ MATS = {
     "mred": (10, None, "d8201a"), "wrap": (10, None, "f2c811"),
 "hudw": (10, None, "ffffff"), "hudg": (10, None, "40ffb0"), "hudo": (10, None, "ffb01c"), "hudd": (10, None, "c3d3e3"), "hudb": (10, None, "05080c"),
     "hudx": (10, None, "0d141b"), "hudl": (10, None, "2b3946"), "hudq": (10, None, "3c4b5a"),
-    "vgrey": (0, "frame", "3c3d3b"), "vyel": (0, "hood", "fbbb10"), "rail": (10, None, "ff5c1c"), "eyel": (10, None, "ffd200"),
+    "vgrey": (0, "frame", "4d5053"), "vyel": (0, "hood", "fbbb10"), "rail": (10, None, "ff5c1c"), "eyel": (10, None, "ffd200"),
     "shoe": (10, None, "26272a"), "cloth": (10, None, "24505f"), "belt": (10, None, "ff8a1c"),
+    "trim": (10, None, "c4c7c5"), "trim2": (10, None, "9da19f"), "liner": (10, None, "d6d8d4"), "mat": (10, None, "5a5e60"), "grip": (10, None, "34373b"), "keys": (10, None, "4c5156"),
+    "glass": (5, None, "91b2c4"),            # genomskinligt, se ALPHA
     "mirror": (11, None, "aab6bd"), "volume": (5, None, "8899aa"),
 }
+
+ALPHA = {"glass": 90}
+PAINTED = {"vgrey", "vyel"}      # skrivs vita: spelet multiplicerar med fargen i [model.paint], annars blir ytan nastan svart
 
 
 def rgb(h):
@@ -179,7 +184,7 @@ class Model:
         stats = {}
         for p, mat, me in self.meshes():
             slot, group, col = MATS[mat]
-            c = bytes(rgb(col) + (255,))
+            c = bytes((rgb(col) if mat not in PAINTED else (255, 255, 255)) + (ALPHA.get(mat, 255),))
             cn, seen, idx = me.corner_normals, {}, []
             base = nv
             for t in me.loop_triangles:

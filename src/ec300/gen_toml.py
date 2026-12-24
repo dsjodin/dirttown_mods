@@ -4,7 +4,7 @@ import bpy  # noqa: laddas fore mathutils
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
 from spec import *
 from tools import SHELL, PLAN, bk
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 9
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 10
 f = lambda v: (("%.4f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v).lower() if isinstance(v, bool) else str(v)).replace("-0,", "0,") if v != 0 or isinstance(v, bool) else "0"
 arr = lambda t: "[" + ", ".join(f(float(x)) for x in t) + "]"
 o = []; w = o.append; q = lambda s: '"%s"' % s
@@ -88,8 +88,8 @@ control("lock", "Attachment lock", "press", "Y", stick="right button 3")
 table("bracket", body=q("head"), bar=BAR, curl=q("grip_ram"), release='{ joint = "arm", min_deg = %d }' % (JOINTS[4][6] - 4), lock=q("lock.value"), lock_reach=.45, assist_s=.5, ask_reach=5.0, keep_reach=10.0)
 for z, side in ((.80, "front"), (-.80, "rear")):
     for s in (1, -1): table("[recovery]", body=q("chassis"), side=q(side), at=(s * .45, .60, z), through=(1, 0, 0), drawn=False)
-table("model", file=q("ec300.mesh"), rig=q("ec300_rig.toml"), axes='["left", "up", "forward"]', offset=(0, 0, 0), frames='[{ body = "house" }]', inside='["cab_stick_l", "cab_stick_r", "cab_pedal_l", "cab_pedal_r", "hud_"]', lit='["hud_"]', see=True, color=(.984, .733, .063), trim=(.235, .239, .231))
-table("model.paint", frame=(.235, .239, .231), hood=(.984, .733, .063))
+table("model", file=q("ec300.mesh"), rig=q("ec300_rig.toml"), axes='["left", "up", "forward"]', offset=(0, 0, 0), frames='[{ body = "house" }]', inside='["cab_stick_l", "cab_stick_r", "cab_pedal_l", "cab_pedal_r", "hud_"]', lit='["hud_"]', see=True, color=(.984, .733, .063), trim=(.302, .314, .325))
+table("model.paint", frame=(.302, .314, .325), hood=(.984, .733, .063))
 def lamp(part, at, aim_, kind=None): n = math.hypot(*aim_); table("[lamp]", **{k: v for k, v in dict(kind=kind and q(kind), part=q(part), at=at, aim=[a / n for a in aim_]).items() if v})
 for x in (.57, 1.31): lamp("house", (x, 3.16, 1.02), (0, -.3, 1))
 for x in (-.99, -.77): lamp("house", (x, 1.70, 1.46), (0, -.15, 1))
@@ -131,7 +131,7 @@ def item(kind, name, mass, shapes, cut, bucket):
     table("hooks", offset=(0, -bar[1], -bar[2]), bar=(0, 0, 0), ear_x=.333, seat_radius=.06)
     if bucket: table("bucket", **bucket)
     table("[recovery]", body=q("bucket"), side=q("rear"), name=q("hook"), at=(0, bar[1], -PA), through=(1, 0, 0), face=(0, .8, -.6), drawn=False)
-    table("model", file=q("ec300_%s.mesh" % kind), axes='["left", "up", "forward"]', offset=(0, 0, 0), color=(.235, .239, .231), trim=(.141, .149, .165)); table("model.paint", frame=(.235, .239, .231)); save("ec300_%s.toml" % kind)
+    table("model", file=q("ec300_%s.mesh" % kind), axes='["left", "up", "forward"]', offset=(0, 0, 0), color=(.302, .314, .325), trim=(.141, .149, .165)); table("model.paint", frame=(.302, .314, .325)); save("ec300_%s.toml" % kind)
 def scoop(kind, profile, hb, lip, cheeks):
     """skopans kollisionslador och lastutrymme"""
     y0 = FLOOR[kind]; back = max(p[0] for p in profile); top = max(p[1] for p in profile) - y0

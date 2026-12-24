@@ -728,10 +728,10 @@ inside = ["cab_stick_l", "cab_stick_r", "cab_pedal_l", "cab_pedal_r", "hud_"]
 lit = ["hud_"]
 see = true
 color = [0.984, 0.733, 0.063]
-trim = [0.235, 0.239, 0.231]
+trim = [0.302, 0.314, 0.325]
 
 [model.paint]
-frame = [0.235, 0.239, 0.231]
+frame = [0.302, 0.314, 0.325]
 hood = [0.984, 0.733, 0.063]
 
 [[lamp]]
