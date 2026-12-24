@@ -146,7 +146,7 @@ local function draw()
     if left then signed("l", "la", "lb", round(left)) end
     if right then signed("r", "ra", "rb", round(right)) end
     sideways("v", "va", "vb", machine.joint("turntable"))
-    on.touch_l, on.touch_r = left ~= nil and round(left) <= 2, right ~= nil and round(right) <= 2
+    on.touch_l, on.touch_r = left ~= nil and round(left) <= 1, right ~= nil and round(right) <= 1
     on.bite = load >= 0.5
     on.rest = not on.bite and (on.touch_l or on.touch_r)
     sideways("a", "aa", "ab", machine.joint("rear_turn"))

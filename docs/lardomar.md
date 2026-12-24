@@ -59,6 +59,7 @@ Utläst ur en bandgrävare från Steam Workshop som fungerar i spelet. Vår egen
 - **[Spelet]** `body:height()` mäter inte under kroppen, utan i maskinens nollpunkt så som den följer med kroppen. Bladet sitter 3,95 m framför nollpunkten, så när det lyfts och vinklas hamnar mätpunkten högt i luften bakom det. Modellen gav 117 och 166 cm där spelet visade 120 till 130 och 165.
 - **[Spelet]** Hjulens plan räcker inte för att visa om bladet är i marken. På ojämn mark låg ena änden i backen fast lederna gav 2 cm luft.
 - **[Tolkning]** Vill man mäta marken i en viss punkt P sätter man en liten kropp så att den är lika långt från nollpunkten som från P, med rät vinkel mellan, och vrider den 90 grader kring lodlinjen. Då följer nollpunkten med till P och stannar där i alla lägen. Kroppen får inte vridas för något annat. Leden har en egen cylinder som aldrig körs, eftersom alla gångjärnsleder vi har sett ladda har en.
+- **[Spelet]** En form med `profile` och `thickness` är centrerad kring linjen, så ett blad med 5 cm tjocklek tar i marken 2 till 3 cm innan eggens linje når ner. Dra av halva tjockleken när avståndet ska visas.
 - **[Tolkning]** Räkna djupgränser från marken vid bladet, inte från hjulens plan. Annars stannar bladet i luften över en svacka.
 - **[Tolkning]** Försvinner kraften ska bladet hålla sitt djup. Sänker man det för att hitta kraften gräver det sig ner till stoppet.
 

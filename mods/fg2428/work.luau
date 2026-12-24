@@ -665,6 +665,7 @@ local function scale(f)
 end
 -- Eggens hojd over marken under varje ande. Givarnas matpunkt ligger i eggen, se SENSE i spec.py.
 -- Saknas vardet galler marken vid hjulen.
+local EDGE = 0.025                                       -- bladets kollisionsyta ar 5 cm tjock kring eggens linje och tar i sa mycket tidigare
 local gap = {}
 local SENSOR = { left = "sense_l", right = "sense_r" }
 local function endGround(name)
@@ -693,7 +694,7 @@ local function display(live, dt)
         local h = endGround(name) or e
         if h then
             gap[name] = gap[name] and gap[name] + (h - gap[name]) * math.min(1, dt / 0.15) or h
-            send(name, round(100 * gap[name]))
+            send(name, round(100 * (gap[name] - EDGE)))
         end
     end
 end
