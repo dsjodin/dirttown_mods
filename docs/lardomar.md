@@ -28,7 +28,7 @@ Varje punkt är märkt:
 
 ## Spelets hårda gränser
 
-- **[Spelet]** En maskin får högst **32 tillståndsplatser**. Spelet räknar en per led (två för en midja), två per `[[bogie]]`, en per pendlande `[[axle]]` och en var för `[[road_drive]]` och `[[value]]`. Dolda signalleder räknas också. FG 2428 ligger på exakt 32.
+- **[Spelet]** En maskin får högst **32 tillståndsplatser**. Spelet räknar en per led (två för en av typen `articulation`), två per `[[bogie]]`, en per pendlande `[[axle]]` och en var för `[[road_drive]]` och `[[value]]`. Dolda signalleder räknas också. FG 2428 ligger på exakt 32.
 - **[Spelet]** `cab.luau` får använda **2000 avbrott per bildruta**, annars stoppas hela skriptet. Loggen säger `ran past its budget of 2000 interrupts a cab tick`. Vårt skript stoppades vid cirka 2180 funktionsanrop och returer, så håll god marginal. Vi ligger på cirka 1060.
 - **[Spelet]** `damping.angular` får vara **högst 2** (`is outside 0..2`).
 - **[Spelet]** Skärande delar (`cut`) måste vara **minst 4 cm tjocka**. Lådans halva mått får inte understiga 0,02 m. Våra skär var 2,6 cm och nekades, 5,2 cm fungerar.
@@ -49,6 +49,61 @@ Testerna i `tests/` kontrollerar platserna, dämpningen, skärens tjocklek och h
 - **[Spelet]** Rutor i material 10 blir täta och gör hytten mörk. Använd material 5 med genomskinlighet i vertexfärgens fjärde värde (alfa under 255), ljusa paneler och en taklucka.
 - **[Spelet]** Material 11 är en spegel med levande bild. Den visar bara det som finns framför glaset.
 - **[Spelet]** Texter och märken byggs av tunna geometrier någon millimeter utanför plåten.
+
+## Väghyvel
+
+Från FG 2428, som är körd i spelet genom alla versioner. Mätvärden från marken och kraften på bladet står i ett eget avsnitt längre ner.
+
+### Uppbyggnad
+
+- **[Spelet]** En hyvel med midja, pendlande framaxel, boggi, frontblad, ringburet mittblad och spridare bak går att bygga. Den tar i stort sett alla 32 tillståndsplatser, så räkna på platserna innan nya leder ritas.
+- **[Spelet]** Den här kedjan fungerar för mittbladet: lyft, sidosväng, tvärfall, ring, sidoförskjutning och skärvinkel, en led för varje. Varje del rör sig med alla leder ovanför sig.
+- **[Spelet]** Framhjulen styrs med `[[steer]]` på en led av typen `articulation`, som inte har någon cylinder och tar två platser. Midjan är en vanlig gångjärnsled med cylinder.
+- **[Spelet]** `[[bogie]]` med två `[[axle]]` ger pendlande bakhjul. Framaxelns pendling läggs i `oscillate` på dess `[[axle]]`.
+- **[Spelet]** Mittblad, frontblad och spridare kan alla ha `cut` på samma maskin.
+- **[Spelet]** En spridare långt bak ska ha vikten i delen närmast maskinen. Med vikten längst ut gungade den i sidled redan när hyveln stod still.
+
+### Tvärfall och bladets vinkel
+
+- **[Tolkning]** Bladets egen lutning är inte vägens tvärfall. Är ringen vriden och vägen går uppför spänns ytan upp av eggen och färdriktningen. Räkna därför lutningen vinkelrätt mot färdriktningen, ur kropparnas `up()` och `forward()`.
+- **[Spelet]** Det värdet är mot vågrätt, så automatiken håller tvärfallet även när maskinen lutar. Avståndet till marken är något annat, och de två kan visa olika utan att någon av dem är fel. På en väg med 1,5 % fall visade båda bladändarna samma höjd.
+- **[Spelet]** Står bladet kraftigt snett gräver bara ena hörnet. Räta upp det innan kraft eller höjd bedöms.
+
+### Höjdautomatik
+
+- **[Spelet]** Spelets `[[grade_hold]]` följer markpinnar och gör ingenting synligt utan dem. Vill man hålla höjden utan pinnar behövs en egen referens i skriptet. Vår är en rak linje från där man slår på.
+- **[Spelet]** En rak linje passar inte över krön. Vår automatik släpper när marken har lämnat linjen med 35 cm. Det ser ut som ett fel om det inte sägs i ett meddelande.
+- **[Tolkning]** Ta vägens lutning framåt som medel över de senaste cirka 8 metrarna. Annars blir en grop vid starten referens.
+- **[Spelet]** I ett prov höll automatiken höjden inom gränsen hela sträckan, med 4 mm fel i snitt.
+
+### Konstanttryck
+
+- **[Spelet]** Målet måste mätas i det material man kör i. Ett fast eller gissat värde fungerade inte, eftersom kraften varierar mycket med marken.
+- **[Spelet]** Föraren måste kunna ta över. När pilarna bara ändrade målet upplevdes det som att bladet hade låst sig. Kort tryck ändrar målet, inhållen tangent tar över.
+- **[Tolkning]** Reglera på felet i procent av målet, med låg förstärkning. Högre förstärkning ger pumpande blad eftersom kraften kommer i stötar.
+- **[Tolkning]** I löst grus finns ingen kraft att styra på. Håll då djupet från när målet låstes, och sätt en gräns för hur djupt bladet får gå.
+
+### Spridare som följer mittbladet
+
+- **[Spelet]** Föraren väntar sig att spridaren sköter sig själv. Den ska vara på från start och gå ner när mittbladet skär och hyveln rullar framåt.
+- **[Tolkning]** Spridaren ska följa det mittbladet gjorde när det passerade samma ställe, inte det bladet gör nu. Avståndet mellan dem är flera meter, så läget sparas längs körsträckan.
+- **[Spelet]** Flytläge på lyftcylindern (`float()`) låter spridaren följa marken utan egen höjdreglering. Lyft den vid backning.
+
+### Vändning och ramstyrning
+
+- **[Spelet]** Ringen kan inte vridas förrän bladet är tillräckligt högt. Vår första dragautomatik lyfte bladet men väntade på en höjd som inte nåddes, så ringen stod still. Räta upp bladet först. Vrid ringen när lägsta änden är 20 cm uppe, eller när lyften har stannat och bladet går fritt. Skriv ut varför ringen väntar.
+- **[Tolkning]** När hyveln har vänt ska både bladvinkel och tvärfall speglas för att materialet ska hamna på samma sida av vägen. På en bomberad väg ska de i stället behållas.
+- **[Spelet]** Boggin går i framhjulens spår om midjan böjs efter hjulvinkeln. Med F och B som avstånd från midjan till framaxel och boggi, och R som svängradie, gäller sin(hjulvinkel) = (F² - B²) / (2 F R). Minska verkan med farten, annars blir hyveln orolig.
+
+### Hytten
+
+- **[Spelet]** Skärmar ska sitta högt och nära föraren. Långt ner vid konsolen går de inte att läsa och skymmer bladet.
+- **[Tolkning]** Låt ratten följa hjulens verkliga vinkel och spakarna förarens reglage. Då syns skillnaden mellan det föraren gör och det automatiken gör.
+
+### Inte kontrollerat
+
+- Om mittbladet tar i boggihjulen när både ringen och midjan är vridna.
+- Knapparna för joystick. De är inlagda men aldrig provade med riktiga spakar.
 
 ## Bandgrävare
 

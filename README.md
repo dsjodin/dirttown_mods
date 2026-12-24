@@ -91,7 +91,7 @@ Medan en automatik är på visas var femtonde meter hur den sköter sig: BRA (mi
 
 ### Displayer i hytten
 
-**Bladvyn** sitter på vänster sida och visar mittbladet bakifrån och ovanifrån. Den orange linjen är marken rakt under varje ände. Siffrorna är hur många cm varje ände av eggen är över (plus) eller under (minus) marken där. Lutningen i bilden är alltså mot marken, inte mot vågrätt. En ände som är i marken (2 cm eller mindre) får ett grönt fält under sig, och I MARK lyser. Bilden förstorar höjden tre gånger. SKÄR lyser när skärkraften är minst 0,5 kN. Vinkeln är ringens vridning, och pilen pekar mot den ände som ligger bakåt.
+**Bladvyn** sitter på vänster sida och visar mittbladet bakifrån och ovanifrån. Den orange linjen är marken rakt under varje ände. Siffrorna är hur många cm varje ände av eggen är över (plus) eller under (minus) marken där. Lutningen i bilden är alltså mot marken, inte mot vågrätt. En ände som är i marken (1 cm eller mindre) får ett grönt fält under sig, och I MARK lyser. Bilden förstorar höjden tre gånger. SKÄR lyser när skärkraften är minst 0,5 kN. Vinkeln är ringens vridning, och pilen pekar mot den ände som ligger bakåt.
 
 Tre enheter på höger stolpe:
 
