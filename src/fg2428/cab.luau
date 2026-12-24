@@ -73,19 +73,52 @@ local function force(name, a, b, v)
     return n < 100 and n / 10 or n - 90
 end
 
+-- Verkligt tvarfall raknas har ur bladets riktning, samma formel som i work.luau. En givare for det skulle ta en ledplats till.
+local function finite(v) return type(v) == "number" and v == v and math.abs(v) < 1e6 end
+local function across(left, fwd)
+    local n = math.sqrt(fwd.x * fwd.x + fwd.z * fwd.z)
+    local hx, hz = fwd.x / n, fwd.z / n
+    local side = left.x * hz - left.z * hx
+    return (left.y - (left.x * hx + left.z * hz) * fwd.y / n) / side
+end
+local function bodySlope()
+    local blade = machine.body("moldboard")
+    local u, f = blade:up(), blade:forward()
+    local left = { x = u.y * f.z - u.z * f.y, y = u.z * f.x - u.x * f.z, z = u.x * f.y - u.y * f.x }
+    return across(left, machine.body("front"):forward())
+end
+local function jointSlope()
+    local a, b = machine.joint("turntable"), machine.joint("crossfall")
+    local c, h = machine.joint("swing"), machine.joint("height")
+    if not (finite(a) and finite(b) and finite(c) and finite(h)) then return nil end
+    a, b, c, h = math.rad(a), math.rad(b), math.rad(-c), math.rad(h)
+    local x, y, z = math.cos(a) * math.cos(b), math.cos(a) * math.sin(b), -math.sin(a)
+    x, z = math.cos(c) * x + math.sin(c) * z, math.cos(c) * z - math.sin(c) * x
+    y, z = math.cos(h) * y - math.sin(h) * z, math.sin(h) * y + math.cos(h) * z
+    return across({ x = x, y = y, z = z }, { x = 0, y = 0, z = 1 })
+end
+local function slopeNow()
+    for _, f in ipairs({ bodySlope, jointSlope }) do
+        local ok, v = pcall(f)
+        if ok and finite(v) and math.abs(v) < 0.5 then return v end
+    end
+    return 0
+end
+
 local function draw()
     on = {}
     local ok, running = pcall(function() return machine.running() end)
     if ok and running == false then return end
     local mode, dev = read("mode"), read("dev")
-    local want, now, gss = read("want"), read("now"), read("gss")
+    local want, gss = read("want"), read("gss")
     local aim, bite = read("aim"), read("bite")
-    if not (gss and mode and dev and want and now and aim and bite) then return end
+    if not (gss and mode and dev and want and aim and bite) then return end
     -- mittbladet
     on.face = true
     local code = math.max(0, round(mode / 2))
     local h, s = code % 3, math.floor(code / 3) % 4
-    dev, want, now = round(dev / 0.8), round(want), round(now)
+    dev, want = round(dev / 0.8), round(want)
+    local now = round(1000 * slopeNow())
     on.float = math.floor(code / 12) % 2 == 1
     on.extra = math.floor(code / 24) % 2 == 1
     on[h == 0 and "hoff" or h == 1 and "hauto" or "hpins"] = true

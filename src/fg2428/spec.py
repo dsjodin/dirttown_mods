@@ -31,7 +31,7 @@ def wing(s, dx, y, dz, a=G_A0):
 
 
 # Displayens givare: sma dolda leder i hyttgolvet. work.luau staller vinkeln, render.luau laser den.
-SIGNALS = [("aim", -.40), ("bite", .30), ("gss", -.30), ("mode", -.20), ("dev", 0.0), ("want", .10), ("now", .20), ("left", .40), ("right", -.50)]
+SIGNALS = [("aim", -.40), ("bite", .30), ("gss", -.30), ("mode", -.20), ("dev", 0.0), ("want", .10), ("left", .40), ("right", -.50)]
 
 # Markgivare under bladets andar. body:height() mater marken i maskinens nollpunkt SA SOM DEN FOLJER MED KROPPEN, inte
 # under kroppen (dumpar fran alfa 28 och 29). Givaren sitter darfor bakom bladet och ar vriden 90 grader kring lodlinjen,
@@ -45,7 +45,7 @@ SENSE = [("sense_l", sense(1), -90), ("sense_r", sense(-1), 90)]
 BODIES = [
     ("front", (0, 0, 0), 3600, (0, 1.55, 4.85), (0.55, 0.75, 2.2)),
     ("guide_carrier", (0, R, FRONT_Z), 1900, (0, R, FRONT_Z), (1.05, 0.25, 0.46)),
-    ("rear", PIN, 14345, (0, 1.20, 0.33), (0.95, 0.95, 1.9)),
+    ("rear", PIN, 14350, (0, 1.20, 0.33), (0.95, 0.95, 1.9)),
     ("lift", DRAW, 370, (0, .93, 4.9), (0.9, 0.4, 1.3)),
     ("sway", DRAW, 370, (0, .93, 4.6), (0.9, 0.4, 1.3)),
     ("bank", (0, .93, RING_Z), 260, (0, .93, RING_Z), (1.0, 0.4, 1.0)),

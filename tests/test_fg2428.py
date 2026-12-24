@@ -143,7 +143,7 @@ def test_budget():
     from lupa import LuaRuntime
     for mod_ in ("fg2428", "ec300"):
         L_ = LuaRuntime(attribute_filter=None); L_.execute("""math.atan2 = function(y, x) return math.atan(y, x) end; math.clamp = function(x, a, b) return math.max(a, math.min(b, x)) end; local v = 0
-        local stub = { turn = function() end, forward = function() return { x = 0, y = 0, z = 1 } end, lever = function() return .5 end, travel = function() return 0, 0 end }
+        local stub = { turn = function() end, up = function() return { x = 0, y = 1, z = 0 } end, forward = function() return { x = 0, y = 0, z = 1 } end, lever = function() return .5 end, travel = function() return 0, 0 end }
         machine = { joint = function() return 8 * math.floor(v / 40) % 90 end, part = function() return stub end, running = function() return true end, forward_speed = function() return 1 end, hands = function() return stub end, body = function() return stub end }
         function run() local most, n = 0, 0; for i = 1, 600 do v = i; n = 0; debug.sethook(function() n = n + 1 end, "cr"); cab(1 / 60, i % 200 == 1); debug.sethook(); most = math.max(most, n) end return most end""")
         L_.execute(open(os.path.join(ROOT, "mods", mod_, "cab.luau")).read()); most = L_.globals().run(); print("   hyttskript %s: hogst %d anrop och returer per bildruta" % (mod_, most)); assert most < 1100, most
@@ -164,7 +164,12 @@ def test_cylinder_direction():
                 if names[pi] == part: P += [struct.unpack_from("<3f", d, vo + 28 * (v0 + k)) for k in struct.unpack_from("<%dI" % n, d, vo + 28 * nv + 4 * a)]
             assert abs(max(p[2] for p in P) - reach) < .02 and max(abs(p[0]) + abs(p[1]) for p in P) < .2, part
 
+def slots(d):
+    """som spelet raknar: en per led, tva for en midja, tva per boggi, en per pendlande axel, en per road_drive och value"""
+    return len(d["joint"]) + sum(j["kind"] == "articulation" for j in d["joint"]) + 2 * len(d.get("bogie", [])) + sum("oscillate" in a for a in d.get("axle", [])) + len(d.get("road_drive", [])) + len(d.get("value", []))
+
 def test_names():
+    for m_ in ("fg2428", "ec300"): n = slots(tomllib.load(open(os.path.join(ROOT, "mods", m_, m_ + ".toml"), "rb"))); assert n <= 32, "%s: %d platser, spelet tar hogst 32" % (m_, n)
     units = [r["name"] for k in ("seat", "engine", "control", "pump", "ram", "steer", "wheel_drive") for r in doc[k]]
     assert len(units) == len(set(units)) and len(doc["control"]) <= 33
     for n in units + [x["name"] for k in ("body", "joint", "axle", "bogie") for x in doc[k]] + [mod["id"], mod["item"][0]["id"]]:
@@ -310,7 +315,8 @@ def test_script():
     # displayen: riktiga cab.luau laser givarna som work.luau staller
     eye = LuaRuntime(attribute_filter=None); turn = {}; run = [True]
     def part(n): assert n in names, n; return eye.table_from({"turn": lambda _, a, b=0: turn.__setitem__(n, a)})
-    eye.execute("math.atan2 = function(y, x) return math.atan(y, x) end"); eye.globals().machine = eye.table_from({"hands": lambda: None, "running": lambda: run[0], "forward_speed": lambda: speed[0], "joint": lambda n: J.get(n, 9.0), "part": part})
+    def eyebody(n): v = lambda a: eye.table_from(dict(zip("xyz", map(float, P[n] @ a)))); return eye.table_from({"up": lambda _: v((0, 1, 0)), "forward": lambda _: v((0, 0, 1))})
+    eye.execute("math.atan2 = function(y, x) return math.atan(y, x) end"); eye.globals().machine = eye.table_from({"hands": lambda: None, "running": lambda: run[0], "forward_speed": lambda: speed[0], "joint": lambda n: J.get(n, 9.0), "part": part, "body": eyebody})
     eye.execute(open(os.path.join(D, "cab.luau")).read())
     SEG = dict(zip(("abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg", ""), "0123456789 "))
     def shown():
@@ -542,4 +548,4 @@ def test_messages():
 if __name__ == "__main__":
     for n, t in list(globals().items()):
         if n.startswith("test_") and (not sys.argv[1:] or n in sys.argv[1:]): t(); print("ok", n)
-    print("rorelser", len(doc["joint"]) + 1 + 2 * len(doc["bogie"]), "av 32, reglage", len(doc["control"]), "av 33")
+    print("rorelser", slots(doc), "av 32, reglage", len(doc["control"]), "av 33")

@@ -688,7 +688,6 @@ local function display(live, dt)
     send("bite", scale(live and load.shown or 0))
     send("dev", h > 0 and 0.8 * round(-1000 * level.error) or 0)
     send("want", (s == 1 or s == 2) and round(1000 * cross.target) or 0)
-    send("now", cross.now and round(1000 * cross.now) or 0)
     local a, b = bladeEnds()                                -- bladvyn, i cm
     for name, e in pairs({ left = a or false, right = b or false }) do
         local h = endGround(name) or e

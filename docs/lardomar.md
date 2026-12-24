@@ -114,3 +114,4 @@ Utläst ur en bandgrävare från Steam Workshop som fungerar i spelet. Vår egen
 - **[Spelet]** `cab.luau` stoppas helt om det passerar 2000 avbrott i en bildruta. Loggen säger `ran past its budget of 2000 interrupts a cab tick`, och allt i hytten fryser utan annat felmeddelande. Vårt skript stoppades vid cirka 2180 funktionsanrop och returer.
 - **[Spelet]** En del behåller sin vridning från `part:turn()` när skriptet inte anropar den mer. Vrid därför bara det som ändras.
 - Sök efter `stopped` i `dirttown.log` först när något i hytten står still.
+- **[Spelet]** En maskin får högst 32 tillståndsplatser. Spelet räknar en per led (två för en midja), två per `[[bogie]]`, en per pendlande `[[axle]]` och en var för `[[road_drive]]` och `[[value]]`. Dolda signalleder räknas också.
