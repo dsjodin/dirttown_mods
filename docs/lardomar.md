@@ -4,6 +4,8 @@ Det här är sådant vi har kommit fram till genom att bygga hyveln FG 2428 och 
 
 Gäller Dirt Town 0.2.0, version `8bc760ee0dcf`, mod-format 2, december 2026. Spelet ändras ofta, så prova igen om något inte stämmer.
 
+Fördjupning och underlag finns i [fragor_och_svar.md](fragor_och_svar.md).
+
 Varje punkt är märkt:
 
 - **[Spelet]** sett i spelet, i loggen eller i en debug dump.
@@ -29,9 +31,9 @@ Varje punkt är märkt:
 ## Spelets hårda gränser
 
 - **[Spelet]** En maskin får högst **32 tillståndsplatser**. Spelet räknar en per led (två för en av typen `articulation`), två per `[[bogie]]`, en per pendlande `[[axle]]` och en var för `[[road_drive]]` och `[[value]]`. Dolda signalleder räknas också. FG 2428 ligger på exakt 32.
-- **[Spelet]** `cab.luau` får använda **2000 avbrott per bildruta**, annars stoppas hela skriptet. Loggen säger `ran past its budget of 2000 interrupts a cab tick`. Vårt skript stoppades vid cirka 2180 funktionsanrop och returer, så håll god marginal. Vi ligger på cirka 1060.
+- **[Spelet]** `cab.luau` får använda **2000 avbrott per bildruta**, annars stoppas hela skriptet. Loggen säger `ran past its budget of 2000 interrupts a cab tick`. Vårt test räknar funktionsanrop och returer, inte loopvarv, så det är bara ett jämförelsetal: 1647 fungerade och 2183 stoppades. Vi ligger på cirka 1060.
 - **[Spelet]** `damping.angular` får vara **högst 2** (`is outside 0..2`).
-- **[Spelet]** Skärande delar (`cut`) måste vara **minst 4 cm tjocka**. Lådans halva mått får inte understiga 0,02 m. Våra skär var 2,6 cm och nekades, 5,2 cm fungerar.
+- **[Spelet]** Skärande delar (`cut`) måste vara **minst 4 cm tjocka**. Lådans halva mått får inte understiga 0,02 m. Våra skär var 2,6 cm och nekades, 5,2 cm fungerar. Det är bekräftat för `box`, inte för `profile` eller `cut.face`.
 - **[Spelet]** Meddelanden måste komma med **minst 1 sekunds** mellanrum.
 
 Testerna i `tests/` kontrollerar platserna, dämpningen, skärens tjocklek och hyttskriptets belastning innan en version släpps.
@@ -39,7 +41,7 @@ Testerna i `tests/` kontrollerar platserna, dämpningen, skärens tjocklek och h
 ## Modell och fysik
 
 - **[Spelet]** Spelet riktar hydraulcylindrarna självt. Rita röret längs +z i sin egen del, mot kolvstången, och kolvstången längs +z mot röret. Ritar man dem färdigriktade vrids de två gånger och sticker ut som pinnar.
-- **[Tolkning]** Fysiken löses stegvis, och en lätt kropp som bär en tung kommer inte till ro. Vår spridare på 620 kg hängde i en svängdel på 90 kg och gungade i sidled hela tiden. När vikten flyttades till delen närmast maskinen, med samma totalvikt, stod den still. `src/fg2428/check_stability.py` räknar ut ett mått på detta: håll det under 0,985.
+- **[Tolkning]** Fysiken löses stegvis, och en lätt kropp som bär en tung kommer inte till ro. Vår spridare på 620 kg hängde i en svängdel på 90 kg och gungade i sidled hela tiden. När vikten flyttades till delen närmast maskinen, med samma totalvikt, stod den still. `src/fg2428/check_stability.py` räknar ut ett mått på detta: håll det helst under 0,985. Det är en tumregel ur få fall: vår spridare gungade vid 0,997 och stod still vid 0,956, men en annan hyvel har en led på 0,987 som inte gungar.
 - **[Spelet]** Cirka 160 000 trianglar och en modellfil på 9 MB går bra.
 - **[Tolkning]** Överlappande skärande delar som sitter på olika kroppar bör undvikas. Vi tog bort ett sådant överlapp samtidigt som vikten flyttades, så vi vet inte hur mycket det betydde.
 
@@ -72,9 +74,9 @@ Från FG 2428, som är körd i spelet genom alla versioner. Mätvärden från ma
 ### Höjdautomatik
 
 - **[Spelet]** Spelets `[[grade_hold]]` följer markpinnar och gör ingenting synligt utan dem. Vill man hålla höjden utan pinnar behövs en egen referens i skriptet. Vår är en rak linje från där man slår på.
-- **[Spelet]** En rak linje passar inte över krön. Vår automatik släpper när marken har lämnat linjen med 35 cm. Det ser ut som ett fel om det inte sägs i ett meddelande.
-- **[Tolkning]** Ta vägens lutning framåt som medel över de senaste cirka 8 metrarna. Annars blir en grop vid starten referens.
-- **[Spelet]** I ett prov höll automatiken höjden inom gränsen hela sträckan, med 4 mm fel i snitt.
+- **[Spelet]** En rak linje passar inte över krön. Vår automatik släpper när marken har lämnat linjen med 35 cm (ett valt värde). Det ser ut som ett fel om det inte sägs i ett meddelande.
+- **[Tolkning]** Jämna ut vägens lutning framåt över cirka 8 m körsträcka. Annars blir en grop vid starten referens. Längden är vald, inte utprovad.
+- **[Spelet]** I ett enda prov över 15 m låg bladet i snitt 4 mm från referenslinjen (medel av felets belopp). Den färdiga ytan är inte uppmätt.
 
 ### Konstanttryck
 
@@ -91,9 +93,9 @@ Från FG 2428, som är körd i spelet genom alla versioner. Mätvärden från ma
 
 ### Vändning och ramstyrning
 
-- **[Spelet]** Ringen kan inte vridas förrän bladet är tillräckligt högt. Vår första dragautomatik lyfte bladet men väntade på en höjd som inte nåddes, så ringen stod still. Räta upp bladet först. Vrid ringen när lägsta änden är 20 cm uppe, eller när lyften har stannat och bladet går fritt. Skriv ut varför ringen väntar.
+- **[Tolkning]** Vrid inte ringen automatiskt förrän bladet är fritt från marken. Spelet hindrar det inte, det är en spärr i vår dragautomatik. Den första versionen väntade på en höjd som inte nåddes, så ringen stod still. Nu rätas bladet upp först, och ringen vrids när lägsta änden är 20 cm uppe eller när lyften har stannat och bladet går fritt. Skriv ut varför ringen väntar. Värdet 20 cm är valt, inte kontrollerat i alla lägen.
 - **[Tolkning]** När hyveln har vänt ska både bladvinkel och tvärfall speglas för att materialet ska hamna på samma sida av vägen. På en bomberad väg ska de i stället behållas.
-- **[Spelet]** Boggin går i framhjulens spår om midjan böjs efter hjulvinkeln. Med F och B som avstånd från midjan till framaxel och boggi, och R som svängradie, gäller sin(hjulvinkel) = (F² - B²) / (2 F R). Minska verkan med farten, annars blir hyveln orolig.
+- **[Tolkning]** Boggin går i framhjulens spår om midjan böjs efter hjulvinkeln. Med F och B som avstånd från midjan till framaxel och boggi, och R som svängradie, gäller sin(hjulvinkel) = (F² - B²) / (2 F R). Minska verkan med farten, annars blir hyveln orolig. Formeln är kontrollerad i simulering, i spelet bara med ögat.
 
 ### Hytten
 
@@ -111,7 +113,7 @@ Utläst ur en bandgrävare från Steam Workshop som fungerar i spelet. Vår egen
 
 - Larver kräver `[[track_pair]]` och `[[hydrostatic_drive]]` ihop. `flat_length` är halva den raka längden, och `radius` räknas från `axle_y` ner till marken.
 - I riggen är `[path]` larvens bana sedd från sidan, med (z, y)-punkter jämnt fördelade från nere fram, framåt, upp och bakåt. Varje platta är en egen del ritad platt mot marken, och `phase_m` är dess plats längs banan.
-- En led klarar inte mer än ±175 grader. Tre leder i rad med lätta mellandelar ger drygt ett varv åt varje håll.
+- **[Tolkning]** Håll leder inom ±175 grader. Värdet kommer från en fungerande grävmaskin, vi har inte provat att gå över. Tre leder i rad med lätta mellandelar ger drygt ett varv åt varje håll.
 - Spelets redskap har öppningen framåt. Fästet på en grävare måste därför ritas bakvänt och vridas 180 grader av leder i startläget. Här gör rotorn det.
 - `[bracket]` nekas om cylindern i `curl` inte vrider just den led som bär fästets kropp (sett i spelet). Med tilt och rotor under skopcylindern behövs därför en egen led vid stiftet. Vår rör sig bara en halv grad.
 - Mellandelar mellan två leder ska få mycket större tröghet än i verkligheten (`inertia`), annars blir kedjan svag när skopan är full.
@@ -141,10 +143,11 @@ Utläst ur en bandgrävare från Steam Workshop som fungerar i spelet. Vår egen
 
 ## Mätvärden från marken
 
-- **[Spelet]** `machine.cut_force()` är kraften från att skära, inte från att skjuta material. I en debug dump tryckte gruset på bladet med 20 till 30 kN medan `cut_force` var nära noll. I löst, redan bearbetat grus går den därför inte att styra på.
+- **[Spelet]** `machine.cut_force()` gäller maskinen, inte ett visst blad. Den lämnade 0,8 till 3,4 kN medan mittbladet var högst upp, troligen från spridaren. Med flera skärande redskap kan de alltså störa varandras automatik.
+- **[Tolkning]** I löst, redan bearbetat grus är `cut_force` nära noll och går inte att styra på. Dumpens kraft på bladet var samtidigt 20 till 30 kN, men det är ett annat mått, så de två går inte att jämföra rakt av.
 - **[Spelet]** Kraften kommer i stötar. När hela eggen skar i grått grus var medlet 3 till 5 kN och topparna ungefär dubbla medelvärdet. Räkna medel över ett par sekunder innan ett mål låses.
 - **[Spelet]** Skär bara ena hörnet blir kraften nära noll. Tryckautomatik behöver därför tvärfallsautomatik samtidigt.
-- **[Spelet]** `body:height()` mäter inte under kroppen, utan i maskinens nollpunkt så som den följer med kroppen. Bladet sitter 3,95 m framför nollpunkten, så när det lyfts och vinklas hamnar mätpunkten högt i luften bakom det. Modellen gav 117 och 166 cm där spelet visade 120 till 130 och 165.
+- **[Spelet]** `body:height()` mäter inte under kroppen (kontrollerat mot dumpens markhöjder: under 1 mm fel), utan i maskinens nollpunkt så som den följer med kroppen. Bladet sitter 3,95 m framför nollpunkten, så när det lyfts och vinklas hamnar mätpunkten högt i luften bakom det. Modellen gav 117 och 166 cm där spelet visade 120 till 130 och 165.
 - **[Spelet]** Lyfts en arm som sitter i en led vinklas redskapet framåt. Är ringen samtidigt vriden kommer ena änden högre än den andra, fast tvärfallsleden står på noll. På FG 2428 blir det cirka 40 och 89 cm i högsta läget med ringen på 28 grader.
 - **[Spelet]** Hjulens plan räcker inte för att visa om bladet är i marken. På ojämn mark låg ena änden i backen fast lederna gav 2 cm luft.
 - **[Tolkning]** Vill man mäta marken i en viss punkt P sätter man en liten kropp så att den är lika långt från nollpunkten som från P, med rät vinkel mellan, och vrider den 90 grader kring lodlinjen. Då följer nollpunkten med till P och stannar där i alla lägen (kontrollerat i en debug dump: inom 1 mm, och 1 cm rätt mot asfalt). Kroppen får inte vridas för något annat. Leden har en egen cylinder som aldrig körs, eftersom alla gångjärnsleder vi har sett ladda har en.
