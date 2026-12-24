@@ -12,9 +12,9 @@ name = "chassis"
 part = "chassis"
 mass = 11000
 center_of_mass = [0, 0.38, 0]
-inertia = [90000, 34000, 70000]
+inertia = [155000, 45000, 115000]
 friction = 0.6
-damping = { linear = 0.05, angular = 4.0 }
+damping = { linear = 0.05, angular = 2.0 }
 solver = { velocity_steps = 80, position_steps = 16 }
 hull = true
 shape = [{ box = [0.62, 0.2, 0.78], at = [0, 0.66, 0], grains = true }, { box = [0.3, 0.27, 2.05], at = [1.295, 0.44, 0], grains = true }, { box = [0.3, 0.27, 2.05], at = [-1.295, 0.44, 0], grains = true }, { box = [0.68, 0.04, 0.68], at = [0, 0.95, 0], grains = true }]
@@ -49,9 +49,9 @@ origin = [0, 1.05, 0]
 part = "house"
 mass = 11900
 center_of_mass = [0, 1.6, -1.05]
-inertia = [60000, 26000, 45000]
+inertia = [165000, 55000, 115000]
 friction = 0.6
-damping = { linear = 0.05, angular = 4.0 }
+damping = { linear = 0.05, angular = 2.0 }
 sleeps = false
 solver = { velocity_steps = 40, position_steps = 8 }
 shape = [{ box = [1.42, 0.11, 1.95], at = [0, 1.29, -0.95], grains = true }, { box = [0.48, 0.82, 0.86], at = [0.94, 2.24, 0.48], grains = true }, { box = [1.42, 0.5, 1.2], at = [0, 1.93, -1.6], grains = true }, { box = [1.25, 0.62, 0.3], at = [0, 1.9, -2.78], grains = true }, { box = [0.44, 0.3, 0.85], at = [-0.98, 1.72, 0.5], grains = true }]

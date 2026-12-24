@@ -4,7 +4,7 @@ import bpy  # noqa: laddas fore mathutils
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
 from spec import *
 from tools import SHELL, PLAN, bk
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 6
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 7
 f = lambda v: (("%.4f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v).lower() if isinstance(v, bool) else str(v)).replace("-0,", "0,") if v != 0 or isinstance(v, bool) else "0"
 arr = lambda t: "[" + ", ".join(f(float(x)) for x in t) + "]"
 o = []; w = o.append; q = lambda s: '"%s"' % s
@@ -39,9 +39,9 @@ for n, com, mass, at in BODIES:
     if n not in ("ring_a", "ring_b"): kv["part"] = q(n)
     if n in ("boom", "arm", "hitch", "tilt", "rot_a", "rot_b", "rot_c", "head") or n.startswith("sig_"): kv["drawn"] = q("joint")
     kv.update(mass=mass, center_of_mass=com)
-    # gungningen dampas av troghet x damping. I verkligheten ar trogheten runt x (nick) och z (rull) en fjardedel av det har, runt y (svang) ar den riktig
-    if n == "chassis": kv.update(inertia=(90000, 34000, 70000), friction=.6, damping="{ linear = 0.05, angular = 4.0 }", solver="{ velocity_steps = 80, position_steps = 16 }", hull=True)
-    elif n == "house": kv.update(inertia=(60000, 26000, 45000), friction=.6, damping="{ linear = 0.05, angular = 4.0 }", sleeps=False, solver="{ velocity_steps = 40, position_steps = 8 }")
+    # gungningen dampas av troghet x damping. I verkligheten ar trogheten runt x (nick) och z (rull) en brakdel av det har, runt y (svang) narmare. Spelet tillater hogst angular = 2
+    if n == "chassis": kv.update(inertia=(155000, 45000, 115000), friction=.6, damping="{ linear = 0.05, angular = 2.0 }", solver="{ velocity_steps = 80, position_steps = 16 }", hull=True)
+    elif n == "house": kv.update(inertia=(165000, 55000, 115000), friction=.6, damping="{ linear = 0.05, angular = 2.0 }", sleeps=False, solver="{ velocity_steps = 40, position_steps = 8 }")
     elif n.startswith("sig_"): kv.update(inertia_box=(.18, .18, .18))
     else: kv.update(inertia=INERTIA[n], friction=.2 if n in SMALL else .6, damping="{ linear = 0.05, angular = %s }" % (.5 if n in SMALL else .3), sleeps=False, solver="{ velocity_steps = %d, position_steps = %d }" % ((80, 16) if n in SMALL[2:] else (60, 12)))
     kv["shape"] = "[" + ", ".join(SHAPES[n]) + "]"; table("[body]", **kv)

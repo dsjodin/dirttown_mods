@@ -190,6 +190,9 @@ def test_names():
     cj = next(j for j in doc["joint"] if j["name"] == next(r["joint"] for r in doc["ram"] if r["name"] == doc["bracket"]["curl"])); assert cj["child"] == doc["bracket"]["body"] and cj["kind"] == "hinge" and near(cj["at"], doc["bracket"]["bar"])   # spelet nekar annars
     keys = [k for c in doc["control"] for v in [c.get("key", [])] for k in (v if isinstance(v, list) else [v])]; one = [k for s in keys for k in s.split(" / ")]
     assert sorted(set(one) - {"W", "S", "A", "D"}) == sorted(k for k in one if k not in "WSAD"), one
+    for b in doc["body"]:                    # spelets grans for dampning, och en troghet som en verklig kropp kan ha
+        assert 0 <= b.get("damping", {}).get("angular", 0) <= 2, b["name"]
+        if "inertia" in b: i = sorted(b["inertia"]); assert i[2] <= i[0] + i[1] and i[2] / b["mass"] < 14.2 or b["name"] in ("ring_a", "ring_b"), b["name"]
     for r in rig["track"] + rig["wheel"]: assert PAR[r["node"]] == "chassis"
     for c in rig["cylinder"]: assert all(c[k] in PIV for k in ("base", "end", "barrel", "shaft"))
     for l in doc["lamp"]: assert min(math.dist(p, l["at"]) for p in V[l["part"]]) < .25, l
