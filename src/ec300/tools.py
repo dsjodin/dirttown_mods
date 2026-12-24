@@ -8,6 +8,7 @@ import math, os
 from mathutils import Matrix
 from meshkit import Model, V
 from spec import *
+import signs
 
 S = (1, -1); c = "bucket"; PY = -H_PIN
 W = Matrix.Translation(M0) @ Matrix(((1, 0, 0), (0, E1[1], E1[0]), (0, -E1[0], E1[1]))).to_4x4()
@@ -83,7 +84,7 @@ def grading(m):
         m.side(c, "vgrey", wall, s * (hb - .022), s * (hb + .002), .003)
         m.side(c, "dark", [(-.62, -2.13), (-.51, -2.00), (-.37, -1.62), (-.37, -1.30), (-.28, -1.30), (-.28, -1.62), (-.40, -2.00), (-.42, -2.09)], s * (hb + .002), s * (hb + .022), .004)
         m.tube(c, "vgrey", [(s * .80, -1.21, .10), (s * .80, -1.12, .10), (s * .92, -1.12, .10), (s * .92, -1.21, .10)], .016, 8)
-        m.text(c, "white", "VOLVO", (s * (hb + .004), -1.62, .12), (0, 0, -s), (0, 1, 0), .13, .003)
+        signs.volvo(m, c, "white", (s * (hb + .004), -1.62, .12), (0, 0, -s), (0, 1, 0), .045)
     m.box(c, "vgrey", (0, -1.215, .02), (hb, .030, .10), bevel=.006)                       # styvbalk i ovankanten
     m.cyl(c, "vgrey", (-hb, -1.255, -.35), (hb, -1.255, -.35), .038, n=16)
     for x in (-.80, -.27, .27, .80): st = prof[3:8]; m.side(c, "dark", st + inward(st, cen, -.016)[::-1], x - .04, x + .04, 0)

@@ -6,6 +6,7 @@ from meshkit import Model, V, frame
 from mathutils import Matrix
 from spec import *
 import tools
+import signs
 
 # Vagn och hytt ar ritade efter EC400:s sidovy. warp flyttar dem till EC300:s matt: samma hytt, kortare och lagre bakdel.
 YW = ((0, 0), (1.05, 1.05), (1.22, 1.176), (1.49, 1.41), (2.43, 2.36), (3.20, 3.126), (4, 3.926))
@@ -135,8 +136,8 @@ def ec(s):
     for k in range(15):                      # gallrets spjalor
         y = 2.31 - k * .042
         if y > 1.78: m.box(c, "dark", (x + sg * .012, y, (gr[0][0] + gr[1][0]) / 2 - max(0, 1.90 - y) * .6), (.006, .006, .585 - max(0, 1.90 - y) * .55), bevel=0)
-    m.text(c, "black", "EC300", (x + sg * .0135, 2.10, h2(1308, 0)[0]), (0, 0, -sg), (0, 1, 0), .30, .010)
-    m.text(c, "white", "VOLVO", (x + sg * .0135, 1.60, h2(1308 if s < 0 else 1200, 0)[0]), (0, 0, -sg), (0, 1, 0), .085, .004) if s < 0 else None
+    signs.ec300(m, c, "edge", (x + sg * .0135, 2.12, h2(1309, 0)[0]), (0, 0, -sg), (0, 1, 0), .25)
+    (slab(c, "vgrey", [h2(*q) for q in ((1163, 396), (1422, 396), (1467, 430), (1163, 430))], x, sg * .0128, 0), signs.volvo(m, c, "white", (x + sg * .0138, 1.612, h2(1296, 0)[0]), (0, 0, -sg), (0, 1, 0), .038)) if s < 0 else None
     for px in (1348, 1398): z, y = h2(px, 411); m.box(c, "black", (x + sg * .014, y, z), (.004, .055, .075), bevel=.002); m.box(c, "vyel", (x + sg * .018, y, z), (.003, .035, .05), bevel=.001)
     for px in (1145, 1245, 1373) if s > 0 else (1245, 1373): z, _ = h2(px, 0); m.box(c, "black", (x + sg * .0125, 1.97 if px > 1200 else 1.79, z), (.002, .47 if px > 1200 else .29, .006), bevel=0)
     m.tube(c, "black", [(x + sg * .02, 1.80, h2(1160, 0)[0]), (x + sg * .02, 1.80, h2(1236, 0)[0])], .010, 6) if s > 0 else None
@@ -168,17 +169,18 @@ for s in S:                                  # roda reflexer i hornen, som pa br
         m.loft(c, "mred", [[V((s * (W2 + e), y, z)) for y, z in ((y0 - .05, -2.99), (y0 + .04, -2.99), (y1 + .03, -3.20), (y1 - .06, -3.20))] for e in (-.03, .006)])
         m.loft(c, "mred", [[V((s * a, y, zc(a) - e)) for a, y in ((1.36, y1 - .06), (1.36, y1 + .03), (.98, y2 + .03), (.98, y2 - .05))] for e in (-.05, .012)])
     m.box(c, "black", (s * 1.12, 1.62, zc(1.12) - .002), (.17, .075, .012), (0, s * -18, 0), .004); m.box(c, "mred", (s * 1.12, 1.62, zc(1.12) - .012), (.15, .055, .010), (0, s * -18, 0), .003)
-for i, ch in enumerate("VOLVO"): m.text(c, "white", ch, ((.50 - i * .25) * -1 * -1, 2.10, zc(.5 - i * .25) - .010), (-1, 0, 0), (0, 1, 0), .20, .008)
+for g, u in zip(signs.WORD, signs.WORD_AT):   # en bokstav i taget langs motviktens rundning
+    k = .125 / signs.WORD_H; x = (700 - u) * k; signs.draw(m, c, "white", g, (x, 2.10, zc(x) - .008), (-1, 0, -x / math.sqrt(3.6 ** 2 - x * x)), (0, 1, 0), k, (u, 122))
 m.box(c, "black", (0, 2.52, -3.56), (.06, .035, .04), bevel=.01)
 for s in S: m.tube(c, "dark", [(s * .75, 2.57, -3.05), (s * .75, 2.67, -3.05), (s * .75, 2.67, -3.18), (s * .75, 2.57, -3.18)], .022, 8)
 
 # hoger framsida: verktygslada med trappsteg, tank, raken
 m.box(c, "vgrey", (-1.02, 1.66, .95), (.463, .19, .46), bevel=.02); m.box(c, "vgrey", (-1.02, 1.82, .08), (.463, .35, .46), bevel=.02)
-m.box(c, "vyel", (-W2 + .008, 1.66, .95), (.010, .14, .40), bevel=.002); m.box(c, "vyel", (-W2 + .008, 1.80, .08), (.010, .28, .40), bevel=.002)
+m.box(c, "vyel", (-W2 + .008, 1.80, .08), (.010, .28, .40), bevel=.002)
 for y, z, l in ((1.853, .95, .42), (2.173, .08, .42), (2.443, -1.0, .52)):
     m.box(c, "steel", (-1.02, y, z), (.43, .006, l), bevel=.001)
     for i in range(8): m.box(c, "dark", (-1.36 + i * .097, y + .007, z), (.018, .002, l * .92), bevel=0)
-m.text(c, "white", "VOLVO", (-W2 - .004, 1.66, .95), (0, 0, 1), (0, 1, 0), .13, .005)
+signs.iron(m, c, "chrome", (-1.02, 2.00, .5425), (1, 0, 0), (0, 1, 0), .12)
 m.cyl(c, "black", (-1.20, 2.44, -.75), (-1.20, 2.50, -.75), .07, n=20); m.cyl(c, "vyel", (-.75, 2.44, -.80), (-.75, 2.52, -.80), .09, n=24)
 def rail(pts, r=.021): m.tube(c, "rail", pts, r, 8, 0)
 for x in (-1.44, -.60): rail([(x, 2.44, -.40), (x, 3.44, -.40), (x, 3.545, -.44), (x, 3.545, -1.44), (x, 3.44, -1.48), (x, 2.44, -1.48)]); rail([(x, 2.92, -.40), (x, 2.92, -1.48)]); rail([(x, 2.44, -.94), (x, 3.545, -.94)])
@@ -223,7 +225,7 @@ for y, z in ((1.62, f0[0] - .02), (3.07, f2[0] - .02)): m.box(c, "vgrey", (.972,
 m.box(c, "vgrey", (.972, 2.02, h2(1238, 0)[0]), (.50, .50, .03), bevel=.01); m.box(c, "vgrey", (.972, 3.07, h2(1222, 0)[0]), (.50, .06, .04), bevel=.01)
 # dorr: nedre svart panel enligt broschyren, handtag, orange ledstang
 slab(c, "vgrey", [r(976, 420), r(975, 392), r(1100, 366), r(1140, 345), r(1146, 345), r(1146, 420)], XO - .03, .034, .004)
-m.text(c, "white", "VOLVO", (XO + .006, 1.63, h2(1045, 0)[0]), (0, 0, -1), (0, 1, 0), .05, .002); m.box(c, "black", (XO + .008, 1.63, h2(998, 0)[0]), (.006, .06, .08), bevel=.003); m.box(c, "steel", (XO + .016, 1.63, h2(1002, 0)[0]), (.006, .012, .05), bevel=.002)
+signs.volvo(m, c, "white", (XO + .0065, 1.63, h2(1050, 0)[0]), (0, 0, -1), (0, 1, 0), .028); m.box(c, "black", (XO + .008, 1.63, h2(998, 0)[0]), (.006, .06, .08), bevel=.003); m.box(c, "steel", (XO + .016, 1.63, h2(1002, 0)[0]), (.006, .012, .05), bevel=.002)
 m.tube(c, "rail", [(XO + .02, *r(972, 425)[::-1]), (XO + .06, *r(960, 420)[::-1]), (XO + .06, *r(966, 330)[::-1]), (XO + .06, *r(985, 215)[::-1]), (XO + .02, *r(1002, 207)[::-1])], .017, 8, 4)
 m.tube(c, "rail", [(XO + .03, 1.42, h2(1011, 0)[0]), (XO + .06, 1.32, h2(1013, 0)[0]), (XO + .06, 1.30, h2(1058, 0)[0]), (XO + .03, 1.42, h2(1060, 0)[0])], .014, 8)
 # glas: ensidigt, syns bara utifran
@@ -269,7 +271,7 @@ m.loft(c, "cloth", [[V((SX + x * k, y, z)) for x, y in ((-.25, 1.90), (.25, 1.90
 back = lambda y: -.10 - (y - 1.95) * .20
 m.loft(c, "cloth", [[V((SX + x * k, y, back(y) + z)) for x, z in ((-.25, .06), (-.17, .02), (.17, .02), (.25, .06), (.22, -.08), (-.22, -.08))] for y, k in ((1.98, .95), (2.20, 1), (2.50, .95), (2.66, .80))], .02)
 for s in S: m.box(c, "black", (SX + s * .20, 2.30, back(2.30) + .045), (.035, .28, .035), (11, 0, 0), .015)
-m.box(c, "cloth", (SX, 2.79, back(2.79) + .01), (.15, .10, .045), (11, 0, 0), .025); m.text(c, "white", "VOLVO", (SX, 2.80, back(2.79) + .072), (1, 0, 0), (0, 1, -.2), .06, .003)
+m.box(c, "cloth", (SX, 2.79, back(2.79) + .01), (.15, .10, .045), (11, 0, 0), .025); signs.volvo(m, c, "white", (SX, 2.80, back(2.79) + .072), (1, 0, 0), (0, 1, -.2), .017)
 for a in ((-.21, 2.62), (0,0))[:1]: m.tube(c, "belt", [(SX + .22, 2.60, back(2.60) + .06), (SX + .10, 2.34, back(2.34) + .10), (SX - .10, 2.08, .06), (SX - .25, 1.97, .10)], .017, 6, 4)
 m.box(c, "black", (SX - .27, 1.98, .10), (.014, .05, .02), bevel=.004); m.box(c, "mred", (SX - .27, 2.03, .10), (.010, .006, .014), bevel=.002)
 for s, nm in ((1, "l"), (-1, "r")):
@@ -366,7 +368,7 @@ for s in S:                                  # flansar utanfor livplaten, som pa
     m.side(c, "vgrey", tipf, s * .213, s * .285, .008); m.cyl(c, "vgrey", (s * .23, *A0[1:]), (s * .335, *A0[1:]), .125, n=32, bevel=.006)
     m.cyl(c, "vgrey", (s * .19, BF[1], BF[2]), (s * .300, BF[1], BF[2]), .155, n=32, bevel=.006); pz, py = BF[2] + BP[1], BF[1] + BP[0]
     m.cyl(c, "vgrey", (s * .19, py, pz), (s * .222, py, pz), .19, n=36, bevel=.01); m.cyl(c, "steel", (s * .21, py, pz), (s * .440, py, pz), .060, n=24)
-    m.text(c, "white", "VOLVO", (s * .209, *[(lambda q: q[1])(bm_(760, 180)), (lambda q: q[0])(bm_(760, 180))]), (0, s * .25, -s) if s > 0 else (0, -.25, 1), (0, 1, .25) if 1 else 0, .25, .012, 0)
+    signs.volvo(m, c, "white", (s * .209, *[(lambda q: q[1])(bm_(775, 178)), (lambda q: q[0])(bm_(775, 178))]), (0, s * .31, -s), (0, 1, .31), .13)
     for k, px in enumerate((1180, 1000, 850, 720)):
         z, y = bm_(px, {1180: 128, 1000: 66, 850: 109, 720: 159}[px]); m.box(c, "steel", (s * .13, y + .035, z), (.10, .035, .03), bevel=.004)
 for x in (-.19, -.14, -.09, .09, .14, .19):  # ror och slangar ovanpa bommen
