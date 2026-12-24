@@ -201,12 +201,13 @@ end
 local LOAD_GAIN, LOAD_BAND = 0.18, 0.15
 local LOAD_DROP = -0.25                                 -- sankning nar bladet tappat marken
 local LOAD_MIN, LOAD_MAX = 1, 99                        -- kN, under 1 slapar bara ett horn
-local LOAD_DEEP = -0.12                                 -- m under hjulens plan: ga inte djupare
-local LOAD_HOLLOW = -0.20                               -- samma, nar hojden over marken ar kand
-local LOAD_DIG = 0.06                                   -- m djupare i marken an nar malet lastes
+local LOAD_HOLLOW = -0.20                               -- m under hjulens plan: ga aldrig djupare
+local LOAD_DIG = 0.04                                   -- m djupare an nar malet lastes
+local LOAD_BITE = 0.02                                  -- m skardjup nar referensen flyttas till ny mark
+local EDGE = 0.025                                      -- bladets kollisionsyta ar 5 cm tjock kring eggens linje och tar i sa mycket tidigare
 local cross = { age = 0, last = 0 }
 local load = { age = 0, last = 0 }
-local bladeLow
+local bladeLow, endGround, gssAuto
 local function neat(f) return f < 9.95 and math.floor(f * 10 + 0.5) / 10 or math.floor(f + 0.5) end
 local function kn(f) return string.format(f < 9.95 and "%.1f KN" or "%d KN", f) end
 local function loadOff(text)
@@ -226,20 +227,48 @@ local function readLoad(v, dt)
     load.shown = load.shown and load.shown + (f - load.shown) * math.min(1, dt / 0.6) or f
     return true
 end
--- Bladets hojd over marken. Bara skillnaden mot nar malet lastes anvands.
-local function overGround()
-    if not pcall then return nil end
-    local ok, h = pcall(function() return machine.body("moldboard"):height() end)
-    if ok and finite(h) and math.abs(h) < 2 then return h end
-    return nil
+-- Luften under bladet: den ande som ligger narmast marken. Givarna sitter i eggens andar och ser ytan bladet nyss har
+-- skurit, sa de duger till att veta om bladet hanger i luften men inte som djupreferens. Da kryper bladet nerat.
+local function airGap()
+    local a, b = endGround("left"), endGround("right")
+    if not (a or b) then return nil end
+    return math.min(a or b, b or a) - EDGE
+end
+-- Djupet raknas darfor fran hjulens plan. Har bladet hangt fritt en halv meter ligger obearbetad mark under det,
+-- och da flyttas referensen dit (svackor). En kort studs racker inte.
+local function readGround(v, dt)
+    local low, air = bladeLow(), airGap()
+    load.above = low and (load.above and load.above + (low - load.above) * math.min(1, dt / 0.25) or low)
+    load.air = air ~= nil and air > 0.03
+    load.free = load.air and (load.free or 0) + math.abs(v) * dt or 0
+    if low and load.ground and load.free > 0.5 then load.ground = low - air - LOAD_BITE end
 end
 -- Sant nar bladet inte far sankas mer.
 local function tooDeep()
     local low = bladeLow()
-    if not low then return true end
-    local h = load.ground and load.above
-    if not h then return low < LOAD_DEEP end
-    return h < load.ground - LOAD_DIG or low < LOAD_HOLLOW
+    if not low or low < LOAD_HOLLOW then return true end
+    return load.ground ~= nil and low < load.ground - LOAD_DIG
+end
+-- Vilka andra redskap ar nere? cut_force ser ut att rakna in alla skarande redskap pa maskinen.
+-- Olika granser ner och upp, sa att ett gupp inte raknas som att redskapet lyfts.
+local low_ = {}
+local function toolsNow()
+    local front, rear = machine.joint("front_lift"), machine.joint("rear_lift")
+    low_.front = finite(front) and front < (low_.front and 6 or 3)
+    low_.rear = finite(rear) and rear < (low_.rear and 8 or 3)
+    return (low_.front and "+FRONT" or "") .. (low_.rear and "+GSS" or "")
+end
+-- Ger sant nar uppsattningen just har andrats, efter en halv sekund i nytt lage.
+local function toolsChanged(dt)
+    local now = toolsNow()
+    if load.tools == nil or now == load.tools then
+        load.tools, load.settle = now, 0
+        return false
+    end
+    load.settle = load.settle + dt
+    if load.settle < 0.5 then return false end
+    load.tools, load.settle = now, 0
+    return true
 end
 -- J valjer hojdautomatik, J i extralaget konstanttryck. De delar cylindrar, sa bara en ar pa.
 -- Trycket haller aven tvarfallet: hanger bladet pa ett horn blir kraften nastan noll.
@@ -262,10 +291,21 @@ local function chooseLift()
         auto = not auto and "height" or nil
     end
 end
--- Hojden over marken hoppar flera cm i grovt grus, darfor utjamnad.
-local function readGround(dt)
-    local h = overGround()
-    load.above = h and (load.above and load.above + (h - load.above) * math.min(1, dt / 0.5) or h)
+-- Matrad for skarkraften (prov med ett redskap nere at gangen). Visas bara med spridaren i HAND och all annan automatik av.
+local probe = { time = 0, sum = 0, top = 0 }
+local function probeForce(v, dt)
+    if gssAuto() or auto or cross.on or v < 0.15 then
+        probe.time, probe.sum, probe.top = 0, 0, 0
+        return
+    end
+    local low, air = bladeLow(), airGap()
+    local set = (low and (air or low) < 0.02 and "+MITT" or "") .. toolsNow()
+    if set ~= probe.set then probe.set, probe.time, probe.sum, probe.top = set, 0, 0, 0 end
+    probe.time, probe.sum, probe.top = probe.time + dt, probe.sum + (load.raw or 0) * dt, math.max(probe.top, load.raw or 0)
+    if probe.time >= 5 then
+        say(string.format("KRAFT %s: %.2f TOPP %.2f KN", set == "" and "INGET NERE" or string.sub(set, 2), probe.sum / probe.time, probe.top))
+        probe.time, probe.sum, probe.top = 0, 0, 0
+    end
 end
 -- Sant sa lange konstanttrycket styr lyften.
 local function loadHold(dt)
@@ -274,9 +314,10 @@ local function loadHold(dt)
     if auto ~= "load" then
         load.preset = nil
         if load.target then say("TRYCK AV") elseif load.wait then say("TRYCK AV: LASTES ALDRIG") end
-        load.target, load.wait, load.time, load.above = nil, nil, nil, nil
+        load.target, load.wait, load.time, load.above, load.ground, load.renew, load.tools, load.keep = nil, nil, nil, nil, nil, nil, nil, nil
         if v >= 0.1 then
             readLoad(v, dt)                             -- sa att malet kan lasas direkt
+            probeForce(v, dt)
         else
             load.force, load.shown = nil, nil
         end
@@ -296,7 +337,8 @@ local function loadHold(dt)
         loadOff("TRYCK AV: flytlage")
         return false
     end
-    readGround(dt)
+    readGround(v, dt)
+    if toolsChanged(dt) and load.target then load.renew, load.sum = 0, 0 end
     -- Malet ar alltid en uppmatt kraft. Tills bladet skar kors lyften for hand.
     local by = not extra and not blocked.blade_height and lever("blade_height") or 0
     if load.wait then
@@ -304,7 +346,7 @@ local function loadHold(dt)
         if v < 0.15 or by ~= 0 or not load.time then load.time, load.sum = 0, 0 end
         load.time, load.sum = load.time + dt, load.sum + (load.raw or 0) * dt
         if load.preset and v >= 0.15 then               -- dragautomatiken: samma mal som forra draget
-            load.time, load.sum, load.preset = 3, 3 * load.preset, nil
+            load.time, load.sum, load.preset, load.keep = 3, 3 * load.preset, nil, load.saved
         end
         local mean = load.sum / load.time
         if load.time >= 2.5 and mean < LOAD_MIN then load.time, load.sum = 0, 0 end
@@ -317,6 +359,7 @@ local function loadHold(dt)
         load.target = neat(math.min(LOAD_MAX, mean))
         load.last = 0
         load.ground = load.above
+        if load.keep and load.keep ~= load.tools then load.renew, load.sum = 0, 0 else load.keep = nil end
         say("KONSTANTTRYCK " .. kn(load.target))
     end
     -- Kort tryck andrar malet. Halls lyften inne tar foraren over bladet.
@@ -330,21 +373,40 @@ local function loadHold(dt)
     -- Ner = hardare mot marken, som nar man kor bladet for hand.
     local dir = tap(load, by, dt)
     if dir ~= 0 then
+        load.renew, load.keep = nil, nil
         local size = load.target >= 20 and 2 or load.target >= 10 and 1 or load.target >= 5 and 0.5 or 0.2
         load.target = neat(math.max(LOAD_MIN, math.min(LOAD_MAX, load.target - dir * size)))
         say("KONSTANTTRYCK " .. kn(load.target))
     end
     load.moving = v >= 0.15
     local u = 0
-    if load.moving and load.force then
+    -- Haller djupet: anvands i lost grus, och medan malet mats om for att spridaren eller frontbladet gatt ner eller upp.
+    local function keepDepth()
+        if not (load.ground and load.above) then return 0 end
+        local off = load.ground - load.above
+        return math.abs(off) < 0.006 and 0 or math.max(LOAD_DROP, math.min(0.2, 8 * off))
+    end
+    if load.renew and load.moving and load.force then
+        u = keepDepth()
+        load.renew, load.sum = load.renew + dt, load.sum + (load.raw or 0) * dt
+        load.loose, load.deep = false, u < 0 and tooDeep()
+        if load.deep then u = 0 end
+        if load.keep then                               -- dragautomatiken: samma redskap nere som nar malet sparades?
+            if load.keep == load.tools or load.renew > 8 then load.renew, load.keep = nil, nil end
+        elseif load.renew >= 2.5 then
+            local mean = load.sum / load.renew
+            load.renew = nil
+            if mean >= LOAD_MIN then
+                load.target = neat(math.min(LOAD_MAX, mean))
+                say("NYTT MAL MED MITT" .. load.tools .. ": " .. kn(load.target))
+            end
+        end
+    elseif load.moving and load.force then
         local e = load.force / load.target - 1
         if math.abs(e) > LOAD_BAND then u = load.shown < 0.3 * load.target and LOAD_DROP or math.min(0.35, LOAD_GAIN * e) end
         -- Lost grus ger ingen kraft: hall da djupet fran nar malet lastes i stallet for att grava.
         load.loose = load.shown < 0.3 * load.target and load.ground ~= nil and load.above ~= nil
-        if load.loose then
-            local off = load.ground - load.above
-            u = math.abs(off) < 0.01 and 0 or math.max(LOAD_DROP, math.min(0.2, 4 * off))
-        end
+        if load.loose then u = keepDepth() end
         load.deep = u < 0 and tooDeep()
         if load.deep then u = 0 end
     else
@@ -539,6 +601,7 @@ local G = {
     ratio = 0.59, turn = 26, slide = 0.33, over = 0.18, up = 18, gap = 7.7,
 }
 local gss = { auto = true, road = 0, left = 0, trimX = 0, trimA = 0, side = -1, first = 1, last = 0, log = {} }
+gssAuto = function() return gss.auto end
 local function clamp(v, lim) return math.max(-lim, math.min(lim, v)) end
 local function gssClear()
     gss.first, gss.last, gss.left, gss.log = 1, 0, 0, {}
@@ -680,10 +743,9 @@ local function scale(f)
 end
 -- Eggens hojd over marken under varje ande. Givarnas matpunkt ligger i eggen, se SENSE i spec.py.
 -- Saknas vardet galler marken vid hjulen.
-local EDGE = 0.025                                       -- bladets kollisionsyta ar 5 cm tjock kring eggens linje och tar i sa mycket tidigare
 local gap = {}
 local SENSOR = { left = "sense_l", right = "sense_r" }
-local function endGround(name)
+endGround = function(name)
     if not pcall then return nil end
     local ok, h = pcall(function() return machine.body(SENSOR[name]):height() end)
     return ok and finite(h) and math.abs(h) < 3 and h or nil
@@ -691,7 +753,7 @@ end
 local function display(live, dt)
     local h, s = 0, 0
     if live and level.error then h = level.pins and 2 or 1 end
-    local p = live and (load.wait and 2 or load.target and (not load.moving and 2 or load.deep and 3 or load.loose and 4 or 1)) or 0        -- 2: vantar, 3: djupgrans, 4: haller djup
+    local p = live and (load.wait and 2 or load.target and ((not load.moving or load.renew) and 2 or load.deep and 3 or load.loose and 4 or 1)) or 0        -- 2: vantar, 3: djupgrans, 4: haller djup
     if live and cross.target then
         s = cross.frame and 2 or 1
     elseif live and h == 2 and machine.grade("survey"):locked() then
@@ -764,7 +826,7 @@ local function report(name, label, text)
 end
 local function judge(dt)
     local t = load.target
-    rate("load", t, load.shown, t and not load.loose and load.shown and load.shown - t or nil, t and 0.4 * t, dt)
+    rate("load", t, load.shown, t and not load.loose and not load.renew and load.shown and load.shown - t or nil, t and 0.4 * t, dt)
     local own = auto == "height" and level.y and level.error
     rate("height", own and level.moved or nil, 0, own and 1000 * own, 15, dt)
     local c = cross.on and cross.target or nil
@@ -862,6 +924,7 @@ local function passEnd()
     pass.fall = cross.on and cross.target or math.floor(now / CROSS_STEP + 0.5) * CROSS_STEP
     pass.fall = math.max(-CROSS_MAX, math.min(CROSS_MAX, pass.fall))
     pass.mode, pass.target = auto, load.target
+    load.saved = load.tools
     auto, cross.on, cross.mine = nil, nil, nil
     pass.phase, pass.time, pass.hand, pass.top, pass.still, pass.told = "up", 0, false, nil, 0, false
     say(string.format("DRAG KLART: ringen %.0f grader, fall %.1f %%", a, 100 * math.abs(pass.fall)))

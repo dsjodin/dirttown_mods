@@ -50,7 +50,7 @@ Samma beräkning med givarens eget läge som mätpunkt ger 119 och 96 cm fel. M�
 | Uppe | 1555 N | 5585 N |
 | Nere i grus | 3108 till 4326 N | 6368 till 8952 N |
 
-Mittbladet kan inte ha skurit i de tre mellersta raderna. Troligast är spridaren, som ligger kvar cirka 8 m efter att mittbladet har lyfts. Vi loggade inte vilket redskap som var nere, så det är ett starkt tecken men inget bevis. Räkna med att spridare och frontblad kan störa mittbladets automatik på er 940. Det gäller även vår egen, och det har vi inte tagit hänsyn till än.
+Mittbladet kan inte ha skurit i de tre mellersta raderna. Troligast är spridaren, som ligger kvar cirka 8 m efter att mittbladet har lyfts. Vi loggade inte vilket redskap som var nere, så det är ett starkt tecken men inget bevis. Räkna med att spridare och frontblad kan störa mittbladets automatik på er 940. Vår egen hyvel mäter sedan alfa 34 om målet när spridaren eller frontbladet går ner eller upp. Det är provat i simulering, inte i spelet.
 
 **10. Separata tester per redskap?** Nej. Det är det prov vi själva skulle göra först: ett redskap nere i taget, samma mark och samma fart.
 
@@ -62,7 +62,7 @@ Mittbladet kan inte ha skurit i de tre mellersta raderna. Troligast är spridare
 
 **14. Tappad markkontakt eller uppluckrat material?** Automatiken ser inte skillnaden direkt. Faller kraften under 30 % av målet slutar den styra på kraft och går till det avstånd till marken som gällde när målet låstes. Har bladet tappat kontakten sänks det dit. Är materialet löst ligger det kvar.
 
-En svaghet är att den delen använder `moldboard:height()`, som mäter i den medföljande nollpunkten och inte vid eggen. När bladet lyfts ändras värdet nästan tre gånger så mycket som eggens höjd. Den borde byggas om till de nya givarna.
+Till och med alfa 33 använde den delen `moldboard:height()`, som mäter i den medföljande nollpunkten och inte vid eggen. När bladet lyfts ändras det värdet nästan tre gånger så mycket som eggens höjd. Sedan alfa 34 räknas djupet från hjulens plan, och givarna i bladets ändar visar bara om bladet hänger i luften.
 
 ## 3. Höjdautomatik och mätnoggrannhet
 
@@ -165,3 +165,101 @@ Den hade 29 leder varav en `articulation` (30), en `[[bogie]]` (32) och en pendl
 **47. Vilken sida lämnar materialet?** Det avgörs av bladets vinkel, inte genom att mäta materialet. Vinkeln måste passera 2 grader åt andra hållet innan sidan byts.
 
 **48. Om föraren ändrar vinkel eller sidoläge mitt i draget?** Det hanteras, eftersom spridaren följer det sparade läget för samma ställe och inte det bladet har nu. Den börjar röra sig lite i förväg, högst en halv meter, så att cylindrarna hinner fram.
+
+# Följdfrågor
+
+## Markgivarna
+
+**F1. TOML och Luau.** Vänster givare. Den högra är likadan med `origin = [1.085, 0.9, 2.865]` och `start_deg = 90`.
+
+```toml
+[[body]]
+name = "sense_l"
+part = "sense_l"
+origin = [-1.085, 0.9, 2.865]
+mass = 5
+center_of_mass = [-1.085, 0.9, 2.865]
+inertia_box = [0.18, 0.18, 0.18]
+drawn = "joint"
+shape = [{ box = [0.02, 0.02, 0.02], at = [-1.085, 0.9, 2.865], ground = false }]
+
+[[joint]]
+name = "sense_l_pin"
+kind = "hinge"
+parent = "moldboard"
+child = "sense_l"
+at = [-1.085, 0.9, 2.865]
+axis = [0, 1, 0]
+min_deg = -90.5
+max_deg = -89.5
+start_deg = -90
+
+[[ram]]
+name = "sense_l_ram"
+joint = "sense_l_pin"
+pump = "implement"
+rate_deg = 1
+relief = 100
+damping = 1.1
+```
+
+Delen `sense_l` måste också finnas i meshen. Cylindern får aldrig någon begäran, den håller bara leden stilla. Avläsningen:
+
+```lua
+local SENSOR = { left = "sense_l", right = "sense_r" }
+local function endGround(name)
+    local ok, h = pcall(function() return machine.body(SENSOR[name]):height() end)
+    return ok and h == h and math.abs(h) < 3 and h or nil
+end
+-- 0,025 = halva tjockleken på bladets kollisionslåda
+local gap = (endGround("left") or 0) - 0.025
+```
+
+I skarp kod ska ett saknat värde hanteras för sig och inte bli 0.
+
+**F2. Placering för en godtycklig punkt.** Spelet mäter vid maskinens nollpunkt, flyttad som om den satt fast i kroppen. Givaren ska alltså vridas kring en punkt `c` så att nollpunkten hamnar i mätpunkten `T`. För `T = (X, 0, Z)` och en lodrät axel blir det:
+
+| Vridning | c.x | c.z |
+|---|---|---|
+| -90° | (X - Z) / 2 | (X + Z) / 2 |
+| +90° | (X + Z) / 2 | (Z - X) / 2 |
+
+`c.y` är valfri. Kontroll med vår vänstra ände, X = 1,78 och Z = 3,95: c = (-1,085, 2,865). Samma `c` används för `origin`, `center_of_mass` och ledens `at`, och `parent` är den kropp som mätpunkten ska följa. Välj den vridning som ger bäst plats, båda ger samma mätpunkt.
+
+En lodrät axel ger alltid en mätpunkt på höjden y = 0 i modellen. Ligger er egg på en annan höjd i modellens nolläge drar man bort den skillnaden. Det är exakt när bladet är upprätt och ungefärligt när det lutar.
+
+**F3. Vinkelfel under belastning.** Uppmätt i dumpen där bladet trycker mot asfalten: under 0,01 grader i båda givarna, vilket motsvarar ungefär 0,5 mm. Hela spelrummet på 0,5 grader skulle ge 28 mm med vår hävarm på 3,2 m, så er uppskattning stämmer. Eftersom axeln är lodrät hamnar felet i sidled och inte i höjd, så länge bladet är någorlunda vågrätt. Vi har inte mätt under tung hyvling.
+
+**F4. Varför 11 mm frigång när änden tar i?** Siffran gäller en enda punkt, men bladet tar i där marken är som högst. I samma dump ligger marken på 7,654 m vid mätpunkten och 7,680 m bara 18 cm därifrån, alltså 26 mm högre. Plåten når alltså marken innan luften under mätpunkten är noll. Det är den troliga förklaringen, men kontaktpunkten finns inte i dumpen. Räkna med 1 till 2 cm osäkerhet i kontakten även om höjden i punkten stämmer på millimetern. Vi räknar änden som i marken vid 1 cm eller mindre.
+
+**F5. Löst grus på asfalt.** Inte gjort än, det måste köras i spelet. Så här går det till: ställ hyveln på plan asfalt med bladet cirka 20 cm upp och läs av VÄNSTER och HÖGER i bladvyn. Lägg ett lager löst grus under ena änden utan att flytta maskinen och läs av igen. Minskar värdet med lagrets tjocklek ser givaren gruset, annars asfalten.
+
+## Skärkraften
+
+**F6. Ett redskap åt gången.** Inte kört än, men alfa 34 har en mätrad för det. Med spridaren i HAND och all automatik av visas var femte sekund till exempel `KRAFT MITT: 3.10 TOPP 6.20 KN`, med de redskap som är nere, medelkraften och den högsta.
+
+**F7. Summa, största värdet eller något annat?** Det går att avgöra med samma mätrad: mät A ensamt, B ensamt och sedan båda, i orört grus med samma fart och djup.
+
+| Båda nere ger ungefär | Då är det |
+|---|---|
+| A + B | en summa |
+| det största av A och B | största värdet |
+| medelvärdet av A och B | ett medel |
+
+Spridaren går i material som mittbladet redan har flyttat. Kör därför frontblad och mittblad mot varandra också, och upprepa några gånger eftersom kraften kommer i stötar.
+
+## Höjdautomatiken
+
+**F8. En givare som ser den nyss bearbetade ytan?** Ja, då finns risken. Håller man ett visst djup under en yta som man själv har skurit flyttas referensen nedåt hela tiden. Vi hanterar det så här:
+
+- Höjdautomatiken använder en fast linje i världen och läser aldrig av marken som referens.
+- Konstanttrycket räknar djupet från hjulens plan. Givaren används bara för att avgöra om bladet hänger i luften.
+- Referensen flyttas först när bladet har varit mer än 3 cm fritt i en halv meter, eftersom marken under det då är obearbetad.
+
+Helt fritt från problemet är det inte. Bakhjulen går på den bearbetade ytan, så hjulens plan påverkas också, men mindre och långsammare.
+
+**F9. Givare framför eggen?** Det är en bra lösning och troligen bättre än vår, men vi har inte byggt den. Med formeln i F2 läggs mätpunkten till exempel en halv meter framför eggen, med framramen som `parent` så att den inte följer bladets rörelser. Tre saker att tänka på:
+
+- Avläsningen ska sparas med körsträckan och användas när eggen når dit, annars reagerar bladet för tidigt.
+- Vallen framför bladet kan störa om givaren ser löst grus. Därför bör F5 besvaras först.
+- Varje givare kostar en av 32 platser. Vår hyvel är redan full, så där måste något annat tas bort.

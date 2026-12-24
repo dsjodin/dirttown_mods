@@ -242,7 +242,7 @@ def test_script():
     def pressed(n): assert n in ctl, n; return n in pr
     lua.globals().machine = lua.table_from({"ram": ram, "lever": lever, "forward_speed": lambda: speed[0], "cut_force": lambda: F[0], "pressed": pressed, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: occ[0], "toast": lambda t: (reports if t.startswith("BETYG") else said).append(t), "body": body, "grade": grade, "joint": lambda n: J[n]})
     src = open(os.path.join(D, "work.luau")).read(); assert "local SAY_GAP = 1.1\n" in src
-    lua.execute(src.replace("local SAY_GAP = 1.1", "local SAY_GAP = 0") + "\nfunction cross_get() return cross.on == true end\nfunction cross_set(m) cross.on = m end\nfunction load_get() return load.target end\nfunction auto_get() return auto end\nfunction auto_set(m) auto = m end"); Levers.lua = lua.globals(); step = lua.globals().step
+    lua.execute(src.replace("local SAY_GAP = 1.1", "local SAY_GAP = 0") + "\nfunction cross_get() return cross.on == true end\nfunction cross_set(m) cross.on = m end\nfunction load_get() return load.target end\nfunction auto_get() return auto end\nfunction gss_auto() return gss.auto end\nfunction gss_set(m) gss.auto = m end\nfunction auto_set(m) auto = m end"); Levers.lua = lua.globals(); step = lua.globals().step
     def go(n=1):
         for _ in range(n):
             step(1 / 60)
@@ -343,13 +343,14 @@ def test_script():
     run[0] = False; assert not screen()[0], "displayen ska slackna med motorn"; run[0] = True; lev.clear(); go(3)
     assert {n for n in names if n.startswith("hud_")} == {n for n in turn if n.startswith("hud_")}, "alla tecken ska styras"
     # konstanttryck: kraften vaxer med djupet, marken gungar och har ojamn hardhet, matvardet brusar
-    def press(bite, lag, target=30, seconds=25, hard=lambda s_: 1.0, start=.0, wave=.01, ground=None, bursts=None):
+    def press(bite, lag, target=30, seconds=25, hard=lambda s_: 1.0, start=.0, wave=.01, ground=None, bursts=None, tool=None):
         """bite: skardjup i m som ger malkraften. Returnerar kraften i kN och djupet"""
-        rng = np.random.default_rng(1); q = bursts(int(seconds * 60), rng) if bursts else None; lev.clear(); go(3); J["height"] = 0.0; speed[0] = 1.5; F[0] = 1000.0 * target; H[0] = ground and .34 - min(bite, .02); go(240); lev["load_auto"] = 1; go(170); assert num_target() == target, said
+        rng = np.random.default_rng(1); q = bursts(int(seconds * 60), rng) if bursts else None; lev.clear(); go(3); J["height"] = -math.degrees((bite if bite < 1 else .02) / arm); speed[0] = 1.5; F[0] = 1000.0 * target; H[0] = ground and .025; go(240); lev["load_auto"] = 1; go(170); assert num_target() == target, said
         depth, vel, out = start, 0.0, []
         for i in range(int(seconds * 60)):
-            s_ = 1.5 * i / 60; under = depth + wave * math.sin(2 * math.pi * s_ / 8) - (ground(s_) if ground else 0); H[0] = ground and .34 - under
-            F[0] = 1000 * target * hard(s_) * max(0, under) / bite * (q[i] if bursts else 1 + .15 * rng.standard_normal())
+            s_ = 1.5 * i / 60; under = depth + wave * math.sin(2 * math.pi * s_ / 8) - (ground(s_) if ground else 0); H[0] = ground and .025 + max(0, -under)       # givarna ser den nyss skurna ytan
+            extra_ = tool(s_) if tool else 0.0
+            F[0] = 1000 * extra_ + 1000 * target * hard(s_) * max(0, under) / bite * (q[i] if bursts else 1 + .15 * rng.standard_normal())
             J["height"] = -math.degrees(depth / arm); go(); vel += (R["mid_raise"].u * k - vel) / 60 / lag; depth -= vel / 60; out.append((1e-3 * 1000 * target * hard(s_) * max(0, under) / bite, depth))
         return np.array(out)
     def num_target(): return float(re.search(r"KONSTANTTRYCK ([\d.]+) KN", [t for t in said if t.endswith("KN")][-1])[1])
@@ -358,9 +359,18 @@ def test_script():
             o = press(bite, lag, wave=wave); r = o[600:, 0] / 30; print("   konstanttryck, mal 30 kN vid %2.0f mm djup, hydraulik %.2f s: %2.0f-%2.0f kN" % (1000 * bite, lag, *(30 * np.percentile(r, (2.5, 97.5)))))
             assert .55 < np.percentile(r, 2.5) and np.percentile(r, 97.5) < 1.55, (bite, lag); assert abs(r.mean() - 1) < .12
     o = press(.03, .1, hard=lambda s_: 1.0 if s_ < 20 else 2.0); assert abs(o[-300:, 0].mean() / 30 - 1) < .12 and o[-300:, 1].mean() < .7 * o[600:780, 1].mean(), "hardare mark: bladet ska ga grundare"
-    o = press(9.0, .1); assert .1 < o[-1, 1] < .16, ("los mark: djupet ska begransas", o[-1])
+    o = press(9.0, .1); assert .005 < o[-1, 1] < .035, ("lost grus utan givare: hall djupet mot hjulens plan", o[-1])
     flat = lambda s_: 0.0
     o = press(9.0, .1, ground=flat); assert .005 < o[-1, 1] < .035, ("lost grus: hall djupet fran nar malet lastes, 2 cm", o[-1]); assert "pdepth" in left()[0]; go(700); assert any("LOST GRUS" in t for t in reports), reports
+    # spridaren gar ner efter 8 m och lagger till 2 kN: malet ska matas om, inte lyfta mittbladet
+    def gss(s_): J["rear_lift"] = 1.0 if s_ > 8 else 18.0; return 2.0 if s_ > 8 else 0.0
+    J["rear_lift"] = 18.0; said.clear(); o = press(.03, .1, target=4, ground=flat, tool=gss); J["rear_lift"] = 18.0; print("   spridaren ner, 4 + 2 kN: mittbladet %.1f kN fore, %.1f efter" % (o[200:310, 0].mean(), o[-300:, 0].mean()))
+    assert abs(o[-300:, 0].mean() / 4 - 1) < .2 and any("NYTT MAL MED MITT" in t and "GSS" in t for t in said), (o[-1], said[-5:])
+    # matraden for prov med ett redskap at gangen: bara med spridaren i HAND och automatiken av
+    lev.clear(); go(400); auto_ = lev.lua.gss_auto(); lev.lua.gss_set(False); said.clear(); F[0] = 2500.0; speed[0] = 1.5; J.update(height=5.0, front_lift=20.0, rear_lift=1.0); H[0] = .5; go(700); assert any(t.startswith("KRAFT GSS: 2.50 TOPP 2.50") for t in said), said
+    said.clear(); J.update(rear_lift=18.0); H[0] = .02; go(700); assert any(t.startswith("KRAFT MITT: 2.50") for t in said), said
+    said.clear(); H[0] = .5; go(700); assert any(t.startswith("KRAFT INGET NERE") for t in said), said
+    lev.lua.gss_set(auto_); J.update(front_lift=0.0); go(3); said.clear(); go(700); assert not any("KRAFT" in t for t in said), said
     dip = lambda s_: .16 * min(1, max(0, s_ - 12) / 4)
     # spelets matvarden: kraften kommer i stotar, i medel 3 kN och toppar pa dubbla
     def bursts(n, rng):
