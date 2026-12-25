@@ -91,7 +91,7 @@ START = {j[0]: float(j[8]) for j in JOINTS}; LIM = {j[0]: j[6:8] for j in JOINTS
 class Digger:
     """maskinen som work.luau och cab.luau ser den. Skopans lage raknas har med egna matriser, inte skriptets formler"""
     def __init__(self, tool="grop", ground=None, lag=.18):
-        self.q = dict(START); self.v = {}; self.u = {}; self.lev = {}; self.hit = set(); self.toast = []; self.turn = {}; self.base = ground or [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; self.lag = lag; self.at = (3.0, 41.7, -8.0)
+        self.q = dict(START); self.v = {}; self.u = {}; self.lev = {}; self.hit = set(); self.toast = []; self.turn = {}; self.base = ground or [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; self.lag = lag; self.at = (3.0, 41.7, -8.0); self.seat = True
         self.rate = {r["name"][:-4] if r["name"].endswith("_ram") else "show_" + r["name"][5:]: r["rate_deg"] for r in doc["ram"]}; self.names = {r["name"]: r["joint"] for r in doc["ram"]}
         hook = [-x for x in toml("ec300_" + tool)["hooks"]["offset"]]; self.edge = [[p[k] - hook[k] + BAR[k] for k in range(3)] for p in {tuple(round(x, 3) for x in p) for p in load("ec300_" + tool)[0]["bucket"]}]
         self.work, self.cab = lua("work.luau", self.env), lua("cab.luau", self.env)
@@ -101,7 +101,7 @@ class Digger:
             R_, o = self.frame()[n]; return L_.table_from({"position": lambda s: v(o), "up": lambda s: v([r[1] for r in R_]), "forward": lambda s: v([r[2] for r in R_])})
         def ram(n): j = self.names[n]; return L_.table_from({"ask": lambda s, u, k=1: self.u.__setitem__(j, u)})
         def pressed(n): h = n in self.hit; self.hit.discard(n); return h
-        return {"body": body, "ram": ram, "pressed": pressed, "lever": lambda n: self.lev.get(n, 0.0), "joint": lambda n: self.q[n], "toast": self.toast.append, "running": lambda: True, "hands": lambda: None, "joint_ask": lambda n: self.u.get(n, 0.0), "part": parts_env(L_, self.turn)}
+        return {"body": body, "ram": ram, "pressed": pressed, "lever": lambda n: self.lev.get(n, 0.0), "joint": lambda n: self.q[n], "toast": self.toast.append, "running": lambda: True, "occupied": lambda: self.seat, "hands": lambda: None, "joint_ask": lambda n: self.u.get(n, 0.0), "part": parts_env(L_, self.turn)}
     def frame(self):
         F = {"chassis": (self.base, self.at)}
         for n, kind, p, c, at, ax, *_ in JOINTS:           # kroppens ritpunkt flyttas med: x -> o + R (x - ritpunkt)
@@ -238,6 +238,53 @@ def test_square():
     d = Digger(); d.go(.8, tilt_ctrl=1); d.go(1.5); d.press("depth_zero"); zero = d.low(); d.press("depth_stop")
     while d.number("g") != 5: d.go(.1, depth_goal=-1); d.go(.2)
     d.go(4, boom_ctrl=-.6); d.hit.add("tool_square"); y = d.go(16); assert zero - .05 - min(y) < .02 and any("RAK" in t for t in d.toast), (zero - min(y), d.toast)
+
+
+def test_self():
+    """sjalvtestet (T): hela serien i luften, kand gungning mats ratt, avbryts av spak, tangent och tom stol, och forarens djup kommer tillbaka"""
+    import re
+    def run(d, wobble=lambda t: 0.0, most=75):
+        said = []; low = 1e9; d.toast.clear(); d.hit.add("self_test")
+        for i in range(most * 60):
+            d.base = rmat((1, 0, 0), wobble(i / 60)); n = len(d.toast); y = d.go(1 / 60); low = min(low, y[0] - d.at[1]) if y else low
+            if len(d.toast) > n: said.append((i / 60, d.toast[-1]))
+            if said and said[-1][1] == "TEST KLART": break
+        return said, low
+    num = lambda said, name, key: float(next(re.search(key + r" ([\d.]+)", t).group(1) for _, t in said if t.startswith("TEST %s:" % name) and key in t))
+    d = Digger(lag=.4); d.go(.5, boom_ctrl=.5); d.go(1); d.press("depth_zero"); d.go(.1, depth_goal=1); d.go(1.2); goal = d.number("g"); a = d.number("d")
+    said, low = run(d, lambda t: .3 * math.sin(2 * math.pi * 1.5 * t)); text = [t for _, t in said]
+    assert text[0].startswith("TEST STARTAR") and "STARTLAGET NATT" in text[1] and text[-1] == "TEST KLART", text; assert low > .15, low
+    assert all(b[0] - a_[0] >= 1 for a_, b in zip(said, said[1:])) and max(map(len, text)) <= 50, text
+    for n in ("VILA", "BOM", "STICKA", "SVANG", "SVANG TILLBAKA", "DJUP"): assert abs(num(said, n, "GUNG") - .6) < .02 and abs(num(said, n, "KVAR") - .6) < .02 and any(t.startswith("TEST %s: SKOPA" % n) and "EJ STILL" in t for t in text), (n, text)
+    d.base = rmat((1, 0, 0), 0); d.go(1); assert d.number("g") == goal and "s_1" in d.lit(), "forarens nolla och maldjup ar kvar"
+    d.go(2, boom_ctrl=1); assert d.u["boom"] > .95, "spakarna ar fria igen"
+    for what in ("spak", "larv", "tangent", "samma", "stol"):
+        d = Digger(); d.hit.add("self_test"); d.go(3); assert any(abs(d.u[k]) > .05 for k in ("boom", "arm", "curl", "tilt"))
+        if what == "spak": d.go(1.2, arm_ctrl=-.5); assert d.u["arm"] < -.4, "foraren styr direkt"
+        elif what == "larv": d.go(.1, track_l=.5)
+        elif what == "stol": d.seat = False
+        else: d.hit.add("depth_zero" if what == "tangent" else "self_test")
+        d.go(3); assert any("AVBRUTET" in t for t in d.toast) and all(d.u[k] == 0 for k in ("boom", "arm", "curl", "tilt", "slew")), (what, d.toast)
+    d = Digger(); d.hit.add("self_test"); d.go(.5, boom_ctrl=.5); d.go(2); assert any("SLAPP" in t for t in d.toast) and not any("STARTAR" in t for t in d.toast)
+    print("   hela serien %.0f s, skopan minst %.2f m over marken, 0.60 graders gungning mats till %.2f" % (said[-1][0], low, num(said, "BOM", "GUNG")))
+
+
+def test_budget():
+    """spelet stoppar skriptet vid 10000 avbrott per steg. Anrop, returer och loopvarv raknas har, med marginal for flera steg i rad"""
+    d = Digger(lag=.4); L_ = d.work; load_ = L_.load or L_.loadstring
+    load_("""local n, last, was = 0, 0, nil; local plain = step
+        function meter() local m = most; most = 0; return m end; most = 0
+        function step(dt) n = 0; debug.sethook(function(e, line)
+            if e == "line" then local f = debug.getinfo(2, "f").func; if f == was and line <= last then n = n + 1 end; last, was = line, f else n = n + 1 end
+        end, "crl"); plain(dt); debug.sethook(); most = math.max(most, n) end""")()
+    peak = {}
+    for t in ("grop", "planering", "balk"):
+        d.go(1, boom_ctrl=.4); d.go(1); d.press("depth_zero"); L_.meter(); d.go(.5); peak[t, "fri"] = L_.meter()
+        d.press("depth_stop"); d.go(2, boom_ctrl=-1, arm_ctrl=.5); d.go(1, bucket_ctrl=-1, arm_ctrl=-.5, tilt_ctrl=1); peak[t, "stopp"] = L_.meter()
+        d.go(1.5, boom_ctrl=1); d.press("depth_stop"); d.press("flat_floor"); d.go(1, arm_ctrl=-1); d.press("flat_floor"); peak[t, "plan"] = L_.meter(); d.press("depth_tool")
+    d.go(2); d.toast.clear(); d.hit.add("self_test")
+    while not any("BOM: SKOPA" in t for t in d.toast): d.go(1); assert not any("AVBR" in t for t in d.toast)
+    peak["test"] = L_.meter(); print("   som mest %d avbrott per steg" % max(peak.values())); assert max(peak.values()) < 2000, peak
 
 
 def test_names():

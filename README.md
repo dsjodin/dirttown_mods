@@ -118,9 +118,9 @@ Kräver Python 3.13 med `bpy` (Blender) och `lupa`.
 
 Alla mått, massor, leder och cylindrar finns i `src/fg2428/spec.py`. Filerna i `mods/` är genererade.
 
-## Volvo EC300 med engcon EC333 (alfa 16)
+## Volvo EC300 med engcon EC333 (alfa 18)
 
-Bandgrävare med larver, sväng, bom, sticka, skoplänkage och tiltrotator, och tre redskap som egna föremål: grävskopa 1,5 m, planeringsskopa 2,2 m och avjämningsbalk 3,0 m. Laddar och går att köra i spelet. Djupmätning och djupstopp är inte provade i spelet än.
+Bandgrävare med larver, sväng, bom, sticka, skoplänkage och tiltrotator, och tre redskap som egna föremål: grävskopa 1,5 m, planeringsskopa 2,2 m och avjämningsbalk 3,0 m. Laddar och går att köra i spelet. Djupstoppet är provat i spelet med självtestet, i luften: skäret stannade 1,0 cm över målet. Det är inte provat vid grävning.
 
 | Rörelse | Tangent | Spak |
 |---|---|---|
@@ -138,8 +138,19 @@ Bandgrävare med larver, sväng, bom, sticka, skoplänkage och tiltrotator, och 
 | Djupstopp av och på | 9 | Knapp 5, höger spak |
 | Måldjup, 5 cm djupare eller grundare | Page Down/Page Up | Hatt ner/upp, höger spak |
 | Välj redskap för mätningen | 8 | Knapp 6, höger spak |
+| Självtest, starta och avbryt | T | |
 
 Djupet är skärets lägsta punkt under nollan, som är en höjd i världen och gäller även när maskinen flyttas. Alla rörelser startar och stannar mjukt i `work.luau`, annars gungar maskinen av armens egen tyngd. Svängen går lugnare ju längre ut skopan är. Stoppet bromsar bom, sticka, skopa, tilt och rotor, men inte sväng och körning. Spelet talar inte om vilket redskap som sitter på, så det väljs med 8. Nollan försvinner när spelet laddas om.
+
+### Självtest
+
+**T** kör en bestämd serie rörelser och mäter hur maskinen gungar efter varje stopp. Det tar cirka en minut. Ställ grävaren på plan, fast mark med minst 10 meter fritt runt om, och rör inget. Minsta rörelse på ett reglage avbryter.
+
+Serien är startläge, vila, bom upp, sticka ut, sväng, sväng tillbaka och djupstopp mot ett mål 1,2 m längre ner (i luften). Resultatet visas överst och hamnar i `dirttown.log`:
+
+- **GUNG:** hur mycket överbyggnadens lutning varierar under 4 sekunder, från det att skriptet slutat ge fart. **KVAR** är samma sak under den sista sekunden. VILA visar vad som finns utan rörelse.
+- **SKOPA:** hur mycket redskapsfästet rör sig i höjdled under samma tid. Cylindrarnas eftersläpning räknas in, i simuleringen cirka 4 cm vid 0,4 s. **STILL** är tiden tills lutningen håller sig inom 0,05 grader.
+- **LAGST** och **SLUT:** skärets lägsta läge och slutläge mot målet. Höjden är skriptets egen beräkning.
 
 - `src/ec300/spec.py`: mått, leder och cylindrar. `check_geometry.py` jämför med Volvos tabell, `check_stability.py` räknar på om ledkedjan håller ihop med full skopa.
 - `src/ec300/build.py` och `tools.py`: bygger maskinens och redskapens `.mesh`.

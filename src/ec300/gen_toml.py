@@ -4,7 +4,7 @@ import bpy  # noqa: laddas fore mathutils
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
 from spec import *
 from tools import SHELL, PLAN, bk
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 16
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 18
 f = lambda v: (("%.4f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v).lower() if isinstance(v, bool) else str(v)).replace("-0,", "0,") if v != 0 or isinstance(v, bool) else "0"
 arr = lambda t: "[" + ", ".join(f(float(x)) for x in t) + "]"
 def pivots(path):
@@ -91,6 +91,7 @@ control("depth_goal", "Target depth", "axis", "PageDown / PageUp", ("shallower",
 control("depth_tool", "Depth: which tool", "press", "8", stick="right button 6")
 control("flat_floor", "Flat floor on/off", "press", "7", stick="right button 8")
 control("tool_square", "Straighten tilt and rotor", "press", "Home", stick="right button 7")
+control("self_test", "Self test (keep clear)", "press", "T")
 control("range", None, "select", positions=(.35, .643, 1.0), start=2)
 control("lock", "Attachment lock", "press", "Y", stick="right button 3")
 table("bracket", body=q("head"), bar=BAR, curl=q("grip_ram"), release='{ joint = "arm", min_deg = %d }' % (JOINTS[4][6] - 4), lock=q("lock.value"), lock_reach=.45, assist_s=.5, ask_reach=5.0, keep_reach=10.0)

@@ -22,10 +22,15 @@ local st = { tool = 1, goal = 100, stop = false, zero = nil, held = 0, near = fa
 
 local function finite(n) return type(n) == "number" and n == n and math.abs(n) < math.huge end
 local function clamp(n, a, b) return math.max(a, math.min(b, n)) end
-local function lever(name)
+local test = { rows = {} }                               -- sjalvtestet, langre ner. test.lev ersatter forarens spakar medan det gar
+local function hand(name)                                -- forarens egen spak
     local v = machine.lever(name)
     if not finite(v) or math.abs(v) < 0.035 then return 0 end
     return clamp(v, -1, 1)
+end
+local function lever(name)
+    if test.lev then return test.lev[name] or 0 end
+    return hand(name)
 end
 
 -- Mjuk start och mjukt stopp: farten foljer spaken utan ryck. De tva sista talen ovan ar hur snabbt (1/s) vid start och stopp.
@@ -54,25 +59,11 @@ end
 local note = { wait = 0 }
 local function talk(dt)
     note.wait = math.max(0, note.wait - dt)
+    if not note.text and note.wait == 0 and test.rows[1] then note.text = table.remove(test.rows, 1) end
     if note.text and note.wait == 0 then
         if machine.toast then machine.toast(note.text) end
         note.text, note.wait = nil, 1.1
     end
-end
-
--- Vridning kring en axel genom o: i sidovyn (x), kring skopans langdaxel (z) eller lodrat (y).
-local function about(p, o, axis, deg)
-    local a = math.rad(deg)
-    local c, s = math.cos(a), math.sin(a)
-    local x, y, z = p[1] - o[1], p[2] - o[2], p[3] - o[3]
-    if axis == "x" then
-        y, z = y * c - z * s, y * s + z * c
-    elseif axis == "y" then
-        x, z = x * c + z * s, z * c - x * s
-    else
-        x, y = x * c - y * s, x * s + y * c
-    end
-    return { x + o[1], y + o[2], z + o[3] }
 end
 
 -- Kedjan utifran och in. sign: ledens axel ar minus x, plus x, plus z och minus y.
@@ -106,17 +97,55 @@ local function clock(q, dt)
     end
 end
 
--- Punktens plats i overbyggnadens axlar, och hur den ror sig nar varje led vrids en grad.
-local function follow(p, q)
-    local slopes = {}
-    for i, link in ipairs(CHAIN) do
-        p = about(p, link[2], link[3], q[i])
-        for k = 1, i - 1 do slopes[k] = about(slopes[k], { 0, 0, 0 }, link[3], q[i]) end
-        local r = math.rad(link[4])
-        local x, y, z = p[1] - link[2][1], p[2] - link[2][2], p[3] - link[2][3]
-        slopes[i] = link[3] == "x" and { 0, -z * r, y * r } or link[3] == "y" and { z * r, 0, -x * r } or { -y * r, x * r, 0 }
+-- Spelet stoppar skriptet efter 10000 avbrott per steg: varje loopvarv, anrop och retur raknas. Darfor ar raknandet harifran till
+-- och med brake utskrivet, utan sma funktioner och inre loopar over skopans punkter. tests/test_ec300.py, test_budget, vaktar det.
+-- Lodlinjen foljs inat genom kedjan i stallet for att varje punkt foljs utat: a, b, c ar hur mycket hojden andras per meter i x, y, z,
+-- och d ar resten. Raden for led k sager detsamma om hojdandringen per grad i den leden.
+local TURN = { { 1, 1, 1, 1, 1 }, { 1, 1, 1, 1, 1 } }   -- cos och sin for varje led i det har steget
+local function trace(q, lx, ly, lz)
+    local cs, sn, rows = TURN[1], TURN[2], {}
+    for i = 1, 5 do
+        local r = math.rad(q[i])
+        cs[i], sn[i] = math.cos(r), math.sin(r)
     end
-    return p, slopes
+    -- lodlinjen (a, b, c) sedd fran varje led, inifran och ut
+    local a, b, c, d = lx, ly, lz, 0
+    for i = 5, 1, -1 do
+        local link, co, si = CHAIN[i], cs[i], sn[i]
+        local o, axis, g = link[2], link[3], math.rad(link[4])
+        local ox, oy, oz = o[1], o[2], o[3]
+        -- hojden efter vridningen = a x' + b y' + c z' + d. Derivatan per grad: samma vrids 90 grader till
+        local na, nb, nc, ta, tb, tc
+        if axis == "x" then
+            na, nb, nc = a, b * co + c * si, c * co - b * si
+            ta, tb, tc = 0, nc * g, -nb * g
+        elseif axis == "y" then
+            na, nb, nc = a * co - c * si, b, a * si + c * co
+            ta, tb, tc = -nc * g, 0, na * g
+        else
+            na, nb, nc = a * co + b * si, b * co - a * si, c
+            ta, tb, tc = nb * g, -na * g, 0
+        end
+        d = d + (a - na) * ox + (b - nb) * oy + (c - nc) * oz
+        -- raderna for lederna narmare maskinen ska ocksa ga genom den har vridningen
+        for k = 5, i + 1, -1 do
+            local w = rows[k]
+            local wa, wb, wc = w[1], w[2], w[3]
+            local xa, xb, xc
+            if axis == "x" then
+                xa, xb, xc = wa, wb * co + wc * si, wc * co - wb * si
+            elseif axis == "y" then
+                xa, xb, xc = wa * co - wc * si, wb, wa * si + wc * co
+            else
+                xa, xb, xc = wa * co + wb * si, wb * co - wa * si, wc
+            end
+            w[4] = w[4] + (wa - xa) * ox + (wb - xb) * oy + (wc - xc) * oz
+            w[1], w[2], w[3] = xa, xb, xc
+        end
+        rows[i] = { ta, tb, tc, -(ta * ox + tb * oy + tc * oz) }
+        a, b, c = na, nb, nc
+    end
+    return { a, b, c, d }, rows
 end
 
 -- Skarets lagsta punkt i varlden, och for varje punkt hojden foljd av hojdandringen per grad for varje led.
@@ -130,27 +159,29 @@ local function survey(dt)
     end)
     if not ok or not finite(height) then return nil end
     -- varldens lodlinje i overbyggnadens axlar: vanster = upp x framat
-    local lx, ly, lz = up.z * forward.x - up.x * forward.z, up.y, forward.y
-    local function rise(v) return v[1] * lx + v[2] * ly + v[3] * lz end
-    -- Allt ar linjart i punktens plats: rakna for stiftet och en meter at varje hall, resten ar multiplikation.
-    local function probe(dx, dy, dz)
-        local p, slopes = follow({ BAR[1] + dx, BAR[2] + dy, BAR[3] + dz }, q)
-        local out = { rise(p) }
-        for k, s in ipairs(slopes) do out[k + 1] = rise(s) end
-        return out
-    end
-    local o, x, y, z = probe(0, 0, 0), probe(1, 0, 0), probe(0, 1, 0), probe(0, 0, 1)
+    local h, r = trace(q, up.z * forward.x - up.x * forward.z, up.y, forward.y)
+    local r1, r2, r3, r4, r5 = r[1], r[2], r[3], r[4], r[5]
+    local a, b, c = h[1], h[2], h[3]
+    local a1, b1, c1, a2, b2, c2, a3, b3, c3 = r1[1], r1[2], r1[3], r2[1], r2[2], r2[3], r3[1], r3[2], r3[3]
+    local a4, b4, c4, a5, b5, c5 = r4[1], r4[2], r4[3], r5[1], r5[2], r5[3]
+    local bx, by, bz = BAR[1], BAR[2], BAR[3]
+    local o1, o2, o3 = a1 * bx + b1 * by + c1 * bz + r1[4], a2 * bx + b2 * by + c2 * bz + r2[4], a3 * bx + b3 * by + c3 * bz + r3[4]
+    local o4, o5 = a4 * bx + b4 * by + c4 * bz + r4[4], a5 * bx + b5 * by + c5 * bz + r5[4]
     local low, points = math.huge, {}
     for i, e in ipairs(TOOLS[st.tool]) do
-        local v = {}
-        for k = 1, #o do v[k] = o[k] + e[1] * (x[k] - o[k]) + e[2] * (y[k] - o[k]) + e[3] * (z[k] - o[k]) end
-        v[1] = v[1] + height - o[1]
-        points[i] = v
-        low = math.min(low, v[1])
+        local x, y, z = e[1], e[2], e[3]
+        local v = height + a * x + b * y + c * z
+        points[i] = {
+            v, o1 + a1 * x + b1 * y + c1 * z, o2 + a2 * x + b2 * y + c2 * z, o3 + a3 * x + b3 * y + c3 * z,
+            o4 + a4 * x + b4 * y + c4 * z, o5 + a5 * x + b5 * y + c5 * z,
+        }
+        if v < low then low = v end
     end
     if not finite(low) then return nil end
-    local hook = follow(BAR, q)
-    return low, points, math.sqrt(hook[1] * hook[1] + hook[3] * hook[3])
+    -- fastets avstand fran svangkransens mitt: samma vag, men med x och z i stallet for lodlinjen
+    local hx, hz = trace(q, 1, 0, 0), trace(q, 0, 0, 1)
+    local rx, rz = hx[1] * bx + hx[2] * by + hx[3] * bz + hx[4], hz[1] * bx + hz[2] * by + hz[3] * bz + hz[4]
+    return low, points, math.sqrt(rx * rx + rz * rz)
 end
 
 -- Minskar bara de rorelser som for en punkt for fort mot golvet. Uppat ar alltid fritt.
@@ -158,10 +189,10 @@ end
 -- tar lyftet slut hinner den sankande cylindern annars en bit till innan den star.
 local LIFT = 0.6
 local ENDS = @ENDS@
-local function lifting(k, slope, most)
+local function lifting(k)            -- ledens fart uppat eller nedat, noll om den snart ar i andlaget
     local v, a, ends = pace[k].v * CHAIN[k][4], pace[k].at * CHAIN[k][4], ENDS[k]
     if ends and (a + v * 0.6 > ends[2] or a + v * 0.6 < ends[1]) then return 0 end
-    return clamp(v * slope, 0, most)
+    return v
 end
 local function speed(point)         -- punktens verkliga fart uppat, m/s
     local v = 0
@@ -171,27 +202,36 @@ end
 local function brake(want, points, floor)
     local asked = {}
     for i = 1, #MOVES do asked[i] = want[i] end
+    -- rorelse 1 till 5 ar bom, sticka, skopa, tilt och rotor, och de ligger pa plats 6 till 2 i punkten (ORDER)
+    local v1, v2, v3 = pace[5].v * CHAIN[5][4], pace[4].v * CHAIN[4][4], pace[3].v * CHAIN[3][4]
+    local v4, v5 = pace[2].v * CHAIN[2][4], pace[1].v * CHAIN[1][4]
+    local l1, l2, l3, l4, l5 = lifting(5), lifting(4), lifting(3), lifting(2), lifting(1)
     for _ = 1, 4 do
         local share, tight = { 1, 1, 1, 1, 1 }, false
+        local w1, w2, w3 = want[1] * MOVES[1][3], want[2] * MOVES[2][3], want[3] * MOVES[3][3]
+        local w4, w5 = want[4] * MOVES[4][3], want[5] * MOVES[5][3]
         for _, point in ipairs(points) do
-            local allowed = math.max(CREEP, (point[1] + math.min(0, speed(point)) * LEAD - floor - EARLY) / SOFT)
-            local down, up, part = 0, 0, {}
-            for i, move in ipairs(MOVES) do
-                local k = ORDER[move[1]]
-                part[i] = want[i] * move[3] * point[1 + k]
-                if part[i] < 0 then
-                    down = down - part[i]
-                else
-                    up = up + lifting(k, point[1 + k], part[i])
-                end
-            end
-            up = math.min(up, LIFT)
+            local p1, p2, p3, p4, p5 = point[6], point[5], point[4], point[3], point[2]
+            local fall = v1 * p1 + v2 * p2 + v3 * p3 + v4 * p4 + v5 * p5
+            local allowed = (point[1] + (fall < 0 and fall or 0) * LEAD - floor - EARLY) / SOFT
+            if allowed < CREEP then allowed = CREEP end
+            local down, up = 0, 0
+            local d1, d2, d3, d4, d5 = w1 * p1, w2 * p2, w3 * p3, w4 * p4, w5 * p5
+            local u1, u2, u3, u4, u5 = l1 * p1, l2 * p2, l3 * p3, l4 * p4, l5 * p5
+            if d1 < 0 then down = down - d1 elseif u1 > 0 then up = up + (u1 < d1 and u1 or d1) end
+            if d2 < 0 then down = down - d2 elseif u2 > 0 then up = up + (u2 < d2 and u2 or d2) end
+            if d3 < 0 then down = down - d3 elseif u3 > 0 then up = up + (u3 < d3 and u3 or d3) end
+            if d4 < 0 then down = down - d4 elseif u4 > 0 then up = up + (u4 < d4 and u4 or d4) end
+            if d5 < 0 then down = down - d5 elseif u5 > 0 then up = up + (u5 < d5 and u5 or d5) end
+            if up > LIFT then up = LIFT end
             if down > allowed + up + 1e-4 then
                 tight = true
                 local s = (allowed + up) / down
-                for i = 1, #MOVES do
-                    if part[i] < 0 then share[i] = math.min(share[i], s) end
-                end
+                if d1 < 0 and s < share[1] then share[1] = s end
+                if d2 < 0 and s < share[2] then share[2] = s end
+                if d3 < 0 and s < share[3] then share[3] = s end
+                if d4 < 0 and s < share[4] then share[4] = s end
+                if d5 < 0 and s < share[5] then share[5] = s end
             end
         end
         for i = 1, #MOVES do want[i] = want[i] * share[i] end
@@ -370,11 +410,160 @@ local function level(want, points, dt)
     want[1], want[2], want[3] = clamp(b / MOVES[1][3], -1, 1), a / MOVES[2][3], clamp(c / MOVES[3][3], -1, 1)
 end
 
+-- Sjalvtest (T): samma rorelser varje gang, sa att tva versioner gar att jamfora i loggen. Avbryts sa fort foraren ror nagot.
+-- GUNG ar hur mycket overbyggnaden lutar fram och tillbaka fran det att skriptet slutat ge fart, KVAR detsamma under den sista
+-- sekunden, SKOPA hur mycket redskapsfastet ror sig i hojdled och STILL nar lutningen stannat inom REST grader fran slutlaget.
+-- Djupstoppet provas i luften, 1,2 m under dar skopan ar da.
+local HANDS = { "swing", "arm_ctrl", "boom_ctrl", "bucket_ctrl", "tilt_ctrl", "rotor_ctrl", "track_l", "track_r", "depth_goal" }
+local KEYS = { "self_test", "depth_zero", "depth_stop", "depth_tool", "flat_floor", "tool_square", "lock" }
+local WATCH, REST, DROP = 4, 0.05, 1.2                   -- s, grader, m
+local PLAN = {
+    { pose = { boom = 8 }, least = true },               -- forst upp, sa att skopan gar fritt nar resten rattas
+    { pose = { boom = 8, arm = 0, curl = 0, tilt = 0 } },
+    { pose = { boom = 3, arm = 0, curl = 0, tilt = 0 } },
+    { name = "VILA", time = 2 },
+    { name = "BOM", lever = "boom_ctrl", push = 1, time = 1.0 },
+    { name = "STICKA", lever = "arm_ctrl", push = 1, time = 0.8 },
+    { name = "SVANG", lever = "swing", push = 1, time = 1.2 },
+    { name = "SVANG TILLBAKA", lever = "swing", push = -1, time = 1.2 },
+    { name = "DJUP", lever = "boom_ctrl", push = -1, time = 10, depth = true },
+}
+local AXES = { { "boom", "boom_ctrl", 14 }, { "arm", "arm_ctrl", 27 }, { "curl", "bucket_ctrl", 50 }, { "tilt", "tilt_ctrl", 26 } }
+
+local function testRow(text) test.rows[#test.rows + 1] = text end
+local function testEnd(text)
+    if test.old then st.zero, st.goal, st.stop = test.old[1], test.old[2], test.old[3] end
+    test.lev, test.old, test.log, test.freed, test.mark = nil, nil, nil, nil, nil
+    if text then note.text = text end
+end
+local function testNext()
+    test.at, test.time, test.calm, test.log = test.at + 1, 0, 0, nil
+    test.lev = {}
+end
+local function idle()                                    -- skriptet ger ingen fart langre
+    for _, f in pairs(flow) do
+        if f.u ~= 0 or f.v ~= 0 then return false end
+    end
+    return true
+end
+local function side(cm) return string.format("%.1f CM %s MALET", math.abs(cm), cm < 0 and "UNDER" or "OVER") end
+-- Yttervardena samlas under matningen, sa att sammanstallningen inte blir ett enda tungt steg.
+local function watch(x, z, y, t)
+    local log = test.log
+    log[#log + 1] = { x, z, t }
+    for i = t >= WATCH - 1 and 2 or 1, 1, -1 do          -- 1 ar hela matningen, 2 den sista sekunden
+        local b = test.box[i]
+        if not b then
+            test.box[i] = { x, x, z, z, y, y, x, z, 1 }
+        else
+            if x < b[1] then b[1] = x elseif x > b[2] then b[2] = x end
+            if z < b[3] then b[3] = z elseif z > b[4] then b[4] = z end
+            if y < b[5] then b[5] = y elseif y > b[6] then b[6] = y end
+            b[7], b[8], b[9] = b[7] + x, b[8] + z, b[9] + 1
+        end
+    end
+end
+local function report(part)
+    local all, tail = test.box[1], test.box[2]
+    local mx, mz, still = tail[7] / tail[9], tail[8] / tail[9], 0
+    for _, r in ipairs(test.log) do
+        local x, z = r[1] - mx, r[2] - mz
+        if x * x + z * z > REST * REST then still = r[3] end
+    end
+    testRow(string.format("TEST %s: GUNG %.2f GRADER, KVAR %.2f", part.name, math.sqrt((all[2] - all[1]) ^ 2 + (all[4] - all[3]) ^ 2), math.sqrt((tail[2] - tail[1]) ^ 2 + (tail[4] - tail[3]) ^ 2)))
+    testRow(string.format("TEST %s: SKOPA %.1f CM, ", part.name, (all[6] - all[5]) * 100) .. (still > WATCH - 0.5 and "EJ STILL" or string.format("STILL %.1f S", still)))
+    if part.depth then
+        testRow("TEST DJUP: LAGST " .. side((test.low - test.floor) * 100))
+        testRow("TEST DJUP: SLUT " .. side((test.now - test.floor) * 100))
+    end
+end
+
+local function selfTest(low, dt)
+    local start, touched = machine.pressed("self_test"), false
+    if not test.lev and not start then return end
+    for _, n in ipairs(HANDS) do touched = touched or hand(n) ~= 0 end
+    if not test.lev then
+        if touched or not idle() then
+            note.text = "TEST: SLAPP REGLAGEN FORST"
+        elseif not low then
+            note.text = "TEST: laget saknas"
+        else
+            test.old, test.at, test.rows = { st.zero, st.goal, st.stop }, 0, {}
+            st.stop, flat.on, square.on = false, false, false
+            testNext()
+            note.text = "TEST STARTAR: " .. NAMES[st.tool] .. ". ROR INGET"
+        end
+        return true
+    end
+    touched = touched or start
+    for i = 2, #KEYS do touched = machine.pressed(KEYS[i]) or touched end
+    if touched then
+        testEnd("TEST AVBRUTET")
+        return true
+    end
+    local ok, there = pcall(function() return machine.running() and machine.occupied() end)
+    if ok and not there then return testEnd("TEST AVBRUTET: MOTORN AV ELLER TOM STOL") end
+    local good, up, high = pcall(function() return machine.body("house"):up(), machine.body("head"):position().y end)
+    if not low or not good or not finite(high) then return testEnd("TEST AVBRUTET: laget saknas") end
+
+    local part = PLAN[test.at]
+    test.time = test.time + dt
+    if part.pose then
+        local set = true
+        for _, a in ipairs(AXES) do
+            local goal, v = part.pose[a[1]], machine.joint(a[1])
+            local e = goal and goal - v or 0
+            if part.least then e = math.max(0, e) end
+            test.lev[a[2]] = clamp(e / (a[3] * 1.8), -0.6, 0.6)
+            set = set and math.abs(e) < 1
+        end
+        test.calm = set and test.calm + dt or 0
+        if test.calm > 0.5 then
+            testNext()
+            if not PLAN[test.at].pose then testRow("TEST: STARTLAGET NATT") end
+        elseif test.time > 20 then
+            testEnd("TEST AVBRUTET: KOM INTE TILL STARTLAGET")
+        end
+        return
+    end
+    if part.depth and not test.log and test.time <= dt then
+        st.zero, st.goal, st.stop = low - DROP + 1, 100, true
+        test.floor, test.low = low - DROP, low
+    end
+    if part.depth then test.low, test.now = math.min(test.low, low), low end
+    if test.log then
+        local t = test.time - test.from
+        watch(math.deg(up.x), math.deg(up.z), high, t)
+        if t >= WATCH then
+            report(part)
+            if PLAN[test.at + 1] then
+                testNext()
+            else
+                testRow("TEST KLART")
+                testEnd()
+            end
+        end
+        return
+    end
+    -- rorelsen: spaken halls sin tid, vid djupstoppet tills skaret har stannat. Sedan borjar matningen nar skriptet har bromsat klart
+    if not test.freed then
+        if part.lever then test.lev[part.lever] = part.push end
+        if part.depth then
+            if not test.mark or math.abs(low - test.mark) > 0.002 then test.mark, test.calm = low, 0 else test.calm = test.calm + dt end
+        end
+        if test.time >= part.time or part.depth and test.time > 2 and test.calm > 0.7 then test.freed, test.lev = true, {} end
+    elseif idle() then
+        test.freed, test.mark, test.log, test.box, test.from = nil, nil, {}, {}, test.time
+    end
+end
+
 function step(dt)
     if not dt or dt <= 0 then return end
     local low, points, reach = survey(dt)
-    buttons(low, dt)
-    flatKey(low)
+    if not selfTest(low, dt) and not test.lev then
+        buttons(low, dt)
+        flatKey(low)
+    end
     local want = {}
     local tilt, spin, even = straighten(dt)
     for i, move in ipairs(MOVES) do

@@ -32,6 +32,8 @@ Varje punkt är märkt:
 
 - **[Spelet]** En maskin får högst **32 tillståndsplatser**. Spelet räknar en per led (två för en av typen `articulation`), två per `[[bogie]]`, en per pendlande `[[axle]]` och en var för `[[road_drive]]` och `[[value]]`. Dolda signalleder räknas också. FG 2428 ligger på exakt 32.
 - **[Spelet]** `cab.luau` får använda **2000 avbrott per bildruta**, annars stoppas hela skriptet. Loggen säger `ran past its budget of 2000 interrupts a cab tick`. Vårt test räknar funktionsanrop och returer, inte loopvarv, så det är bara ett jämförelsetal: 1647 fungerade och 2183 stoppades. Vi ligger på cirka 1060.
+- **[Spelet]** `step` får använda **10 000 avbrott per steg**, annars stoppas hela skriptet: `ran past its budget of 10000 interrupts a step`. Luau räknar loopvarv, anrop och returer. EC300 alfa 17 stoppades så.
+- **[Tolkning]** Räknat i riktig Luau (Rust-paketet `mlua`) tog djupstoppet i alfa 16 upp till 12 400 avbrott, men skriptet stoppades i spelet i ett läge som bara tog cirka 1 700. Kanske räknas flera steg ihop när spelet hackar till och kör ikapp. Ha därför stor marginal: alfa 18 tar som mest cirka 1 100. Loopar inuti loopar över skopans punkter kostar mest.
 - **[Spelet]** `damping.angular` får vara **högst 2** (`is outside 0..2`).
 - **[Spelet]** Skärande delar (`cut`) måste vara **minst 4 cm tjocka**. Lådans halva mått får inte understiga 0,02 m. Våra skär var 2,6 cm och nekades, 5,2 cm fungerar. Det är bekräftat för `box`, inte för `profile` eller `cut.face`.
 - **[Spelet]** Meddelanden måste komma med **minst 1 sekunds** mellanrum.
@@ -215,3 +217,8 @@ Det kan ändå finnas, så skriv in det här om någon hittar det.
 - **[Spelet]** EC300 stannade 8 cm för djupt vid målet 100 cm, fast simuleringen gav en halv centimeter.
 - **[Tolkning]** Armen svarar på cirka 0,4 s i spelet, inte 0,18 s som i simuleringen. Ett stopp måste räkna med ledernas verkliga fart och kunna korrigera uppåt efteråt. Testa alltid med flera värden på trögheten.
 - **Plan botten:** räkna fram bommens och skopans fart ur stickans, i stället för att bara reglera på felet. En liten summerande del tar bort den drift som trögheten ger.
+
+## Självtest av EC300 i spelet
+
+- **[Spelet]** Alfa 18, en körning med grävskopa: efter bom upp varierade lutningen 0,33 grader och var stilla (inom 0,05 grader) efter 1,2 s. Sticka, sväng och djupstopp gav 0,01 till 0,05 grader. Djupstoppet var som lägst 0,9 cm över målet och slutade 1,0 cm över.
+- **[Tolkning]** Bommen gungar alltså inte av sig själv, fast `check_stability.py` ger 0,991. Mätningen börjar när skriptet har bromsat klart, så gungning under själva inbromsningen syns inte. Full skopa (0,995) är inte provad.

@@ -674,6 +674,12 @@ key = "Home"
 stick = "right button 7"
 
 [[control]]
+name = "self_test"
+label = "Self test (keep clear)"
+kind = "press"
+key = "T"
+
+[[control]]
 name = "range"
 kind = "select"
 positions = [0.35, 0.643, 1]
