@@ -1178,6 +1178,11 @@ at = [0.14, 1.27, -4.41]
 aim = [0, 0.75, -0.66]
 
 [[engine_voice]]
+samples = [{ file = "engine_960.wav", rpm = 960 }, { file = "engine_1382.wav", rpm = 1382 }]
+sample_gain = 1
+sample_load_db = 5
+sample_stretch = 1.6
+sample_model = 0.15
 name = "six"
 engine = "diesel"
 cylinders = 6
@@ -1207,6 +1212,45 @@ rolling_gain = 0.74
 [[pump_voice]]
 pump = "implement"
 whine = true
+
+[[ram_voice]]
+ram = "mid_raise"
+hydraulic_raise = "hyd_up.wav"
+hydraulic_lower = "hyd_down.wav"
+hydraulic_gain = 0.08
+
+[[klonk]]
+name = "blade_klonk"
+files = ["blade_clonk_1.wav", "blade_clonk_2.wav", "blade_clonk_3.wav", "blade_clonk_4.wav"]
+gain = 0.4
+pitch = 0.16
+bangs = ["moldboard", "front_blade"]
+bang_from = 0.35
+bang_hard = 1.6
+
+[[klonk]]
+name = "reverse"
+files = ["reverse.wav"]
+gain = 0.28
+pitch = 0
+rattle_s = -1
+
+[[klonk]]
+name = "air"
+files = ["air_release.wav"]
+gain = 0.3
+pitch = 0.04
+rattle_s = -1
+
+[[loop_voice]]
+name = "scrape"
+file = "blade_scrape.wav"
+gain = 0.5
+
+[[horn]]
+file = "horn.wav"
+release_s = 4
+pitch = 1
 
 [[lamp]]
 part = "front"

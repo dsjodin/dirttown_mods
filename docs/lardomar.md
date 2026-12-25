@@ -257,3 +257,19 @@ Det kan ändå finnas, så skriv in det här om någon hittar det.
 - **[Tolkning]** Stopptiden stämmer med `stroke_s` (0,6). Gungningen kommer troligen av stoppet, marken, den långa hävarmen och tvära byten på skopan ihop, inte av vikter eller leder.
 - **[Spelet]** Alfa 19 är körd i spelet och föraren tyckte att den såg ok ut. Stopptid och gungning efter stopp är inte uppmätta. En F8-dump utan körning visade cirka 1,7 grader när stickan kördes i korta tryck med skopan högt och långt ut, och maskinen var nästan stilla cirka 2,7 s efter sista spakrörelsen.
 - **[Oprövat]** Alfa 19 höjer `stroke_s` från 0,6 till 0,85, samma värde som Workshop-grävaren Cat 6015B. Stoppet från full fart väntas ta cirka 0,85 s och sträckan öka från cirka 0,45 till 0,65 m. Det är osäkert om ändringen behövs. För att backa: sätt `stroke_s=.6` i `src/ec300/gen_toml.py`, höj `VERSION` och bygg om. `brake_rise_s` (0,4) är orört och är nästa värde att prova.
+
+## Ljud och slangar
+
+- **[Tolkning]** Raderna nedan är lästa ur spelets egna felmeddelanden och andra moddar (version 8bc760ee0dcf). De är inte provade i våra moddar än, om inget annat står.
+- Ljudfiler är `.wav`, mono, 16 bitar. Andra moddar använder 32 och 48 kHz. Filerna ligger direkt i moddens mapp.
+- **[Föraren]** Helt uträknade ljud lät inte bra. Använd riktiga inspelningar med fri licens (CC0). Andra moddars ljudfiler får inte kopieras hit.
+- `[[engine_voice]]` kan spela inspelningar med `samples = [{ file, rpm, at_rpm }]`. `rpm` är inspelningens varvtal. En sexcylindrig fyrtaktare tänder 3 gånger per varv, så varvtalet är tändfrekvensen gånger 20. `sample_model` är hur mycket av det uträknade motorljudet som blandas in.
+- **[Tolkning]** Mätt i två filmer på en riktig EC300: motor och hydraulik är ett enda ljud. Pumpens ton (250 Hz utan last) ligger exakt tre gånger över tändningarna (83 Hz), alltså cirka 1 670 varv/min. Vid grävning sjunker båda till cirka 230 Hz och ljudet blir 4 till 5 dB starkare. Lägg därför inte lösa hydraulikslingor med andra toner ovanpå motorn, det blir stökigt.
+- **[Tolkning]** Vid körning hörs enskilda, dova slag från larverna, cirka 2,7 i sekunden vid cirka 0,55 m/s (en platta är 203 mm). Motorn dominerar.
+- **[Tolkning]** Rototilt i film på en riktig EC300: motorn dominerar. Rotorn hörs som ett svagt sus kring 800 till 1 400 Hz (3 till 5 dB mer än utan rörelse), och ett kort slag hörs när den byter riktning.
+- `[[klonk]]` spelar korta ljud. Skriptet kallar `machine.voice("namn"):hit(0..1)`. Med `pinned = true` (kräver `[bracket]`) finns även `:wiggle` och `:land`. Med `bangs = ["kropp"]` ringer den själv när kroppen slår i något. `rattle_s = -1` och `pitch = 0` ger ett rent pip.
+- `[[loop_voice]]` är en slinga som skriptet styr med `:play(0..1)`. `[[engine_voice]]` tar `:load(0..1)`. Allt detta får bara anropas från `render`.
+- `[[ram_voice]]` spelar en slinga när en cylinder går upp eller ner. `[[pump_voice]]` kan ha `relief` för övertrycksventilen. `[[klonk]]` och `[[jolt_voice]]` får inte finnas på samma maskin.
+- `[[horn]]` ljuder på spelets tuttangent. `control` kan peka ut ett eget `hold`-reglage. `release_s` är tiden i filen där slutet börjar.
+- **[Oprövat]** EC300 alfa 25 har 26 slangar (`src/ec300/hoses.py`). Fästena anges från delens vridpunkt i delens egna axlar. För cylinderrör ligger z längs röret och x längs stiftet. Längden räknas ut genom att köra lederna mellan ändlägena, och testet `test_hoses` kontrollerar att de når. Bildverktyget ritar en egen kurva, så spelets form kan bli en annan.
+- `[[hose]]` ritar en slang mellan två delar: `from`, `at`, `out`, `to`, `to_at`, `to_out`, `length`, `radius`, `color`, `guard`, och valfritt en mellanpunkt med `via`, `via_at`, `via_out`, `via_length`. `out` är riktningen ut ur kopplingen. Radien är 0,005 till 0,1 m, och slangarna får vara högst 64 m tillsammans. `[hose_look]` ger gemensamt utseende.

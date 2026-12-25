@@ -1,4 +1,4 @@
--- Bara utseende: vippan, lanken och skopcylindern foljer skopans vinkel. Matten kommer fran spec.py (tests/test_ec300.py kontrollerar).
+-- Bara det som syns och hors. Vippan, lanken och skopcylindern foljer skopans vinkel. Matten kommer fran spec.py (tests/test_ec300.py kontrollerar).
 local LZ, LY = @L@            -- vippans led pa stickan, (z, y) fran skopans led
 local DZ, DY = @D@            -- skopcylinderns faste
 local BZ, BY = @B@            -- lankens faste pa redskapsfastet vid 0 grader
@@ -6,9 +6,78 @@ local LK, KB = @LK@, @KB@
 local rocker, link = machine.part("rocker"), machine.part("link")
 local barrel, rod = machine.part("curl_barrel"), machine.part("curl_rod")
 
+-- Ljud: motorns last, smallar i skopan och larm vid korning
+local motor, bucket, travel = machine.voice("d8"), machine.voice("bucket"), machine.voice("travel")
+local whirr, knock = machine.voice("rototilt"), machine.voice("rototilt_knock")
+local JOINTS = { "boom", "arm", "curl", "slew" }
+local FLOW = { 1.0, 0.95, 0.85, 0.9 }
+local RATE = { 14, 27, 50 }                                   -- ledernas ungefarliga toppfart, grader/s
+local WEIGHT = 300000                                         -- N
+local seen, speed = {}, { {}, {}, {} }
+local effort, nextPing = 0, 0
+local TURNS = { { "rotor", 20, 1.0 }, { "tilt", 26, 0.7 } }    -- led, toppfart i grader/s, hur mycket den hors
+local was, way, hum = {}, { 0, 0 }, 0
+local function ok(x) return type(x) == "number" and x == x and x or 0 end
+
+local function sound(dt)
+    local held, copy = machine.stream_held(), machine.is_copy()
+    for i = 1, 3 do
+        local at, v = ok(machine.joint(JOINTS[i])), speed[i]
+        if held or not seen[i] then
+            v[1], v[2], v[3], v[4] = 0, 0, 0, 0
+        else
+            v[4], v[3], v[2], v[1] = v[3], v[2], v[1], (at - seen[i]) / dt
+        end
+        seen[i] = not held and at or nil
+        local jerk = math.abs(v[1] - v[4]) / RATE[i]          -- hur tvart leden startar eller stannar
+        if jerk > 0.75 then
+            local hard = math.clamp((jerk - 0.75) / 0.7, 0, 1)
+            if i == 3 then bucket:wiggle(hard) else bucket:hit(hard) end
+        end
+    end
+    -- rototilten: ett svagt sus efter farten och ett kort slag nar den vander eller stannar
+    local spin = 0
+    for i, t in ipairs(TURNS) do
+        local at = ok(machine.joint(t[1]))
+        local s = (held or not was[i]) and 0 or (at - was[i]) / dt / t[2]
+        was[i] = not held and at or nil
+        spin = math.max(spin, math.min(1, math.abs(s)) * t[3])
+        local to = s > 0.3 and 1 or s < -0.3 and -1 or math.abs(s) < 0.05 and 0 or way[i]
+        if to ~= way[i] then
+            if way[i] ~= 0 and not held then knock:hit(to == 0 and 0.45 or 1) end
+            way[i] = to
+        end
+    end
+    hum = hum + ((spin > 0.08 and spin or 0) - hum) * (1 - math.exp(-dt / 0.08))
+    whirr:play(math.clamp(hum, 0, 1))
+    local v = ok(machine.forward_speed())
+    for _, e in machine.impacts() do
+        if e.kind == "landing" and e.speed >= 0.4 and math.abs(v) < 0.5 then bucket:land(math.clamp((e.speed - 0.4) / 1.6, 0, 1)) end
+    end
+    local most, sum, press = 0, 0, 0
+    for i, n in ipairs(JOINTS) do
+        local f = math.abs(ok(machine.joint_ask(n))) * FLOW[i]
+        most, sum, press = math.max(most, f), sum + f, math.max(press, ok(machine.joint_load(n)))
+    end
+    local work = math.min(1, most + (sum - most) * 0.4) * 0.65 + press * 0.35 + ok(machine.cut_force()) / WEIGHT * 1.5
+    local want = machine.running() and math.clamp(math.max(ok(machine.drive_load()), work), 0, 1) or 0
+    effort = effort + (want - effort) * (1 - math.exp(-dt / (want > effort and 0.1 or 0.5)))
+    motor:load(math.clamp(effort, 0, 1))
+    if copy or held or not machine.running() or math.abs(v) < 0.15 then
+        nextPing = 0
+    else
+        if nextPing <= 0 then
+            travel:hit(1)
+            nextPing = nextPing + 1
+        end
+        nextPing = nextPing - dt
+    end
+end
+
 local function aim(fz, fy, tz, ty) return math.deg(math.atan2(fy - ty, tz - fz)) end
 
 function render(dt)
+    if dt > 0 then sound(dt) end
     local a = machine.joint("curl")
     if type(a) ~= "number" or a ~= a then return end
     local r = math.rad(-a)

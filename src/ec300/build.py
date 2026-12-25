@@ -4,6 +4,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.pat
 sys.path[:0] = [HERE, os.path.join(ROOT, "tools")]
 from meshkit import Model, V, frame
 from mathutils import Matrix
+import hoses
 from spec import *
 import tools
 import signs
@@ -123,7 +124,7 @@ for s in S:
     m.side(c, "vgrey", [(1.02, 1.24), (.98, 1.62), (.80, 1.68), (.62, 1.62), (.54, 1.24)], s * .455, s * .478, .006); m.side(c, "vgrey", [(1.02, 1.24), (.98, 1.62), (.80, 1.68), (.62, 1.62), (.54, 1.24)], s * .205, s * .230, .006)
 pin(c, (0, HF[1], HF[2]), .41, .062, boss="vgrey"); pin(c, (0, HC[1], HC[2]), .480, .055, boss="vgrey")
 m.box(c, "dark", (0, 1.27, .5), (.37, .03, .62), bevel=.005)
-for i in range(6): m.tube(c, "black", [(-.20 + i * .08, 1.32, -.55), (-.20 + i * .08, 2.30, -.52), (-.18 + i * .07, 2.62, -.05), (-.18 + i * .07, 2.40, .55)], .022, 8, 5)
+for x in (-.19, -.14, -.09, .09, .14, .19): m.tube(c, "black", [(x * 2.99 / 2.89, 1.28, -.55), (x * 2.99 / 2.89, 1.36, -.46), (x * 2.99 / 2.89, back_(YW, 1.50), back_(ZW, -.30))], .019, 8, 4)      # upp till slangarna over bomfoten
 
 # -- skap pa sidorna, motorhuv
 def ec(s):
@@ -440,7 +441,6 @@ for s in S:
     m.box(c, "eyel", (s * .33, -H_TR - .507, 0), (.040, .055, .085), bevel=.01); m.cyl(c, "steel", (s * .33, -H_TR - .507, -.10), (s * .33, -H_TR - .507, .10), .030, n=16)
     m.text(c, "black", "engcon", (s * .386, TA - .108, .13), (0, 0, -s), (0, 1, 0), .085, .004)
     m.text("hitch", "black", "EC333", (s * .307, Y0 - .07, -.20), (0, 0, -s), (0, 1, 0), .060, .003)
-for i in range(4): m.tube("hitch", "black", [(-.10 + i * .065, Y0 - .03, -.26), (-.12 + i * .08, Y0 - .20, -.44), (-.10 + i * .065, TA - .06, -.40)], .015, 8, 5)
 c = "head"; RY, PY = -H_ROTOR, -H_PIN; m.xf = W @ Matrix.Rotation(math.pi, 4, "Y")      # ritas bakvand, rotorn star i 180 grader fran start
 m.cyl(c, "dark", (0, RY, 0), (0, RY - .035, 0), .345, n=48, bevel=.004)
 for i in range(24): t = 2 * math.pi * i / 24; m.bolts(c, [(.30 * math.cos(t), RY - .035, .30 * math.sin(t))], (0, -1, 0), .011)
@@ -462,6 +462,15 @@ for nm, ba, pa_, bb, pb, tube_, rod, backw, r1, r2, ax in CYLS:
         u, q = frame(d); o = q * (r1 + .024); m.tube(br, "steel", [a + d * .20 + q * r1, a + d * .22 + o, a + d * (tube_ - .22) + o, a + d * (tube_ - .20) + q * r1], .014, 8)
         for k in range(8): t = 2 * math.pi * k / 8; m.bolts(br, [a + d * (tube_ + .01) + (u * math.cos(t) + q * math.sin(t)) * r1 * .95], d, .012)
     m.xf = laid(b, -d); m.cyl(sh, "chrome", b - d * rod, b - d * r2 * .5, r2, n=24); m.cyl(sh, cm, b - ax * r1 * .85, b + ax * r1 * .85, r2 * 1.75, n=24, bevel=.005); m.xf = None
+
+# ================================================================ SLANGKOPPLINGAR (slangarna ritas av spelet, se hoses.py)
+for h in hoses.HOSES:
+    for part, p, d in h[:2]:
+        d = V(d).normalized(); o = V(hoses.PIV[part]) + V(p); r = h[2]
+        for a, b, k, mat, n in ((-.030, .004, 1.35, "steel", 6), (.0, .055, 1.22, "steel", 14)):
+            if part == "house": e = [V((q[0] * 2.99 / 2.89, back_(YW, q[1]), back_(ZW, q[2]))) for q in (o + d * a, o + d * b)]
+            else: e = [o + d * a, o + d * b]
+            m.cyl(part, mat, *e, r * k, n=n, bevel=.001)
 
 if __name__ == "__main__":
     out = os.path.join(ROOT, "mods", "ec300"); os.makedirs(out, exist_ok=True); p = os.path.join(out, "ec300.mesh"); st = m.write(p); tools.main(out)

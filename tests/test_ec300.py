@@ -61,9 +61,27 @@ def parts_env(L_, turn):
     return part
 
 
+def silent(L_):
+    """ljuden provas i tests/test_ljud.py"""
+    mute = lambda self, x: None; zero = lambda *a: 0.0; no = lambda: False
+    return {"voice": lambda n: L_.table_from({k: mute for k in ("load", "hit", "land", "wiggle", "play")}), "impacts": lambda: L_.eval("function() end"), "stream_held": no, "is_copy": no, "running": no,
+            **{k: zero for k in ("joint_ask", "joint_load", "forward_speed", "cut_force", "drive_load")}}
+
+
+def test_hoses():
+    """varje slang racker i lederna andlagen, har sin koppling pa modellen och foljer spelets granser"""
+    import hoses, numpy as np
+    rows, F = doc["hose"], [hoses.frames({n: float(x)}) for n in ("boom", "arm", "curl", "tilt") for x in np.linspace(hoses.J[n][6], hoses.J[n][7], 25)]
+    assert len(rows) == len(hoses.HOSES) and sum(r["length"] for r in rows) < 64
+    for h, r in zip(hoses.HOSES, rows):
+        far = [math.dist(e[0], e[2]) for e in (hoses.ends(h, f) for f in F)]; assert max(far) < r["length"] and .005 <= r["radius"] <= .1, (r["from"], r["to"], max(far), r["length"])
+        for n, at in ((r["from"], r["at"]), (r["to"], r["to_at"])): p = [a + b for a, b in zip(PIV[n], at)]; assert min(math.dist(p, v) for v in V[n]) < .06, (n, at)
+    print("   %d slangar, %.1f m" % (len(rows), sum(r["length"] for r in rows)))
+
+
 def test_linkage():
     """skriptets vinklar ger ett slutet lankage: lankens ande pa redskapsfastet, stangen i linje med roret"""
-    turn = {}; at = [0.0]; g = lua("render.luau", lambda L_: {"part": parts_env(L_, turn), "joint": lambda n: at[0]})
+    turn = {}; at = [0.0]; g = lua("render.luau", lambda L_: {"part": parts_env(L_, turn), "joint": lambda n: at[0], **silent(L_)})
     lo, hi = next(j[6:8] for j in JOINTS if j[0] == "curl")
     for i in range(41):
         at[0] = lo + (hi - lo) * i / 40; g.render(1 / 60); want = link_turns(-at[0])
