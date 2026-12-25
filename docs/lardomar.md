@@ -10,12 +10,16 @@ Varje punkt är märkt:
 
 - **[Spelet]** sett i spelet, i loggen eller i en debug dump.
 - **[Tolkning]** stämmer med det vi har sett, men orsaken är vår slutsats.
+- **[Simulering]** sett i våra egna tester utanför spelet, som är förenklade.
+- **[Oprövat]** inte provat i spelet än.
 
 ## Börja här när något är fel
 
 | Det du ser | Trolig orsak | Gör så här |
 |---|---|---|
 | Modden visas som "refused" | En av gränserna nedan, eller fel redskapsfäste | Läs texten på MODS-sidan. Spelet visar ett fel i taget, så det kan finnas fler |
+| En funktion slutar svara mitt i körningen | `work.luau` gick över gränsen för `step` och stoppades | Sök efter `ran past its budget` i `dirttown.log` |
+| Djup eller höjd visar fel när redskapet vinklas | `position()` är inte kroppens egen ritpunkt | Se `position()` under Bandgrävare |
 | Allt i hytten står still | `cab.luau` gjorde för mycket och stoppades | Sök efter `stopped` i `dirttown.log` |
 | En display visar alla tecken samtidigt | Delarna styrs från `render` i stället för `cab` | Flytta koden till `cab` |
 | Meddelanden syns inte | De kom tätare än 1 sekund och kastades | Lägg dem i en kö |
@@ -105,6 +109,8 @@ Från FG 2428, som är körd i spelet genom alla versioner. Mätvärden från ma
 - **[Tolkning]** Låt ratten följa hjulens verkliga vinkel och spakarna förarens reglage. Då syns skillnaden mellan det föraren gör och det automatiken gör.
 
 ### Inte kontrollerat
+
+- **[Oprövat]** Höjdautomatiken läser `machine.body("moldboard"):position().y`. Efter det vi lärde oss om `position()` på EC300 kan höjden bli fel när bladet vinklas. Det är inte undersökt.
 
 - Om mittbladet tar i boggihjulen när både ringen och midjan är vridna.
 - Knapparna för joystick. De är inlagda men aldrig provade med riktiga spakar.
@@ -198,6 +204,11 @@ Utläst ur en bandgrävare från Steam Workshop som fungerar i spelet. Vår egen
 - Kör skripten utanför spelet, i Python med `lupa`, mot en enkel simulering av maskin och mark. Det fångar fel i logiken, men inte hur spelets mark beter sig.
 - Jämför filerna mot en mod som spelet redan godkänner. Använd bara inställningar som finns där, i samma format.
 - Ett steg i taget: en funktion, ett prov i spelet, sedan nästa.
+- **Låt maskinen köra provet själv.** Ett prov på en tangent gör samma rörelser varje gång och skriver siffrorna i loggen. Låt det avbrytas så fort föraren rör ett reglage eller maskinen lutar för mycket. EC300 har T (rörelser i luften) och 6 (grävning).
+- **Kontrollera skriptets siffror mot en debug dump.** Räkna ut samma mått ur kropparnas lägen i `state.txt`. Skriptets egen siffra visar inte om den är fel: självtestet sa 1,0 cm från målet medan djupmätningen kunde fela med flera meter.
+- **Simuleringen kan ha samma fel som skriptet.** När spelet visar något annat, rätta simuleringen först, se att den gamla versionen fallerar på samma sätt där, och ändra sedan skriptet.
+- **Fråga föraren vad som såg konstigt ut.** Vi tolkade små tag som hård mark. Föraren såg att de var onormala, och felet låg i provet.
+- Prova funktioner tillsammans, inte bara en i taget. Djupstopp och plan botten fungerade var för sig men låste varandra.
 
 ## Provat och bortvalt
 
@@ -225,7 +236,7 @@ Det kan ändå finnas, så skriv in det här om någon hittar det.
 - **[Spelet]** En körning med full skopa: 0,03 grader efter bom upp och högst 0,04 i övriga rörelser. Lastens vikt är inte uppmätt.
 - **[Tolkning]** Bommen gungar alltså inte av sig själv, varken tom eller full, fast `check_stability.py` ger 0,991 och 0,995. Mätningen börjar när skriptet har bromsat klart, så gungning under själva inbromsningen syns inte. Varför den tomma körningen gav mer är inte utrett, det är bara en körning av varje.
 
-### Djupstopp och plan botten samtidigt
+### Grävprov: djupstopp och plan botten i jord
 
 - **[Simulering]** Till och med alfa 19 låste sig stickan när båda var på: den rörde sig cirka en grad på 5 sekunder. Stoppet bromsade stickan, eftersom den för skäret nedåt, innan bommen hade börjat lyfta. Då kom ingen av dem igång. Testerna provade bara en funktion i taget. I alfa 20 sköter plan botten nivån själv när den ligger vid eller över målet.
 - **[Spelet]** Grävprovet (6) i alfa 24 kör båda tillsammans i jord, och de fungerar ihop. Alla sex tag nådde målet 50 cm redan från första taget. Skärets lägsta läge var 1,5 till 2,1 cm under målet, botten låg som högst 2,9 till 3,0 cm över, och maskinen lutade om 0,9 till 1,3 grader.
