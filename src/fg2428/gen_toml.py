@@ -118,8 +118,6 @@ table("[drive_voice]", driveline_whine=.035, driveline_hz=750, driveline_speed=8
 # Ljuden klipps ur inspelningar av src/ljud.py. Tutan har ingen egen tangent: alla bokstaver ar upptagna, sa spelets egen tuttangent galler.
 table("[ram_voice]", ram=q("mid_raise"), hydraulic_raise=q("hyd_up.wav"), hydraulic_lower=q("hyd_down.wav"), hydraulic_gain=.08)
 table("[klonk]", name=q("blade_klonk"), files="[%s]" % ", ".join('"blade_clonk_%d.wav"' % (i + 1) for i in range(4)), gain=.4, pitch=.16, bangs='["moldboard", "front_blade"]', bang_from=.35, bang_hard=1.6)
-table("[klonk]", name=q("reverse"), files='["reverse.wav"]', gain=.28, pitch=0, rattle_s=-1)
-table("[klonk]", name=q("air"), files='["air_release.wav"]', gain=.3, pitch=.04, rattle_s=-1)
 table("[loop_voice]", name=q("scrape"), file=q("blade_scrape.wav"), gain=.5)
 table("[horn]", file=q("horn.wav"), release_s=4.0, pitch=1.0)
 def lamp(part, at, aim, kind=None):

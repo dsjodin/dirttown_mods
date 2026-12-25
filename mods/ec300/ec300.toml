@@ -532,6 +532,7 @@ governor = { range = "range.position", range_rpm = [1150, 1400, 1600], load_rpm 
 [[pump]]
 name = "pump"
 engine = "engine"
+drive = "drive"
 
 [[hydrostatic_drive]]
 name = "drive"
@@ -547,6 +548,7 @@ brake_rise_s = 0.4
 pivot_speed = 0.65
 turn_speed = 0.5
 load_sense = 1
+auto_idle_s = 3
 
 [[seat]]
 name = "cab"
@@ -823,9 +825,9 @@ at = [0.406, 2.06, -2.13]
 aim = [0, 0.75, -0.66]
 
 [[engine_voice]]
-samples = [{ file = "engine_calm.wav", rpm = 1150 }, { file = "engine_work.wav", rpm = 1550 }]
+samples = [{ file = "engine_idle.wav", rpm = 800 }, { file = "engine_calm.wav", rpm = 1200 }, { file = "engine_work.wav", rpm = 1550 }]
 sample_gain = 1
-sample_load_db = 4.5
+sample_load_db = 6
 sample_stretch = 1.6
 sample_model = 0
 name = "d8"
@@ -882,13 +884,6 @@ hit_from = 0.35
 hit_hard = 1.15
 bang_from = 0.2
 bang_hard = 1.5
-
-[[klonk]]
-name = "travel"
-files = ["travel.wav"]
-gain = 0.22
-pitch = 0
-rattle_s = -1
 
 [[hose]]
 from = "house"
@@ -1157,14 +1152,7 @@ radius = 0.015
 [[loop_voice]]
 name = "rototilt"
 file = "rototilt.wav"
-gain = 0.24
-
-[[klonk]]
-name = "rototilt_knock"
-files = ["rototilt_knock_1.wav", "rototilt_knock_2.wav", "rototilt_knock_3.wav"]
-gain = 0.2
-pitch = 0.12
-rattle_s = -1
+gain = 0.42
 
 [[horn]]
 control = "horn"

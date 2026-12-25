@@ -1228,20 +1228,6 @@ bangs = ["moldboard", "front_blade"]
 bang_from = 0.35
 bang_hard = 1.6
 
-[[klonk]]
-name = "reverse"
-files = ["reverse.wav"]
-gain = 0.28
-pitch = 0
-rattle_s = -1
-
-[[klonk]]
-name = "air"
-files = ["air_release.wav"]
-gain = 0.3
-pitch = 0.04
-rattle_s = -1
-
 [[loop_voice]]
 name = "scrape"
 file = "blade_scrape.wav"

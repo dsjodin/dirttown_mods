@@ -5,10 +5,10 @@ import os, re, subprocess, sys, tempfile, urllib.request, wave
 import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); FS = 32000
 CACHE = sys.argv[1] if len(sys.argv) > 1 and __name__ == "__main__" else os.path.join(tempfile.gettempdir(), "dirttown_ljud")
-KALLOR = {165200: ("Rincewind87", "Caterpillar, motor pa nara hall"), 872390: ("MillennialGhost", "hydraulik pa tippbil"), 637811: ("kyles", "saxliftar, hydraulik upp och ner"), 221925: ("peridactyloptrix", "industritruck, hydraulik"),
+KALLOR = {770430: ("SieuAmThanh", "gravmaskin pa tomgang"), 165200: ("Rincewind87", "Caterpillar, motor pa nara hall"), 872390: ("MillennialGhost", "hydraulik pa tippbil"), 637811: ("kyles", "saxliftar, hydraulik upp och ner"), 221925: ("peridactyloptrix", "industritruck, hydraulik"),
           698210: ("alexdarek", "gravmaskin i arbete: motor och hydraulik"),
           850572: ("Mariayolanda511", "bandschaktare i arbete"), 698748: ("Petrosilia", "gravare som river kullersten"), 615309: ("johnnydekk", "bandschaktare skakar sten"), 849062: ("christerljung", "larver"), 121531: ("cognito perceptu", "bandgaende maskin"),
-          635742: ("kyles", "plogblad mot vagbana"), 504865: ("rabbydaw", "tryckluftsbroms pa lastbil"), 331540: ("jmpeeples", "signalhorn"), 197166: ("Disasteradio", "backvarnare")}
+          635742: ("kyles", "plogblad mot vagbana"), 331540: ("jmpeeples", "signalhorn")}
 
 
 def source(i, got={}):
@@ -46,6 +46,15 @@ def loop(x, fade=.35):
     x = x[:len(x) - tail]; w = np.linspace(0, 1, n); g = np.sqrt(w * w + (1 - w) ** 2 + 2 * max(best, 0) * w * (1 - w)); y = x[:len(x) - n].copy(); y[:n] = (x[:n] * w + x[len(x) - n:] * (1 - w)) / g; return y
 
 
+def shape(x, want, lim=14):
+    """formar klangen i tersband fran 20 Hz till den onskade styrkan (dB). Grovre band racker inte: da vralar enstaka toner"""
+    c = 20 * 2 ** (np.arange(len(want)) / 3); W = np.hanning(16384); fw = np.fft.rfftfreq(16384, 1 / FS); X = np.fft.rfft(x); f = np.maximum(np.fft.rfftfreq(len(x), 1 / FS), 1); g = np.zeros(len(c)); y = x
+    for _ in range(6):
+        P = np.mean([np.abs(np.fft.rfft(y[i:i + 16384] * W)) ** 2 for i in range(0, len(y) - 16383, 4096)], 0); b = np.array([10 * np.log10(P[(fw >= k * 2 ** (-1 / 6)) & (fw < k * 2 ** (1 / 6))].sum() / P[(fw > 20) & (fw < 12000)].sum() + 1e-9) for k in c])
+        g = np.clip(g + (np.array(want) - b) * .9, -lim, lim); y = np.fft.irfft(X * 10 ** (np.interp(np.log2(f), np.log2(c), g) / 20), len(x))
+    return y
+
+
 def hit(i, at, s, lo=60, hi=14000, before=.012, speed=1.0):
     pre = min(.1, at); x = cut(i, at - pre, at + s + .1, lo, hi, speed); a = int(max(0, pre - before) / speed * FS); x = x[a:a + int(s * FS)]; t = np.arange(len(x)) / FS; return x * np.minimum(1, t / .004) * np.exp(-t * 2.2 / s) * np.minimum(1, (t[-1] - t) / (.25 * s))
 
@@ -65,6 +74,9 @@ def save(mod, name, x, peak=.8):
 def digger(m):
     """motor och hydraulik ihop, oklippta fran samma gravmaskin: stillastaende och i arbete. I en riktig EC300 ar de ett enda ljud:
     pumpens ton (250 Hz) och tandningarna (83 Hz) foljs at, sjunker till cirka 230 Hz vid last och blir 4 till 5 dB starkare."""
+    # tomgang: 40 tandningar/s, alltsa 800 varv/min, med klangen fran en film pa en EC300 pa tomgang (mindre muller, mer slammer)
+    film = (-44, -34, -34, -18, -20, -19, -4, -13, -12, -7, -18, -16, -21, -17, -14, -16, -18, -17, -13, -15, -18, -20, -24, -27, -30, -30, -31, -28)
+    save(m, "engine_idle", loop(level(shape(cut(770430, 20, 33, 20, 12000, 40.1 / 36.8), film), 1.0), .5), .2)
     save(m, "engine_calm", loop(level(cut(698210, 79.8, 85.6, 25, 9000), 1.0), .5), .8); save(m, "engine_work", loop(level(cut(698210, 22.6, 26.8, 25, 7000), 1.0), .5), .8)
 
 
@@ -79,14 +91,11 @@ def horn(m, speed):
     e = np.concatenate([body] * 9)[4 * FS:4 * FS + int(.3 * FS)]; save(m, "horn", np.concatenate([s, e * np.exp(-np.arange(len(e)) / FS / .07) * np.linspace(1, 0, len(e))]), .75)      # slappet borjar vid release_s = 4.0
 
 
-def ping(m, name, speed):
-    x = cut(197166, 0, .5, 100, speed=speed); on = np.flatnonzero(np.abs(x) > .02); x = x[on[0]:on[-1]]; t = np.arange(len(x)) / FS; save(m, name, x * np.minimum(1, t / .004) * np.minimum(1, (t[-1] - t) / .01), .6)
-
-
 def ec300():
-    m = "ec300"; digger(m); horn(m, .86); ping(m, "travel", 1.12); save(m, "hyd_relief", loop(level(cut(221925, 27.3, 32.8, 200, 11000))), .6)
-    save(m, "rototilt", loop(level(cut(637811, 12.2, 17.2, 650, 1500), .4)), .5)          # riktig rototilt: sus kring 800 till 1400 Hz, lite over motorn i det omradet
-    for i, at in enumerate((12.38, 13.78, 9.5)): save(m, "rototilt_knock_%d" % (i + 1), hit(850572, onset(850572, at), .22, 90, 2300), .6)
+    m = "ec300"; digger(m); horn(m, .86); save(m, "hyd_relief", loop(level(cut(221925, 27.3, 32.8, 200, 11000))), .6)
+    # rototilt som i film pa en engcon: ven pa 1 630 Hz, lagre ton pa 265 och 530 Hz och ett sus. Varje del till styrkan 1 och sedan blandade
+    one = lambda x: (lambda y: y / y.std())(level(x, .3)); part = [one(cut(698210, 40, 46, 1500, 3600, 1628 / 1845)), one(cut(221925, 28, 32.6, 190, 700, 265 / 394)), one(cut(637811, 12.2, 17.2, 650, 4000))]
+    k = min(map(len, part)); save(m, "rototilt", loop(sum(g * x[:k] for g, x in zip((.7, 1.0, .4), part)), .5), .7)
     for i, (s, at) in enumerate(((850572, 12.38), (850572, 12.84), (850572, 13.78), (850572, 9.5), (850572, 29.64))): save(m, "bucket_clonk_%d" % (i + 1), hit(s, onset(s, at), .6))
     for i, at in enumerate((1.05, 1.95, 3.1)): save(m, "bucket_rattle_%d" % (i + 1), hit(615309, onset(615309, at), .4, 150), .6)
     for i, at in enumerate((57.22, 152.8, 166.52)): save(m, "bucket_slam_%d" % (i + 1), hit(698748, onset(698748, at), 1.0, 40), .9)
@@ -95,7 +104,7 @@ def ec300():
 
 
 def fg2428():
-    m = "fg2428"; shared(m, .93); horn(m, .74); ping(m, "reverse", 1.0); save(m, "air_release", hit(504865, .02, 1.3, 200, before=.01), .7)
+    m = "fg2428"; shared(m, .93); horn(m, .74);
     a = level(cut(635742, 15.45, 16.95, 180, 12000), .3); b = level(cut(635742, 15.45, 16.95, 180, 12000, .9), .3); n = int(.3 * FS); w = np.linspace(0, 1, n)      # tva olika uppspelningar efter varandra, sa att upprepningen hors mindre
     save(m, "blade_scrape", loop(np.concatenate([a[:-n], a[-n:] * np.sqrt(1 - w) + b[:n] * np.sqrt(w), b[n:]]), .3), .7)
     for i, (s, at) in enumerate(((635742, 10.45), (635742, 12.6), (850572, 12.84), (850572, 13.78))): save(m, "blade_clonk_%d" % (i + 1), hit(s, onset(s, at), .8, 50))

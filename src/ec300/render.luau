@@ -6,21 +6,21 @@ local LK, KB = @LK@, @KB@
 local rocker, link = machine.part("rocker"), machine.part("link")
 local barrel, rod = machine.part("curl_barrel"), machine.part("curl_rod")
 
--- Ljud: motorns last, smallar i skopan och larm vid korning
-local motor, bucket, travel = machine.voice("d8"), machine.voice("bucket"), machine.voice("travel")
-local whirr, knock = machine.voice("rototilt"), machine.voice("rototilt_knock")
+-- Ljud: motorns last, smallar i skopan och rototilten
+local motor, bucket = machine.voice("d8"), machine.voice("bucket")          -- spelet tillater bara en [[klonk]] per maskin
+local whirr = machine.voice("rototilt")
 local JOINTS = { "boom", "arm", "curl", "slew" }
 local FLOW = { 1.0, 0.95, 0.85, 0.9 }
 local RATE = { 14, 27, 50 }                                   -- ledernas ungefarliga toppfart, grader/s
 local WEIGHT = 300000                                         -- N
 local seen, speed = {}, { {}, {}, {} }
-local effort, nextPing = 0, 0
-local TURNS = { { "rotor", 20, 1.0 }, { "tilt", 26, 0.7 } }    -- led, toppfart i grader/s, hur mycket den hors
+local effort = 0
+local TURNS = { { "rotor", 20, 1.0 }, { "tilt", 26, 0.85 } }    -- led, toppfart i grader/s, hur mycket den hors
 local was, way, hum = {}, { 0, 0 }, 0
 local function ok(x) return type(x) == "number" and x == x and x or 0 end
 
 local function sound(dt)
-    local held, copy = machine.stream_held(), machine.is_copy()
+    local held = machine.stream_held()
     for i = 1, 3 do
         local at, v = ok(machine.joint(JOINTS[i])), speed[i]
         if held or not seen[i] then
@@ -35,16 +35,16 @@ local function sound(dt)
             if i == 3 then bucket:wiggle(hard) else bucket:hit(hard) end
         end
     end
-    -- rototilten: ett svagt sus efter farten och ett kort slag nar den vander eller stannar
+    -- rototilten: hydraulven efter farten och ett tydligt slag nar den vander eller stannar
     local spin = 0
     for i, t in ipairs(TURNS) do
         local at = ok(machine.joint(t[1]))
         local s = (held or not was[i]) and 0 or (at - was[i]) / dt / t[2]
         was[i] = not held and at or nil
-        spin = math.max(spin, math.min(1, math.abs(s)) * t[3])
+        spin = math.max(spin, math.min(1, math.abs(s)) ^ 0.6 * t[3])          -- hors tydligt aven vid sakta rorelse
         local to = s > 0.3 and 1 or s < -0.3 and -1 or math.abs(s) < 0.05 and 0 or way[i]
         if to ~= way[i] then
-            if way[i] ~= 0 and not held then knock:hit(to == 0 and 0.45 or 1) end
+            if way[i] ~= 0 and not held then bucket:hit(to == 0 and 0.25 or 0.55) end
             way[i] = to
         end
     end
@@ -63,15 +63,6 @@ local function sound(dt)
     local want = machine.running() and math.clamp(math.max(ok(machine.drive_load()), work), 0, 1) or 0
     effort = effort + (want - effort) * (1 - math.exp(-dt / (want > effort and 0.1 or 0.5)))
     motor:load(math.clamp(effort, 0, 1))
-    if copy or held or not machine.running() or math.abs(v) < 0.15 then
-        nextPing = 0
-    else
-        if nextPing <= 0 then
-            travel:hit(1)
-            nextPing = nextPing + 1
-        end
-        nextPing = nextPing - dt
-    end
 end
 
 local function aim(fz, fy, tz, ty) return math.deg(math.atan2(fy - ty, tz - fz)) end

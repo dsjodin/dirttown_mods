@@ -17,16 +17,28 @@ def test_files():
     for m, doc in DOC.items():
         used = set(re.findall(r"[\w.]+\.wav", str([doc.get(v) for v in VOICES]))); have = {f for f in os.listdir(os.path.join(ROOT, "mods", m)) if f.endswith(".wav")}
         assert used == have, (m, used ^ have)
-        for f in have: x = read(m, f); assert .3 < np.abs(x).max() < .95 and abs(x.mean()) < .02, (f, np.abs(x).max(), x.mean())
+        for f in have: x = read(m, f); assert (.15 if "idle" in f else .3) < np.abs(x).max() < .95 and abs(x.mean()) < .02, (f, np.abs(x).max(), x.mean())
         names = [r["name"] for v in VOICES for r in doc.get(v, []) if "name" in r]; assert len(names) == len(set(names))
         assert {r["ram"] for r in doc.get("ram_voice", [])} <= {r["name"] for r in doc["ram"]}
         for k in doc["klonk"]: assert set(k.get("bangs", [])) <= {b["name"] for b in doc["body"]} and (not k.get("pinned") or "bracket" in doc)
         for h in doc["horn"]: assert h["release_s"] < len(read(m, h["file"])) / 32000 and ("control" not in h or any(c["name"] == h["control"] and c["kind"] == "hold" for c in doc["control"]))
 
 
+def test_limits():
+    """spelet vagrar modden vid mer an en [[klonk]]. Gransen for de andra ar okand, sa en av varje sort ar det sakra"""
+    for m, doc in DOC.items(): assert all(len(doc.get(v, [])) <= 1 for v in VOICES), {v: len(doc.get(v, [])) for v in VOICES}
+
+
+def test_idle():
+    """tomgangen ska vara svagare och dovare an arbetet, och motorn ska ga ner dit nar inget ror sig"""
+    d = DOC["ec300"]; a, w = read("ec300", "engine_idle.wav"), read("ec300", "engine_work.wav"); hi = lambda x: (np.abs(np.fft.rfft(x)) ** 2)[int(len(x) * 640 / 32000):].sum() / (np.abs(np.fft.rfft(x)) ** 2).sum()
+    assert .2 < a.std() / w.std() < .5 and hi(a) < hi(w), (a.std() / w.std(), hi(a), hi(w))
+    s = [r["rpm"] for r in d["engine_voice"][0]["samples"]]; assert s == sorted(s) and s[0] < d["engine"][0]["idle_rpm"] * 1.1 and d["hydrostatic_drive"][0]["auto_idle_s"] > 0 and d["pump"][0]["drive"] == d["hydrostatic_drive"][0]["name"]
+
+
 def test_loops():
     """steget over skarven far inte vara storre an de vanliga stegen inne i slingan"""
-    for m, f in (("fg2428", "engine_960"), ("fg2428", "engine_1382"), *(("ec300", n) for n in ("engine_calm", "engine_work", "rototilt")), ("ec300", "hyd_relief"), ("ec300", "track_bed_1"), ("ec300", "track_bed_2"), ("fg2428", "hyd_up"), ("fg2428", "hyd_down"), ("fg2428", "blade_scrape")):
+    for m, f in (("fg2428", "engine_960"), ("fg2428", "engine_1382"), *(("ec300", n) for n in ("engine_idle", "engine_calm", "engine_work", "rototilt")), ("ec300", "hyd_relief"), ("ec300", "track_bed_1"), ("ec300", "track_bed_2"), ("fg2428", "hyd_up"), ("fg2428", "hyd_down"), ("fg2428", "blade_scrape")):
         x = read(m, f + ".wav"); assert abs(x[0] - x[-1]) <= np.quantile(np.abs(np.diff(x)), .999) * 1.2, (m, f)
 
 
@@ -57,7 +69,7 @@ def count(log, n, k=None): return sum(e[1] == n and k in (None, e[2]) for e in l
 
 
 def test_ec300():
-    now = {}; go = machine("ec300", now); a = go(1); assert last(a, "d8", "load") < .01 and not count(a, "bucket") and not count(a, "travel")
+    now = {}; go = machine("ec300", now); a = go(1); assert last(a, "d8", "load") < .01 and not count(a, "bucket")
     a = go(1.5, ask_boom=1.0, press=.5); assert last(a, "d8", "load") > .7; one = last(a, "d8", "load")
     a = go(1.5, ask_arm=1.0); assert last(a, "d8", "load") >= one, "tva rorelser ska lata mer an en"
     a = go(3, ask_boom=0, ask_arm=0, press=0); assert last(a, "d8", "load") < .02
@@ -65,17 +77,15 @@ def test_ec300():
     now["tick"] = lambda: now.__setitem__("curl", now["curl"] + 50 / 60); now["curl"] = 0.0; go(1); now["tick"] = None; a = go(.2); assert count(a, "bucket", "wiggle"), "tvart stopp i skopan ska horas"
     assert count(go(.1, impacts=[{"kind": "landing", "speed": 1.2}]), "bucket", "land") == 1
     turn = lambda s, v: (now.__setitem__("tick", lambda: now.__setitem__("rotor", now.get("rotor", 0.0) + v / 60)), go(s))[1]
-    a = turn(1, 20); assert last(a, "rototilt", "play") > .9 and not count(a, "rototilt_knock"); slow = last(turn(1, 8), "rototilt", "play"); assert .2 < slow < .6
-    assert count(turn(1, -20), "rototilt_knock") == 1, "ett slag nar den vander"; a = turn(1, 0); now["tick"] = None; assert count(a, "rototilt_knock") == 1 and last(a, "rototilt", "play") < .01
-    a = go(5, v=.8); assert 5 <= count(a, "travel") <= 6; assert not count(go(2, v=0), "travel") and not count(go(2, v=.8, on=False), "travel") and not count(go(2, copy=True, on=True), "travel")
+    a = turn(1, 20); assert last(a, "rototilt", "play") > .9 and not count(a, "bucket", "hit"); slow = last(turn(1, 8), "rototilt", "play"); assert .2 < slow < .6
+    assert count(turn(1, -20), "bucket", "hit") == 1, "ett slag nar den vander"; a = turn(1, 0); now["tick"] = None; assert count(a, "bucket", "hit") == 1 and last(a, "rototilt", "play") < .01
 
 
 def test_fg2428():
-    now = {}; go = machine("fg2428", now); a = go(1, v=2.0); assert last(a, "scrape", "play") == 0 and not count(a, "reverse")
+    now = {}; go = machine("fg2428", now); a = go(1, v=2.0); assert last(a, "scrape", "play") == 0
     a = go(1, cut=4000); mid = last(a, "scrape", "play"); a = go(1, cut=15000); assert .4 < mid < last(a, "scrape", "play") and last(a, "scrape", "play") > .95
     assert last(go(2, v=0), "scrape", "play") < .01, "stillastaende blad skrapar inte"
-    assert last(go(2, cut=0, drive=.8), "six", "load") > .75; a = go(5, v=-1.0); assert 5 <= count(a, "reverse") <= 6 and not count(go(2, v=1.0), "reverse")
-    assert count(go(1, v=0), "air", "hit") == 1 and not count(go(2), "air"), "ett pys per stopp"
+    assert last(go(2, cut=0, drive=.8), "six", "load") > .75
 
 
 for n, fn in list(globals().items()):
