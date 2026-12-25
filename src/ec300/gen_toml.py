@@ -6,7 +6,7 @@ from spec import *
 import hoses
 import tools
 from tools import SHELL, PLAN, bk
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); BETA, VERSION = 1, 31          # BETA syns i namnet, VERSION ar spelets lopnummer och ska alltid oka
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); BETA, VERSION = 2, 32          # BETA syns i namnet, VERSION ar spelets lopnummer och ska alltid oka
 f = lambda v: (("%.4f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v).lower() if isinstance(v, bool) else str(v)).replace("-0,", "0,") if v != 0 or isinstance(v, bool) else "0"
 arr = lambda t: "[" + ", ".join(f(float(x)) for x in t) + "]"
 def pivots(path):
@@ -80,25 +80,26 @@ def control(n, label, kind, key=None, ends=None, pad=None, stick=None, **kw):
     k = lambda v: v and (q(v) if isinstance(v, str) else "[%s]" % ", ".join(map(q, v)))
     table("[control]", **{a: b for a, b in dict(name=q(n), label=label and q(label), kind=q(kind), ends=k(ends), key=k(key), pad=k(pad), stick=k(stick), **kw).items() if b is not None})
 # svensk/ISO-korning: vanster spak svang och sticka, hoger spak bom och skopa
+# Knapp 19 till 33: Thrustmaster SimTask FarmStick i Drive-lage. 27-30 vippor, 31 avtryckare, 32-33 tumhjul, 19-24 knappar under tummen
 control("swing", "Swing", "axis", "J / L", ("right", "left"), "-LS x", "-left x")
 control("arm_ctrl", "Arm", "axis", "Up / Down", ("in", "out"), "LS y", "left y")
 control("boom_ctrl", "Boom", "axis", "I / K", ("lower", "raise"), "-RS y", "-right y")
 control("bucket_ctrl", "Bucket", "axis", "Left / Right", ("dump", "curl"), "-RS x", "-right x")
-control("tilt_ctrl", "Tilt", "axis", "O / U", ("left", "right"), None, "right hat right / right hat left")
-control("rotor_ctrl", "Rotate tool", "axis", "E / Q", ("left", "right"), None, "right button 2 / right button 1")
-control("track_l", "Left track", "axis", ("W / S", "D / A"), ("reverse", "forward"), "LT / LB", "pedals y")
-control("track_r", "Right track", "axis", ("W / S", "A / D"), ("reverse", "forward"), "RT / RB", "pedals x")
-control("depth_zero", "Zero depth", "press", "0", stick="right button 4")
-control("depth_stop", "Depth stop on/off", "press", "9", stick="right button 5")
-control("depth_goal", "Target depth", "axis", "PageDown / PageUp", ("shallower", "deeper"), None, "right hat down / right hat up")
-control("depth_tool", "Depth: which tool", "press", "8", stick="right button 6")
-control("flat_floor", "Flat floor on/off", "press", "7", stick="right button 8")
-control("tool_square", "Straighten tilt and rotor", "press", "Home", stick="right button 7")
+control("tilt_ctrl", "Tilt", "axis", "O / U", ("left", "right"), None, ("right hat right / right hat left", "right button 29 / right button 30"))
+control("rotor_ctrl", "Rotate tool", "axis", "E / Q", ("left", "right"), None, ("right button 2 / right button 1", "right button 27 / right button 28"))
+control("track_l", "Left track", "axis", ("W / S", "D / A"), ("reverse", "forward"), "LT / LB", ("pedals y", "left button 27 / left button 28"))
+control("track_r", "Right track", "axis", ("W / S", "A / D"), ("reverse", "forward"), "RT / RB", ("pedals x", "left button 29 / left button 30"))
+control("depth_zero", "Zero depth", "press", "0", stick=("right button 4", "right button 20"))
+control("depth_stop", "Depth stop on/off", "press", "9", stick=("right button 5", "right button 21"))
+control("depth_goal", "Target depth", "axis", "PageDown / PageUp", ("shallower", "deeper"), None, ("right hat down / right hat up", "right button 33 / right button 32"))
+control("depth_tool", "Depth: which tool", "press", "8", stick=("right button 6", "right button 24"))
+control("flat_floor", "Flat floor on/off", "press", "7", stick=("right button 8", "right button 22"))
+control("tool_square", "Straighten tilt and rotor", "press", "Home", stick=("right button 7", "right button 23"))
 control("self_test", "Self test (keep clear)", "press", "T")
 control("dig_test", "Dig test (keep clear)", "press", "6")
-control("horn", "Horn", "hold", "M")
+control("horn", "Horn", "hold", "M", stick="right button 31")
 control("range", None, "select", positions=(.35, .643, 1.0), start=2)
-control("lock", "Attachment lock", "press", "Y", stick="right button 3")
+control("lock", "Attachment lock", "press", "Y", stick=("right button 3", "right button 19"))
 table("bracket", body=q("head"), bar=BAR, curl=q("grip_ram"), release='{ joint = "arm", min_deg = %d }' % (JOINTS[4][6] - 4), lock=q("lock.value"), lock_reach=.45, assist_s=.5, ask_reach=5.0, keep_reach=10.0)
 for z, side in ((.80, "front"), (-.80, "rear")):
     for s in (1, -1): table("[recovery]", body=q("chassis"), side=q(side), at=(s * .45, .60, z), through=(1, 0, 0), drawn=False)

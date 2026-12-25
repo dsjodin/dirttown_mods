@@ -10,9 +10,33 @@ Inte provat i spelet än:
 
 - **FG 2428:** djupgränsen på 20 cm i höjdautomatiken, bomberad väg, och om mittbladet tar i boggihjulen.
 - **EC300:** larvljudet från alfa 29 och flera djupa tag i rad. Tilt, rotor och redskapslås saknar knappar på handkontroll.
-- **Båda:** multiplayer och riktiga joystickar.
+- **FG 2428:** körspaken kan vara omvänd på joystick (spaken framåt ger back). Prova sakta första gången.
+- **Båda:** multiplayer och riktiga joystickar, även layouten för SimTask FarmStick i beta 2.
 
-## Veekmas FG 2428 6WD (beta 1)
+## Thrustmaster SimTask FarmStick
+
+**Manual att skriva ut:** [docs/spakmanual.pdf](docs/spakmanual.pdf), med bild på båda handtagen för varje maskin. Den skapas ur spelfilerna med `python src/manual.py`, som kräver Chrome eller Edge.
+
+Beta 2 har en layout för två FarmStick, en i varje hand. Knappnumren är från Thrustmasters manual och är inte provade i spelet än. De ligger utöver de tidigare knapparna, så andra joystickar fungerar som förut.
+
+Låt spaken stå i **Drive-läge** (orange lampa). I Work-läge blir vippor och tumhjul axlar i stället för knappar. Ställ in vänster- och högerläge i Windows, och vilken spak som är vänster och höger i spelet.
+
+| Reglage | Knapp | EC300 höger | EC300 vänster | FG 2428 höger | FG 2428 vänster |
+|---|---|---|---|---|---|
+| Spak i sidled | | Skopa | Sväng | Tvärfall | Styrning |
+| Spak framåt/bakåt | | Bom | Sticka | Mittblad lyft | Körning |
+| Vänster vippa | 27/28 | Rotor | Vänster larv | Ringvridning | Ramstyrning |
+| Höger vippa | 29/30 | Tilt | Höger larv | Sidoförskjutning | Spridare lyft |
+| Tumhjul | 32/33 | Måldjup | | Frontblad lyft | Bombering |
+| Avtryckare | 31 | Tuta | | Extraläge | Färdbroms |
+| Övre raden, vänster | 19 | Redskapslås | | Dragautomatik | Flytläge spridare |
+| Övre raden, mitten | 20 | Nolla djupet | | Höjdautomatik | Parkeringsbroms |
+| Övre raden, höger | 21 | Djupstopp | | Tvärfallsautomatik | |
+| Nedre raden, höger | 22 | Plan botten | | Flytläge mittblad | |
+| Nedre raden, mitten | 23 | Räta upp tilt och rotor | | Spridarautomatik | |
+| Nedre raden, vänster | 24 | Välj redskap för mätningen | | Centrera ram | |
+
+## Veekmas FG 2428 6WD (beta 2)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -115,7 +139,7 @@ Tre enheter på höger stolpe:
 - **Maskin:** fart, FLYT och EXTRA när de är på, och en tryckstapel där åtta gröna rutor är målet och gula är överlast.
 - **Tryck och spridare:** TRYCK med läge, MÅL och ÄR i kN. ÄR visas även när automatiken är av. VÄNTAR betyder att maskinen står still eller att målet inte är mätt än, DJUP att gruset är så löst att det inte ger någon kraft och att bladet i stället håller djupet från när målet låstes, MAXDJUP att bladet nått djupgränsen utan att målet nåtts. Gränsen är cirka 8 cm djupare i marken än när målet låstes, och aldrig mer än 20 cm under hjulen. GSS är UPPE eller NERE i auto, annars HAND. Pilen vid VINK visar vilken ände som är längst bak, pilen vid SIDA åt vilket håll bladet är förskjutet.
 
-Alla funktioner har även knappar för två joysticks.
+Alla funktioner har även knappar för två joysticks, se [Thrustmaster SimTask FarmStick](#thrustmaster-simtask-farmstick).
 
 ### Bygga
 
@@ -128,7 +152,7 @@ Kräver Python 3.13 med `bpy` (Blender) och `lupa`.
 
 Alla mått, massor, leder och cylindrar finns i `src/fg2428/spec.py`. Filerna i `mods/` är genererade.
 
-## Volvo EC300 med engcon EC333 (beta 1)
+## Volvo EC300 med engcon EC333 (beta 2)
 
 Bandgrävare med larver, sväng, bom, sticka, skoplänkage och tiltrotator, och tre redskap som egna föremål: grävskopa 1,5 m, planeringsskopa 2,2 m och avjämningsbalk 3,0 m. Laddar och går att köra i spelet. Djupmätningen räknade fel till och med alfa 21 och kunde visa flera meter fel när skopan vinklades. I alfa 22 var felet 4,6 cm mot en debug dump. Sedan alfa 23 räknas även glappet i fästet med, och i alfa 24 stämde djupet med en debug dump på millimetern när. Djupstoppet är provat i jord med grävprovet: skäret gick som mest 2,1 cm under målet.
 

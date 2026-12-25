@@ -394,6 +394,18 @@ def test_budget():
     peak["grav"] = L_.meter(); print("   som mest %d avbrott per steg" % max(peak.values())); assert max(peak.values()) < 2000, peak
 
 
+def test_sticks():
+    """varje spakknapp styr en sak, vipporna har en knapp at varje hall, och FarmStick racker for att kora utan tangentbord"""
+    use = {}
+    for c in doc["control"]:
+        s = c.get("stick", [])
+        for row in [s] if isinstance(s, str) else s:
+            assert (" / " in row) == (c["kind"] == "axis" and ("button" in row or "hat" in row)), (c["name"], row)
+            for k in row.split(" / "): assert k not in use, (k, c["name"], use[k]); use[k] = c["name"]
+    for a, b in ((27, 28), (29, 30), (32, 33)):
+        for side in ("left", "right"): assert use.get("%s button %d" % (side, a)) == use.get("%s button %d" % (side, b))
+    for n in ("rotor_ctrl", "tilt_ctrl", "track_l", "track_r", "lock", "horn"): assert any(k.startswith(("left button", "right button")) and int(k.split()[-1]) >= 19 for k, v in use.items() if v == n), n + " saknas pa handtaget"
+
 def test_names():
     """alla namn som filerna pekar pa finns"""
     names = {k: {r["name"] for r in doc[k]} for k in ("body", "joint", "ram", "control", "engine", "pump", "track_pair", "hydrostatic_drive", "seat")}

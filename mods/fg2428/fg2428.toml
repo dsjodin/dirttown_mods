@@ -668,7 +668,7 @@ kind = "axis"
 ends = ["Right end back", "Left end back"]
 key = "Q / E"
 pad = "LB + d-pad left / LB + d-pad right"
-stick = ["right hat left / right hat right", "left button 11 / left button 12"]
+stick = ["right hat left / right hat right", "left button 11 / left button 12", "right button 27 / right button 28"]
 
 [[control]]
 name = "sideshift"
@@ -677,7 +677,7 @@ kind = "axis"
 ends = ["Right", "Left"]
 key = "Y / P"
 pad = "d-pad left + -RS x"
-stick = "right button 1 / right button 2"
+stick = ["right button 1 / right button 2", "right button 29 / right button 30"]
 
 [[control]]
 name = "front_height"
@@ -685,14 +685,14 @@ label = "Front blade lift (extra: front blade lean)"
 kind = "axis"
 ends = ["Lower", "Raise"]
 key = "PageUp / PageDown"
-stick = "right hat up / right hat down"
+stick = ["right hat up / right hat down", "right button 32 / right button 33"]
 
 [[control]]
 name = "extra"
 label = "Extra functions"
 kind = "toggle"
 key = "0"
-stick = "right button 5"
+stick = ["right button 5", "right button 31"]
 
 [[control]]
 name = "gss_height"
@@ -701,7 +701,7 @@ kind = "axis"
 ends = ["Lower", "Raise"]
 key = "I / K"
 pad = "d-pad right + -RS y"
-stick = "right button 9 / right button 10"
+stick = ["right button 9 / right button 10", "left button 29 / left button 30"]
 
 [[control]]
 name = "gss_angle"
@@ -727,14 +727,14 @@ label = "GSS crown (extra: GSS wings)"
 kind = "axis"
 ends = ["Flat", "Crown"]
 key = "7 / 8"
-stick = "left button 7 / left button 8"
+stick = ["left button 7 / left button 8", "left button 32 / left button 33"]
 
 [[control]]
 name = "gss_auto"
 label = "Automatic GSS on/off (extra: level blade)"
 kind = "press"
 key = "L"
-stick = "right button 6"
+stick = ["right button 6", "right button 23"]
 
 [[control]]
 name = "gss_float"
@@ -742,7 +742,7 @@ label = "GSS float"
 kind = "toggle"
 key = "M"
 pad = "LS click"
-stick = "left button 3"
+stick = ["left button 3", "left button 19"]
 
 [[control]]
 name = "blade_float"
@@ -750,21 +750,21 @@ label = "Moldboard float"
 kind = "toggle"
 key = "N"
 pad = "B"
-stick = "right button 4"
+stick = ["right button 4", "right button 22"]
 
 [[control]]
 name = "height_auto"
 label = "Automatic blade height (extra: pressure)"
 kind = "press"
 key = "J"
-stick = "left button 9"
+stick = ["left button 9", "right button 20"]
 
 [[control]]
 name = "slope_auto"
 label = "Automatic cross slope (extra: auto articulation)"
 kind = "press"
 key = "9"
-stick = "left button 4"
+stick = ["left button 4", "right button 21"]
 
 [[control]]
 name = "service_brake"
@@ -772,7 +772,7 @@ label = "Service brake"
 kind = "hold"
 key = "Space"
 pad = "RT"
-stick = "left button 2"
+stick = ["left button 2", "left button 31"]
 
 [[control]]
 name = "frame_bend"
@@ -781,7 +781,7 @@ kind = "axis"
 ends = ["Rear left", "Rear right"]
 key = "T / R"
 pad = "RB + RS x"
-stick = "left button 6 / left button 5"
+stick = ["left button 6 / left button 5", "left button 27 / left button 28"]
 
 [[control]]
 name = "range"
@@ -795,7 +795,7 @@ label = "Parking brake"
 kind = "hold"
 key = "G"
 pad = "LT"
-stick = "left button 1"
+stick = ["left button 1", "left button 20"]
 
 [[control]]
 name = "frame_centre"
@@ -803,7 +803,7 @@ label = "Centre frame articulation (extra: circle)"
 kind = "press"
 key = "Home"
 pad = "d-pad up"
-stick = "left button 10"
+stick = ["left button 10", "right button 24"]
 
 [[control]]
 name = "blade_home"
@@ -811,7 +811,7 @@ label = "Blade pass end / start (extra: crowned road)"
 kind = "press"
 key = "End"
 pad = "A"
-stick = "right button 3"
+stick = ["right button 3", "right button 19"]
 
 [[pump]]
 name = "implement"

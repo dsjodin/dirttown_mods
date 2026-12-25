@@ -604,7 +604,7 @@ label = "Tilt"
 kind = "axis"
 ends = ["left", "right"]
 key = "O / U"
-stick = "right hat right / right hat left"
+stick = ["right hat right / right hat left", "right button 29 / right button 30"]
 
 [[control]]
 name = "rotor_ctrl"
@@ -612,7 +612,7 @@ label = "Rotate tool"
 kind = "axis"
 ends = ["left", "right"]
 key = "E / Q"
-stick = "right button 2 / right button 1"
+stick = ["right button 2 / right button 1", "right button 27 / right button 28"]
 
 [[control]]
 name = "track_l"
@@ -621,7 +621,7 @@ kind = "axis"
 ends = ["reverse", "forward"]
 key = ["W / S", "D / A"]
 pad = "LT / LB"
-stick = "pedals y"
+stick = ["pedals y", "left button 27 / left button 28"]
 
 [[control]]
 name = "track_r"
@@ -630,21 +630,21 @@ kind = "axis"
 ends = ["reverse", "forward"]
 key = ["W / S", "A / D"]
 pad = "RT / RB"
-stick = "pedals x"
+stick = ["pedals x", "left button 29 / left button 30"]
 
 [[control]]
 name = "depth_zero"
 label = "Zero depth"
 kind = "press"
 key = "0"
-stick = "right button 4"
+stick = ["right button 4", "right button 20"]
 
 [[control]]
 name = "depth_stop"
 label = "Depth stop on/off"
 kind = "press"
 key = "9"
-stick = "right button 5"
+stick = ["right button 5", "right button 21"]
 
 [[control]]
 name = "depth_goal"
@@ -652,28 +652,28 @@ label = "Target depth"
 kind = "axis"
 ends = ["shallower", "deeper"]
 key = "PageDown / PageUp"
-stick = "right hat down / right hat up"
+stick = ["right hat down / right hat up", "right button 33 / right button 32"]
 
 [[control]]
 name = "depth_tool"
 label = "Depth: which tool"
 kind = "press"
 key = "8"
-stick = "right button 6"
+stick = ["right button 6", "right button 24"]
 
 [[control]]
 name = "flat_floor"
 label = "Flat floor on/off"
 kind = "press"
 key = "7"
-stick = "right button 8"
+stick = ["right button 8", "right button 22"]
 
 [[control]]
 name = "tool_square"
 label = "Straighten tilt and rotor"
 kind = "press"
 key = "Home"
-stick = "right button 7"
+stick = ["right button 7", "right button 23"]
 
 [[control]]
 name = "self_test"
@@ -692,6 +692,7 @@ name = "horn"
 label = "Horn"
 kind = "hold"
 key = "M"
+stick = "right button 31"
 
 [[control]]
 name = "range"
@@ -704,7 +705,7 @@ name = "lock"
 label = "Attachment lock"
 kind = "press"
 key = "Y"
-stick = "right button 3"
+stick = ["right button 3", "right button 19"]
 
 [bracket]
 body = "head"
