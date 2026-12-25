@@ -5,7 +5,7 @@ sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "
 from spec import *
 import hoses
 from tools import SHELL, PLAN, bk
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 28
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 29
 f = lambda v: (("%.4f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v).lower() if isinstance(v, bool) else str(v)).replace("-0,", "0,") if v != 0 or isinstance(v, bool) else "0"
 arr = lambda t: "[" + ", ".join(f(float(x)) for x in t) + "]"
 def pivots(path):
@@ -108,11 +108,12 @@ for x in (.57, 1.31): lamp("house", (x, 3.16, 1.02), (0, -.3, 1))
 for x in (-.99, -.77): lamp("house", (x, 1.70, 1.46), (0, -.15, 1))
 for s in (1, -1): lamp("boom", on_boom(s * .30, (1.05, 3.82)), (0, -.6, .8)); lamp("house", (s * .9, 2.45, -2.85), (0, -.3, -1), "backup"); lamp("house", (s * 1.08, 1.56, -2.98), (0, 0, -1), "tail")
 table("warning_light", part=q("house"), at=local("house", (.58, 3.24, -.06))); table("exhaust", part=q("house"), at=local("house", (.406, 3.11, -2.13)), aim=(0, .75, -.66))
-table("[engine_voice]", samples='[{ file = "engine_idle.wav", rpm = 800 }, { file = "engine_calm.wav", rpm = 1200 }, { file = "engine_work.wav", rpm = 1550 }]', sample_gain=1.0, sample_load_db=6.0, sample_stretch=1.6, sample_model=0.0, name=q("d8"), engine=q("engine"), cylinders=6, strokes=4, ignition=q("compression"), gain=.46, pipe_m=1.4, muffler_m=.8, stack_m=.8, turbo=1.1, fan=1.0, knock=.95, block_modes_hz="[350, 680, 1120, 1600, 2500]", load_lift=.6, packing_hz=1000, intake=.3, intake_hz=85, valves=.9, spool_s=1.0)
+table("[engine_voice]", samples='[{ file = "engine_idle.wav", rpm = 800 }, { file = "engine_calm.wav", rpm = 1600 }, { file = "engine_work.wav", rpm = 1950 }]', sample_gain=1.0, sample_load_db=9.0, sample_stretch=1.6, sample_model=0.0, name=q("d8"), engine=q("engine"), cylinders=6, strokes=4, ignition=q("compression"), gain=.46, pipe_m=1.4, muffler_m=.8, stack_m=.8, turbo=1.1, fan=1.0, knock=.95, block_modes_hz="[350, 680, 1120, 1600, 2500]", load_lift=.6, packing_hz=1000, intake=.3, intake_hz=85, valves=.9, spool_s=1.0)
 # Ljuden klipps ur inspelningar av src/ljud.py. Slutaren (relief) hors nar en cylinder gar mot stopp.
 W = lambda n, k: "[%s]" % ", ".join('"%s_%d.wav"' % (n, i + 1) for i in range(k))
 table("[pump_voice]", pump=q("pump"), whine=False, relief='{ file = "hyd_relief.wav", gain = 0.3, pitch = 1.0 }')
-table("[track_voice]", speeds='{ left = "drive.left_speed", right = "drive.right_speed" }', hits=W("track_hit", 8), beds='[{ file = "track_bed_1.wav", speed = 0.5 }, { file = "track_bed_2.wav", speed = 1.4 }]',
+for n in ("belt_l", "belt_r"): table("[value]", name=q(n))          # larvernas fart for ljudet, satt av work.luau: drivningens egen fart rycker till nar maskinen svanger eller graver
+table("[track_voice]", speeds='{ left = "belt_l.value", right = "belt_r.value" }', hits=W("track_hit", 8), beds='[{ file = "track_bed_1.wav", speed = 0.5 }, { file = "track_bed_2.wav", speed = 1.4 }]',
       hit_gain=1.1, bed_gain=.5, bed_stretch=1.35, full_speed=1.6, pick_spread=.35, pitch_spread=.08, level_spread_db=2.0)
 table("[klonk]", name=q("bucket"), pinned=True, files=W("bucket_clonk", 5), gain=.42, pitch=.16, rattle_s=.14, wiggles=W("bucket_rattle", 3), wiggle_gain=.32, wiggle_pitch=.18, slams=W("bucket_slam", 3), slam_gain=.95, slam_pitch=.16, hit_from=.35, hit_hard=1.15, bang_from=.20, bang_hard=1.50)
 for (a, b, r), n in zip(hoses.HOSES, hoses.lengths()): table("[hose]", **{"from": q(a[0])}, at=a[1], out=a[2], to=q(b[0]), to_at=b[1], to_out=b[2], length=n, radius=r)
@@ -183,7 +184,7 @@ def outline(kind):
         if all(math.dist(p, k) > .004 for k in keep): keep.append(p)
     return keep
 lua = open(os.path.join(HERE, "work.luau")).read(); num = lambda p: "{ %s }" % ", ".join("%.3f" % v for v in p)
-lua = lua.replace("@PIVOTS@", ", ".join(num(p) for p in (BF, A, T, TILT_O, ROTOR_O, BAR))).replace("@ENDS@", "{ false, %s }" % ", ".join("{ %.1f, %.1f }" % next(j[6:8] for j in JOINTS if j[0] == n) for n in ("tilt", "curl", "arm", "boom"))).replace("@TOOLS@", "\n".join("    { %s }," % ", ".join(map(num, outline(k))) for k in ("grop", "planering", "balk")))
+lua = lua.replace("@GAUGE@", "%.3f" % (GAUGE / 2)).replace("@PIVOTS@", ", ".join(num(p) for p in (BF, A, T, TILT_O, ROTOR_O, BAR))).replace("@ENDS@", "{ false, %s }" % ", ".join("{ %.1f, %.1f }" % next(j[6:8] for j in JOINTS if j[0] == n) for n in ("tilt", "curl", "arm", "boom"))).replace("@TOOLS@", "\n".join("    { %s }," % ", ".join(map(num, outline(k))) for k in ("grop", "planering", "balk")))
 open(os.path.join(OUT, "work.luau"), "w").write(lua)
 lua = open(os.path.join(HERE, "render.luau")).read()
 for k, p in (("@L@", L), ("@D@", D), ("@B@", B)): lua = lua.replace(k, "%.5f, %.5f" % (p[2] - T[2], p[1] - T[1]))

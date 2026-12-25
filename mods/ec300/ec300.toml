@@ -825,9 +825,9 @@ at = [0.406, 2.06, -2.13]
 aim = [0, 0.75, -0.66]
 
 [[engine_voice]]
-samples = [{ file = "engine_idle.wav", rpm = 800 }, { file = "engine_calm.wav", rpm = 1200 }, { file = "engine_work.wav", rpm = 1550 }]
+samples = [{ file = "engine_idle.wav", rpm = 800 }, { file = "engine_calm.wav", rpm = 1600 }, { file = "engine_work.wav", rpm = 1950 }]
 sample_gain = 1
-sample_load_db = 6
+sample_load_db = 9
 sample_stretch = 1.6
 sample_model = 0
 name = "d8"
@@ -855,8 +855,14 @@ pump = "pump"
 whine = false
 relief = { file = "hyd_relief.wav", gain = 0.3, pitch = 1.0 }
 
+[[value]]
+name = "belt_l"
+
+[[value]]
+name = "belt_r"
+
 [[track_voice]]
-speeds = { left = "drive.left_speed", right = "drive.right_speed" }
+speeds = { left = "belt_l.value", right = "belt_r.value" }
 hits = ["track_hit_1.wav", "track_hit_2.wav", "track_hit_3.wav", "track_hit_4.wav", "track_hit_5.wav", "track_hit_6.wav", "track_hit_7.wav", "track_hit_8.wav"]
 beds = [{ file = "track_bed_1.wav", speed = 0.5 }, { file = "track_bed_2.wav", speed = 1.4 }]
 hit_gain = 1.1

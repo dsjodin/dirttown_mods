@@ -118,7 +118,7 @@ Kräver Python 3.13 med `bpy` (Blender) och `lupa`.
 
 Alla mått, massor, leder och cylindrar finns i `src/fg2428/spec.py`. Filerna i `mods/` är genererade.
 
-## Volvo EC300 med engcon EC333 (alfa 28)
+## Volvo EC300 med engcon EC333 (alfa 29)
 
 Bandgrävare med larver, sväng, bom, sticka, skoplänkage och tiltrotator, och tre redskap som egna föremål: grävskopa 1,5 m, planeringsskopa 2,2 m och avjämningsbalk 3,0 m. Laddar och går att köra i spelet. Djupmätningen räknade fel till och med alfa 21 och kunde visa flera meter fel när skopan vinklades. I alfa 22 var felet 4,6 cm mot en debug dump. Sedan alfa 23 räknas även glappet i fästet med, och i alfa 24 stämde djupet med en debug dump på millimetern när. Djupstoppet är provat i jord med grävprovet: skäret gick som mest 2,1 cm under målet.
 

@@ -689,8 +689,36 @@ local function selfTest(low, reach, dt)
     end
 end
 
+-- Larvernas fart for ljudet. Bara nar foraren kor och en stund efter, annars later larverna nar maskinen svanger och graver.
+local belt = { left = 0, right = 0, hold = 0 }
+local function belts(dt)
+    local push = lever("track_l") ~= 0 or lever("track_r") ~= 0
+    belt.hold = push and 1.2 or math.max(0, belt.hold - dt)
+    local l, r = 0, 0
+    if belt.hold > 0 then
+        local body = machine.body("chassis")
+        local p, f = body:position(), body:forward()
+        if belt.p then
+            local v = ((p.x - belt.p.x) * f.x + (p.y - belt.p.y) * f.y + (p.z - belt.p.z) * f.z) / dt
+            local turn = ((f.x - belt.f.x) * f.z - (f.z - belt.f.z) * f.x) / dt * @GAUGE@          -- vanster ar (f.z, -f.x)
+            l, r = v - turn, v + turn
+            if not finite(l) or not finite(r) then l, r = 0, 0 end
+            if not push and math.max(math.abs(l), math.abs(r)) < 0.08 then l, r = 0, 0 end
+        end
+        belt.p, belt.f = p, f
+    else
+        belt.p, belt.f = nil, nil
+    end
+    local k = 1 - math.exp(-dt / 0.06)
+    belt.left, belt.right = belt.left + (clamp(l, -2, 2) - belt.left) * k, belt.right + (clamp(r, -2, 2) - belt.right) * k
+    if belt.hold == 0 then belt.left, belt.right = 0, 0 end
+    machine.value("belt_l"):set(belt.left)
+    machine.value("belt_r"):set(belt.right)
+end
+
 function step(dt)
     if not dt or dt <= 0 then return end
+    pcall(belts, dt)          -- ljudet far aldrig stoppa styrningen
     local low, points, reach = survey(dt)
     if not selfTest(low, reach, dt) and not test.lev then
         buttons(low, dt)

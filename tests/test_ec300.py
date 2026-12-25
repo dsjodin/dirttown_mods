@@ -109,7 +109,7 @@ START = {j[0]: float(j[8]) for j in JOINTS}; LIM = {j[0]: j[6:8] for j in JOINTS
 class Digger:
     """maskinen som work.luau och cab.luau ser den. Skopans lage raknas har med egna matriser, inte skriptets formler"""
     def __init__(self, tool="grop", ground=None, lag=.18):
-        self.q = dict(START); self.v = {}; self.u = {}; self.lev = {}; self.hit = set(); self.toast = []; self.turn = {}; self.base = ground or [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; self.lag = lag; self.at = (3.0, 41.7, -8.0); self.seat = True
+        self.val = {}; self.q = dict(START); self.v = {}; self.u = {}; self.lev = {}; self.hit = set(); self.toast = []; self.turn = {}; self.base = ground or [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; self.lag = lag; self.at = (3.0, 41.7, -8.0); self.seat = True
         self.rate = {r["name"][:-4] if r["name"].endswith("_ram") else "show_" + r["name"][5:]: r["rate_deg"] for r in doc["ram"]}; self.names = {r["name"]: r["joint"] for r in doc["ram"]}
         hook = [-x for x in toml("ec300_" + tool)["hooks"]["offset"]]; self.edge = [[p[k] - hook[k] + BAR[k] for k in range(3)] for p in {tuple(round(x, 3) for x in p) for p in load("ec300_" + tool)[0]["bucket"]}]
         self.work, self.cab = lua("work.luau", self.env), lua("cab.luau", self.env)
@@ -120,7 +120,7 @@ class Digger:
                                   "up": lambda s: v([r[1] for r in R_]), "forward": lambda s: v([r[2] for r in R_])})
         def ram(n): j = self.names[n]; return L_.table_from({"ask": lambda s, u, k=1: self.u.__setitem__(j, u)})
         def pressed(n): h = n in self.hit; self.hit.discard(n); return h
-        return {"body": body, "ram": ram, "pressed": pressed, "lever": lambda n: self.lev.get(n, 0.0), "joint": lambda n: self.q[n], "toast": self.toast.append, "running": lambda: True, "occupied": lambda: self.seat, "hands": lambda: None, "joint_ask": lambda n: self.u.get(n, 0.0), "part": parts_env(L_, self.turn)}
+        return {"body": body, "ram": ram, "pressed": pressed, "lever": lambda n: self.lev.get(n, 0.0), "joint": lambda n: self.q[n], "toast": self.toast.append, "running": lambda: True, "occupied": lambda: self.seat, "hands": lambda: None, "joint_ask": lambda n: self.u.get(n, 0.0), "value": lambda n: L_.table_from({"set": lambda s, x: self.val.__setitem__(n, x)}), "part": parts_env(L_, self.turn)}
     def frame(self):
         F = {"chassis": (self.base, self.at)}
         for n, kind, p, c, at, ax, *_ in JOINTS:           # kroppens ritpunkt flyttas med: x -> o + R (x - ritpunkt)
@@ -185,6 +185,20 @@ def test_stop_slow():
     d.go(5, arm_ctrl=.5); assert abs(d.low() - floor) < .04, d.low() - floor
     d.press("depth_stop"); d.go(1.2, boom_ctrl=-.6); d.go(1); d.press("depth_stop"); a = d.q["boom"]; assert floor - d.low() > .25; d.go(2, tilt_ctrl=.3); assert abs(d.q["boom"] - a) < .3, "djupt hal"
     print("   troga cylindrar: hogst %.1f cm for djupt" % over)
+
+
+def test_belts():
+    """larvljudet far bara horas nar foraren kor: inte nar underredet rycker vid svang och gravning"""
+    d = Digger(); at = d.at; d.go(.2); assert d.val == {"belt_l": 0, "belt_r": 0}
+    for i in range(120): d.at = (at[0], at[1], at[2] + .02 * math.sin(i * .9)); d.go(1 / 60, swing=1.0); assert d.val == {"belt_l": 0, "belt_r": 0}, "tyst vid svang"
+    def drive(n, v, w=0.0, **lev):
+        for _ in range(n):
+            a = drive.a = drive.a + w / 60; d.base = [[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]]; d.at = (d.at[0] + math.sin(a) * v / 60, d.at[1], d.at[2] + math.cos(a) * v / 60); d.go(1 / 60, **lev)
+        return d.val["belt_l"], d.val["belt_r"]
+    drive.a = 0.0; l, r = drive(60, 1.5, track_l=1.0, track_r=1.0); assert abs(l - 1.5) < .02 and abs(r - 1.5) < .02, (l, r)
+    l, r = drive(20, .9); assert abs(l - .9) < .05, "rullar ut efter att spaken slappts"
+    drive(90, 0); assert d.val == {"belt_l": 0, "belt_r": 0}
+    l, r = drive(60, 0, .5, track_l=-1.0, track_r=1.0); assert abs(l + r) < .02 and abs(abs(l) - .5 * 2.59 / 2) < .03, (l, r)          # larverna gar at var sitt hall
 
 
 def test_flat():

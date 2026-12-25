@@ -33,6 +33,7 @@ def test_idle():
     """tomgangen ska vara svagare och dovare an arbetet, och motorn ska ga ner dit nar inget ror sig"""
     d = DOC["ec300"]; a, w = read("ec300", "engine_idle.wav"), read("ec300", "engine_work.wav"); hi = lambda x: (np.abs(np.fft.rfft(x)) ** 2)[int(len(x) * 640 / 32000):].sum() / (np.abs(np.fft.rfft(x)) ** 2).sum()
     assert .2 < a.std() / w.std() < .5 and hi(a) < hi(w), (a.std() / w.std(), hi(a), hi(w))
+    c = read("ec300", "engine_calm.wav"); assert 1.2 < c.std() / a.std() < 2.6 and c.std() < .7 * w.std(), "arbetsvarv utan last ligger mellan tomgang och arbete"
     s = [r["rpm"] for r in d["engine_voice"][0]["samples"]]; assert s == sorted(s) and s[0] < d["engine"][0]["idle_rpm"] * 1.1 and d["hydrostatic_drive"][0]["auto_idle_s"] > 0 and d["pump"][0]["drive"] == d["hydrostatic_drive"][0]["name"]
 
 
@@ -70,7 +71,8 @@ def count(log, n, k=None): return sum(e[1] == n and k in (None, e[2]) for e in l
 
 def test_ec300():
     now = {}; go = machine("ec300", now); a = go(1); assert last(a, "d8", "load") < .01 and not count(a, "bucket")
-    a = go(1.5, ask_boom=1.0, press=.5); assert last(a, "d8", "load") > .7; one = last(a, "d8", "load")
+    a = go(1.5, ask_boom=1.0, press=.5); assert .4 < last(a, "d8", "load") < .7; one = last(a, "d8", "load")
+    a = go(1.5, ask_boom=.3, press=.2); assert last(a, "d8", "load") < .2, "en latt rorelse ska inte lata som full last"; go(1.5, ask_boom=1.0, press=.5)
     a = go(1.5, ask_arm=1.0); assert last(a, "d8", "load") >= one, "tva rorelser ska lata mer an en"
     a = go(3, ask_boom=0, ask_arm=0, press=0); assert last(a, "d8", "load") < .02
     now["tick"] = lambda: now.__setitem__("boom", now["boom"] + 10 / 60); now["boom"] = 0.0; go(1); now["tick"] = None; a = go(.2); assert not count(a, "bucket"), "mjukt stopp fran 10 grader/s ska vara tyst"

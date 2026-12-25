@@ -271,7 +271,9 @@ Det kan ändå finnas, så skriv in det här om någon hittar det.
 - **[Bekräftat]** Utan automatisk tomgång går motorn på varvtalet för vald växel (EC300: 1 600) även när maskinen står still, och då spelas arbetsljudet hela tiden. Att gräva ändrar inte varvtalet, bara körning gör det.
 - **[Tolkning]** En EC300EL Hybrid från hytten (film där skärmen visar varvtalet): pumpens ton är 8 gånger varvtalet, 242 Hz vid 1 815 varv. Vid last sjunker motorn till cirka 1 690 varv, tonen till 226 Hz och blir 6 dB starkare. Bommens eget ljud ligger i `[[ram_voice]]`.
 - **[Tolkning]** Svängen på en EC300 (film från hytten): ett ven med övertoner var 215:e Hz som glider upp med farten och ner när den bromsar, 5 till 11 dB över motorn. Skriptet kan bara ändra styrkan, inte tonhöjden.
-- **[Oprövat]** Hur många `[[loop_voice]]` en maskin får ha. EC300 alfa 28 har två.
+- **[Bekräftat]** Motorn går till vald växels varvtal så fort en spak rörs. Ligger arbetsinspelningen på det varvtalet låter minsta rörelse som full last. Inspelningen för arbetsvarv ska därför vara lugn, och `sample_load_db` och `Voice:load` göra skillnaden.
+- **[Bekräftat]** En maskin får ha två `[[loop_voice]]` (EC300 alfa 28 laddas).
+- **[Bekräftat]** Larvljud hörs när grävaren svänger och gräver om `[[track_voice]]` lyssnar på `drive.left_speed` och `drive.right_speed`. **[Oprövat]** Alfa 29 räknar i stället ut larvfarten i skriptet, bara när föraren kör, och skickar den genom två `[[value]]`.
 - **[Tolkning]** En engcon-tiltrotator (film): när rotorn snurrar hörs ett ven på cirka 1 630 Hz och en lägre ton på 265 Hz, 6 till 7 dB över ljudet i vila. Ventilen ger ett kort slag när rörelsen ändras.
 - **[Tolkning]** En riktig EC300 på tomgång (film): 40 tändningar i sekunden, alltså 800 varv/min. Kraften ligger mellan 40 och 320 Hz, med tydligt slammer upp till cirka 2 500 Hz.
 - **[Oprövat]** `auto_idle_s` i `[[hydrostatic_drive]]` sänker motorn till `idle_rpm` efter så många sekunder. `drive = "drive"` i `[[pump]]` gör att även spakarna för bom, sticka och sväng håller varvtalet uppe. Fältnamnen kommer från spelets egna feltexter.

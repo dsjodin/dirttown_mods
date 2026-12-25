@@ -66,9 +66,9 @@ local function sound(dt)
         local f = math.abs(ok(machine.joint_ask(n))) * FLOW[i]
         most, sum, press = math.max(most, f), sum + f, math.max(press, ok(machine.joint_load(n)))
     end
-    local work = math.min(1, most + (sum - most) * 0.4) * 0.65 + press * 0.35 + ok(machine.cut_force()) / WEIGHT * 1.5
+    local work = (math.min(1, most + (sum - most) * 0.4) ) ^ 1.5 * 0.35 + press * 0.35 + ok(machine.cut_force()) / WEIGHT * 1.8          -- en latt rorelse ska horas lite, gravning mycket
     local want = machine.running() and math.clamp(math.max(ok(machine.drive_load()), work), 0, 1) or 0
-    effort = effort + (want - effort) * (1 - math.exp(-dt / (want > effort and 0.1 or 0.5)))
+    effort = effort + (want - effort) * (1 - math.exp(-dt / (want > effort and 0.25 or 0.5)))
     motor:load(math.clamp(effort, 0, 1))
 end
 

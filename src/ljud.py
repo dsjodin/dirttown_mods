@@ -83,7 +83,9 @@ def digger(m):
     # tomgang: 40 tandningar/s, alltsa 800 varv/min, med klangen fran en film pa en EC300 pa tomgang (mindre muller, mer slammer)
     film = (-44, -34, -34, -18, -20, -19, -4, -13, -12, -7, -18, -16, -21, -17, -14, -16, -18, -17, -13, -15, -18, -20, -24, -27, -30, -30, -31, -28)
     save(m, "engine_idle", loop(level(shape(cut(770430, 20, 33, 20, 12000, 40.1 / 36.8), film), 1.0), .5), .2)
-    save(m, "engine_calm", loop(level(cut(698210, 79.8, 85.6, 25, 9000), 1.0), .5), .8); work = level(cut(698210, 22.6, 26.8, 25, 7000), 1.0); pump = level(cut(221925, 28, 32.6, 210, 480, 232 / 394), .3)[:len(work)]
+    # arbetsvarv utan last. Svagare an arbetet, for motorn gar pa 1 600 varv sa fort en spak rors och da ska det bara vara lasten som later mycket. Pumpton: 9 slag per varv, 240 Hz
+    pump = level(cut(221925, 28, 32.6, 210, 480, 240 / 394), .3); calm = level(cut(698210, 79.8, 85.6, 25, 9000), 1.0); k = min(len(pump), len(calm)); calm, pump = calm[:k], pump[:k]
+    save(m, "engine_calm", loop(calm + pump / pump.std() * calm.std() * .3, .5), .42); work = level(cut(698210, 22.6, 26.8, 25, 7000), 1.0); pump = level(cut(221925, 28, 32.6, 210, 480, 232 / 394), .3)[:len(work)]
     save(m, "engine_work", loop(work + pump / pump.std() * work.std() * .3, .5), .8)          # lite pumpton: 9 slag per varv, 232 Hz vid 1 550 varv, som hors svagt i film nar en EC300 graver
 
 
