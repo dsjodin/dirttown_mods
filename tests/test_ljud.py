@@ -37,6 +37,11 @@ def test_idle():
     s = [r["rpm"] for r in d["engine_voice"][0]["samples"]]; assert s == sorted(s) and s[0] < d["engine"][0]["idle_rpm"] * 1.1 and d["hydrostatic_drive"][0]["auto_idle_s"] > 0 and d["pump"][0]["drive"] == d["hydrostatic_drive"][0]["name"]
 
 
+def test_own():
+    """spelets eget motorljud ska inte ligga ovanpa inspelningarna"""
+    for m in DOC: assert all(v["sample_model"] == 0 for v in DOC[m]["engine_voice"]), m
+
+
 def test_knock():
     """hyvelns tomgang far inte knacka: slag vid var fjarde tandning (9,4 Hz) och harda tandningar i mellanregistret finns inte pa den riktiga"""
     x = read("fg2428", "engine_idle.wav"); X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / 32000)

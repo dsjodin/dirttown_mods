@@ -1182,7 +1182,7 @@ samples = [{ file = "engine_idle.wav", rpm = 750 }, { file = "engine_drive.wav",
 sample_gain = 1
 sample_load_db = 6
 sample_stretch = 1.6
-sample_model = 0.15
+sample_model = 0
 name = "six"
 engine = "diesel"
 cylinders = 6
