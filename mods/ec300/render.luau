@@ -8,7 +8,8 @@ local barrel, rod = machine.part("curl_barrel"), machine.part("curl_rod")
 
 -- Ljud: motorns last, smallar i skopan och rototilten
 local motor, bucket = machine.voice("d8"), machine.voice("bucket")          -- spelet tillater bara en [[klonk]] per maskin
-local whirr = machine.voice("rototilt")
+local whirr, swing = machine.voice("rototilt"), machine.voice("swing")
+local house, glide = nil, 0                                   -- overdelens vinkel och svangljudets styrka
 local JOINTS = { "boom", "arm", "curl", "slew" }
 local FLOW = { 1.0, 0.95, 0.85, 0.9 }
 local RATE = { 14, 27, 50 }                                   -- ledernas ungefarliga toppfart, grader/s
@@ -50,6 +51,12 @@ local function sound(dt)
     end
     hum = hum + ((spin > 0.08 and spin or 0) - hum) * (1 - math.exp(-dt / 0.08))
     whirr:play(math.clamp(hum, 0, 1))
+    -- svangen: venet foljer farten, svagt i borjan och fullt vid 12 grader/s per led
+    local at = ok(machine.joint("slew"))
+    local pace = (held or not house) and 0 or math.min(1, math.abs((at - house + 180) % 360 - 180) / dt / 12)
+    house = not held and at or nil
+    glide = glide + ((pace > 0.06 and pace or 0) - glide) * (1 - math.exp(-dt / 0.12))
+    swing:play(math.clamp(glide, 0, 1))
     local v = ok(machine.forward_speed())
     for _, e in machine.impacts() do
         if e.kind == "landing" and e.speed >= 0.4 and math.abs(v) < 0.5 then bucket:land(math.clamp((e.speed - 0.4) / 1.6, 0, 1)) end

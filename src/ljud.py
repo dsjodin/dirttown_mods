@@ -55,6 +55,12 @@ def shape(x, want, lim=14):
     return y
 
 
+def soften(x, keep, wide=60):
+    """sanker enstaka toner som sticker upp over bruset omkring: keep=1 ror inget, keep=0 gor klangen slat"""
+    X = np.fft.rfft(x); m = np.log(np.abs(X) + 1e-9); k = max(1, int(3 * len(x) / FS)); m = np.convolve(m, np.ones(k) / k, "same"); n = int(wide * len(x) / FS) | 1; b = np.convolve(np.pad(m, n // 2, mode="edge"), np.ones(n) / n, "valid")[:len(m)]
+    return np.fft.irfft(X * np.exp(-(1 - keep) * np.maximum(0, m - b)), len(x))
+
+
 def hit(i, at, s, lo=60, hi=14000, before=.012, speed=1.0):
     pre = min(.1, at); x = cut(i, at - pre, at + s + .1, lo, hi, speed); a = int(max(0, pre - before) / speed * FS); x = x[a:a + int(s * FS)]; t = np.arange(len(x)) / FS; return x * np.minimum(1, t / .004) * np.exp(-t * 2.2 / s) * np.minimum(1, (t[-1] - t) / (.25 * s))
 
@@ -77,7 +83,8 @@ def digger(m):
     # tomgang: 40 tandningar/s, alltsa 800 varv/min, med klangen fran en film pa en EC300 pa tomgang (mindre muller, mer slammer)
     film = (-44, -34, -34, -18, -20, -19, -4, -13, -12, -7, -18, -16, -21, -17, -14, -16, -18, -17, -13, -15, -18, -20, -24, -27, -30, -30, -31, -28)
     save(m, "engine_idle", loop(level(shape(cut(770430, 20, 33, 20, 12000, 40.1 / 36.8), film), 1.0), .5), .2)
-    save(m, "engine_calm", loop(level(cut(698210, 79.8, 85.6, 25, 9000), 1.0), .5), .8); save(m, "engine_work", loop(level(cut(698210, 22.6, 26.8, 25, 7000), 1.0), .5), .8)
+    save(m, "engine_calm", loop(level(cut(698210, 79.8, 85.6, 25, 9000), 1.0), .5), .8); work = level(cut(698210, 22.6, 26.8, 25, 7000), 1.0); pump = level(cut(221925, 28, 32.6, 210, 480, 232 / 394), .3)[:len(work)]
+    save(m, "engine_work", loop(work + pump / pump.std() * work.std() * .3, .5), .8)          # lite pumpton: 9 slag per varv, 232 Hz vid 1 550 varv, som hors svagt i film nar en EC300 graver
 
 
 def shared(m, tone):
@@ -93,8 +100,12 @@ def horn(m, speed):
 
 def ec300():
     m = "ec300"; digger(m); horn(m, .86); save(m, "hyd_relief", loop(level(cut(221925, 27.3, 32.8, 200, 11000))), .6)
+    # bommen som i film fran hytten pa en EC300EL: pumpens ton (8 slag per varv, 226 Hz vid 1 690 varv) och ett sus pa vag upp, mest sus pa vag ner
+    one = lambda x: (lambda y: y / y.std())(level(x, .3)); pump = one(cut(221925, 28, 32.6, 205, 480, 226 / 394)); rush = one(cut(637811, 12.2, 17.2, 900, 4000)); low = one(cut(637811, 12.2, 17.2, 300, 2200)); k = min(map(len, (pump, rush, low)))
+    save(m, "hyd_boom_up", loop(pump[:k] + .3 * rush[:k], .5), .6); save(m, "hyd_boom_down", loop(.35 * pump[:k] + .6 * low[:k], .5), .4)
+    save(m, "swing", loop(level(soften(cut(637811, 30.8, 35.6, 200, 2600, 215 / 172), .35), .3), .5), .6)          # svangen som i film: ett ven med overtoner var 215:e Hz vid full fart
     # rototilt som i film pa en engcon: ven pa 1 630 Hz, lagre ton pa 265 och 530 Hz och ett sus. Varje del till styrkan 1 och sedan blandade
-    one = lambda x: (lambda y: y / y.std())(level(x, .3)); part = [one(cut(698210, 40, 46, 1500, 3600, 1628 / 1845)), one(cut(221925, 28, 32.6, 190, 700, 265 / 394)), one(cut(637811, 12.2, 17.2, 650, 4000))]
+    part = [one(cut(698210, 40, 46, 1500, 3600, 1628 / 1845)), one(cut(221925, 28, 32.6, 190, 700, 265 / 394)), one(cut(637811, 12.2, 17.2, 650, 4000))]
     k = min(map(len, part)); save(m, "rototilt", loop(sum(g * x[:k] for g, x in zip((.7, 1.0, .4), part)), .5), .7)
     for i, (s, at) in enumerate(((850572, 12.38), (850572, 12.84), (850572, 13.78), (850572, 9.5), (850572, 29.64))): save(m, "bucket_clonk_%d" % (i + 1), hit(s, onset(s, at), .6))
     for i, at in enumerate((1.05, 1.95, 3.1)): save(m, "bucket_rattle_%d" % (i + 1), hit(615309, onset(615309, at), .4, 150), .6)

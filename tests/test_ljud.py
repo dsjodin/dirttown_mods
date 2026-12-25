@@ -25,8 +25,8 @@ def test_files():
 
 
 def test_limits():
-    """spelet vagrar modden vid mer an en [[klonk]]. Gransen for de andra ar okand, sa en av varje sort ar det sakra"""
-    for m, doc in DOC.items(): assert all(len(doc.get(v, [])) <= 1 for v in VOICES), {v: len(doc.get(v, [])) for v in VOICES}
+    """spelet vagrar modden vid mer an en [[klonk]]. Gransen for de andra ar okand, sa en av varje sort ar det sakra. Oprovat undantag: tva [[loop_voice]] (sving och rototilt)"""
+    for m, doc in DOC.items(): assert all(len(doc.get(v, [])) <= (2 if v == "loop_voice" else 1) for v in VOICES), {v: len(doc.get(v, [])) for v in VOICES}
 
 
 def test_idle():
@@ -38,7 +38,7 @@ def test_idle():
 
 def test_loops():
     """steget over skarven far inte vara storre an de vanliga stegen inne i slingan"""
-    for m, f in (("fg2428", "engine_960"), ("fg2428", "engine_1382"), *(("ec300", n) for n in ("engine_idle", "engine_calm", "engine_work", "rototilt")), ("ec300", "hyd_relief"), ("ec300", "track_bed_1"), ("ec300", "track_bed_2"), ("fg2428", "hyd_up"), ("fg2428", "hyd_down"), ("fg2428", "blade_scrape")):
+    for m, f in (("fg2428", "engine_960"), ("fg2428", "engine_1382"), *(("ec300", n) for n in ("engine_idle", "engine_calm", "engine_work", "rototilt")), ("ec300", "hyd_relief"), ("ec300", "hyd_boom_up"), ("ec300", "swing"), ("ec300", "hyd_boom_down"), ("ec300", "track_bed_1"), ("ec300", "track_bed_2"), ("fg2428", "hyd_up"), ("fg2428", "hyd_down"), ("fg2428", "blade_scrape")):
         x = read(m, f + ".wav"); assert abs(x[0] - x[-1]) <= np.quantile(np.abs(np.diff(x)), .999) * 1.2, (m, f)
 
 
@@ -77,6 +77,8 @@ def test_ec300():
     now["tick"] = lambda: now.__setitem__("curl", now["curl"] + 50 / 60); now["curl"] = 0.0; go(1); now["tick"] = None; a = go(.2); assert count(a, "bucket", "wiggle"), "tvart stopp i skopan ska horas"
     assert count(go(.1, impacts=[{"kind": "landing", "speed": 1.2}]), "bucket", "land") == 1
     turn = lambda s, v: (now.__setitem__("tick", lambda: now.__setitem__("rotor", now.get("rotor", 0.0) + v / 60)), go(s))[1]
+    now["tick"] = lambda: now.__setitem__("slew", now.get("slew", 0.0) + 12 / 60); a = go(1); assert last(a, "swing", "play") > .9 and last(a, "rototilt", "play") < .01
+    now["tick"] = None; assert last(go(1), "swing", "play") < .01
     a = turn(1, 20); assert last(a, "rototilt", "play") > .9 and not count(a, "bucket", "hit"); slow = last(turn(1, 8), "rototilt", "play"); assert .2 < slow < .6
     assert count(turn(1, -20), "bucket", "hit") == 1, "ett slag nar den vander"; a = turn(1, 0); now["tick"] = None; assert count(a, "bucket", "hit") == 1 and last(a, "rototilt", "play") < .01
 

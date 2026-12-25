@@ -118,7 +118,7 @@ Kräver Python 3.13 med `bpy` (Blender) och `lupa`.
 
 Alla mått, massor, leder och cylindrar finns i `src/fg2428/spec.py`. Filerna i `mods/` är genererade.
 
-## Volvo EC300 med engcon EC333 (alfa 27)
+## Volvo EC300 med engcon EC333 (alfa 28)
 
 Bandgrävare med larver, sväng, bom, sticka, skoplänkage och tiltrotator, och tre redskap som egna föremål: grävskopa 1,5 m, planeringsskopa 2,2 m och avjämningsbalk 3,0 m. Laddar och går att köra i spelet. Djupmätningen räknade fel till och med alfa 21 och kunde visa flera meter fel när skopan vinklades. I alfa 22 var felet 4,6 cm mot en debug dump. Sedan alfa 23 räknas även glappet i fästet med, och i alfa 24 stämde djupet med en debug dump på millimetern när. Djupstoppet är provat i jord med grävprovet: skäret gick som mest 2,1 cm under målet.
 
@@ -175,7 +175,7 @@ Nollan är planet som larverna står på, räknat 7,5 m framför maskinen. I var
 `python src/ljud.py` klipper alla ljudfiler till `mods/*/*.wav` ur riktiga inspelningar (kräver numpy och ffmpeg). `python tests/test_ljud.py` kontrollerar filerna och skripten.
 
 - **Båda:** motorn låter mer vid hydraulik, skärning och körning. Hydraulikljud när bommen eller mittbladet höjs och sänks. Tuta.
-- **EC300:** motorn går ner på tomgång när inga reglage rörts på 3 sekunder. Motor och hydraulik är ett ljud som blir tyngre och sjunker vid last, hydraulven och slag i rototilten, övertrycksventil, larver och smällar i skopan. Körlarm saknas, se `docs/lardomar.md`. Tutan sitter på M.
+- **EC300:** motorn går ner på tomgång när inga reglage rörts på 3 sekunder. Motor och hydraulik är ett ljud som blir tyngre och sjunker vid last, hydraulljud när bommen går upp eller ner och när överdelen svänger, hydraulven och slag i rototilten, övertrycksventil, larver och smällar i skopan. Körlarm saknas, se `docs/lardomar.md`. Tutan sitter på M.
 - **FG 2428:** bladets skrap följer skärkraft och fart och det smäller i mittblad och frontblad. Backvarnare saknas. Tutan sitter på spelets egen tuttangent (Horn), eftersom alla bokstäver är upptagna.
 
 Inspelningarna kommer från freesound.org med licensen CC0 1.0:

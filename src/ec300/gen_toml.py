@@ -5,7 +5,7 @@ sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "
 from spec import *
 import hoses
 from tools import SHELL, PLAN, bk
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 27
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 28
 f = lambda v: (("%.4f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v).lower() if isinstance(v, bool) else str(v)).replace("-0,", "0,") if v != 0 or isinstance(v, bool) else "0"
 arr = lambda t: "[" + ", ".join(f(float(x)) for x in t) + "]"
 def pivots(path):
@@ -117,6 +117,8 @@ table("[track_voice]", speeds='{ left = "drive.left_speed", right = "drive.right
 table("[klonk]", name=q("bucket"), pinned=True, files=W("bucket_clonk", 5), gain=.42, pitch=.16, rattle_s=.14, wiggles=W("bucket_rattle", 3), wiggle_gain=.32, wiggle_pitch=.18, slams=W("bucket_slam", 3), slam_gain=.95, slam_pitch=.16, hit_from=.35, hit_hard=1.15, bang_from=.20, bang_hard=1.50)
 for (a, b, r), n in zip(hoses.HOSES, hoses.lengths()): table("[hose]", **{"from": q(a[0])}, at=a[1], out=a[2], to=q(b[0]), to_at=b[1], to_out=b[2], length=n, radius=r)
 table("hose_look", color=(.035, .035, .038), radius=.015)
+table("[ram_voice]", ram=q("boom_ram"), hydraulic_raise=q("hyd_boom_up.wav"), hydraulic_lower=q("hyd_boom_down.wav"), hydraulic_gain=.08)
+table("[loop_voice]", name=q("swing"), file=q("swing.wav"), gain=.30)
 table("[loop_voice]", name=q("rototilt"), file=q("rototilt.wav"), gain=.42)
 table("[horn]", control=q("horn"), file=q("horn.wav"), release_s=4.0, pitch=1.0); save("ec300.toml")
 
