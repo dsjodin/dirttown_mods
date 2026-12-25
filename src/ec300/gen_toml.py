@@ -6,7 +6,7 @@ from spec import *
 import hoses
 import tools
 from tools import SHELL, PLAN, bk
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 30
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); BETA, VERSION = 1, 31          # BETA syns i namnet, VERSION ar spelets lopnummer och ska alltid oka
 f = lambda v: (("%.4f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v).lower() if isinstance(v, bool) else str(v)).replace("-0,", "0,") if v != 0 or isinstance(v, bool) else "0"
 arr = lambda t: "[" + ", ".join(f(float(x)) for x in t) + "]"
 def pivots(path):
@@ -170,7 +170,7 @@ sh, bk_ = scoop("planering", PLAN[::-1], 1.10, .72, [(-.55, .45, .03, .45), (-.4
 item("planering", "Planeringsskopa 2,2 m (EC300)", 980, sh, "{ sharpness = 0.025 }", bk_)
 y0 = FLOOR["balk"]
 item("balk", "Avjamningsbalk 3,0 m (EC300)", 850, [box((1.50, .13, .026), (0, .13, s * .425), 0, G) for s in (1, -1)] + [box((1.50, .055, .055), (0, -1.59 - y0, s * .34), 0, G) for s in (1, -1)] + [box((.40, .04, .36), (0, -1.38 - y0, 0))], "{ sharpness = 0.035 }", None)
-open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "ec300_mod"\nname = "Volvo EC300 engcon - Alfa %d"\nversion = %d\n' % (VERSION, VERSION) + "".join('\n[[item]]\nid = "%s"\nfile = "%s.toml"\n' % (n, n) for n in ("ec300", "ec300_grop", "ec300_planering", "ec300_balk")))
+open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "ec300_mod"\nname = "Volvo EC300 engcon - Beta %d"\nversion = %d\n' % (BETA, VERSION) + "".join('\n[[item]]\nid = "%s"\nfile = "%s.toml"\n' % (n, n) for n in ("ec300", "ec300_grop", "ec300_planering", "ec300_balk")))
 shutil.copy(os.path.join(HERE, "cab.luau"), OUT)
 def outline(kind):
     """redskapets kontur ur modellen: de punkter (x, y, z fran stiftet) som kan bli lagst nar det vrids"""
