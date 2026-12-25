@@ -37,9 +37,17 @@ def test_idle():
     s = [r["rpm"] for r in d["engine_voice"][0]["samples"]]; assert s == sorted(s) and s[0] < d["engine"][0]["idle_rpm"] * 1.1 and d["hydrostatic_drive"][0]["auto_idle_s"] > 0 and d["pump"][0]["drive"] == d["hydrostatic_drive"][0]["name"]
 
 
+def test_knock():
+    """hyvelns tomgang far inte knacka: slag vid var fjarde tandning (9,4 Hz) och harda tandningar i mellanregistret finns inte pa den riktiga"""
+    x = read("fg2428", "engine_idle.wav"); X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / 32000)
+    for a, b in ((300, 700), (700, 1500), (3000, 7000)):
+        y = np.fft.irfft(X * ((f >= a) & (f < b)), len(x)); e = np.sqrt(np.convolve(y * y, np.ones(128) / 128, "valid")[::32]); e = e / e.mean() - 1; E = np.abs(np.fft.rfft(e * np.hanning(len(e)))) / len(e) * 4; q = np.fft.rfftfreq(len(e), 1 / 1000)
+        assert E[(q > 8.8) & (q < 10)].max() < .12 and E[(q > 36.5) & (q < 38.5)].max() < .2, (a, b)
+
+
 def test_loops():
     """steget over skarven far inte vara storre an de vanliga stegen inne i slingan"""
-    for m, f in (("fg2428", "engine_960"), ("fg2428", "engine_1382"), *(("ec300", n) for n in ("engine_idle", "engine_calm", "engine_work", "rototilt")), ("ec300", "hyd_relief"), ("ec300", "hyd_boom_up"), ("ec300", "swing"), ("ec300", "hyd_boom_down"), ("ec300", "track_bed_1"), ("ec300", "track_bed_2"), ("fg2428", "hyd_up"), ("fg2428", "hyd_down"), ("fg2428", "blade_scrape")):
+    for m, f in (*(("fg2428", n) for n in ("engine_idle", "engine_drive", "engine_work", "reverse")), *(("ec300", n) for n in ("engine_idle", "engine_calm", "engine_work", "rototilt")), ("ec300", "hyd_relief"), ("ec300", "hyd_boom_up"), ("ec300", "swing"), ("ec300", "hyd_boom_down"), ("ec300", "track_bed_1"), ("ec300", "track_bed_2"), ("fg2428", "hyd_up"), ("fg2428", "hyd_down"), ("fg2428", "blade_scrape")):
         x = read(m, f + ".wav"); assert abs(x[0] - x[-1]) <= np.quantile(np.abs(np.diff(x)), .999) * 1.2, (m, f)
 
 
@@ -90,6 +98,8 @@ def test_fg2428():
     a = go(1, cut=4000); mid = last(a, "scrape", "play"); a = go(1, cut=15000); assert .4 < mid < last(a, "scrape", "play") and last(a, "scrape", "play") > .95
     assert last(go(2, v=0), "scrape", "play") < .01, "stillastaende blad skrapar inte"
     assert last(go(2, cut=0, drive=.8), "six", "load") > .75
+    assert last(go(1, v=2.0), "reverse", "play") == 0 and last(go(1, v=-1.0), "reverse", "play") == 1 and last(go(1, v=0), "reverse", "play") == 0, "backvarnaren hors bara bakat"
+    s = [r["rpm"] for r in DOC["fg2428"]["engine_voice"][0]["samples"]]; e = [read("fg2428", r["file"]).std() for r in DOC["fg2428"]["engine_voice"][0]["samples"]]; assert s[0] == DOC["fg2428"]["engine"][0]["idle_rpm"] and s == sorted(s) and e == sorted(e)
 
 
 for n, fn in list(globals().items()):

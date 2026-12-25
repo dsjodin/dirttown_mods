@@ -2,6 +2,7 @@
 import math, os, shutil
 import bpy  # noqa: laddas fore mathutils
 from spec import *
+import hoses
 from build import MC, FC, GC, ROOT, m
 HOME = {n: tuple(m.parts[n].pivot) for n in ("front", "rear")}
 def local(part, at): return tuple(round(a - b, 4) for a, b in zip(at, HOME[part]))      # spelet raknar lampor och avgasror fran delens egen vridpunkt
@@ -113,12 +114,15 @@ table("model.paint", frame=(.98, .749, .071), hood=(.98, .749, .071), rims=(.72,
 table("warning_light", part=q("rear"), at=local("rear", (.50, 3.40, 1.10)))
 for s in "lr": table("[tell_tale]", part=q("roof_flash_" + s), when=q("warning_light"))
 table("exhaust", part=q("rear"), at=local("rear", (.14, 2.27, -1.91)), aim=(0, .75, -.66))
-table("[engine_voice]", samples='[{ file = "engine_960.wav", rpm = 960 }, { file = "engine_1382.wav", rpm = 1382 }]', sample_gain=1.0, sample_load_db=5.0, sample_stretch=1.6, sample_model=.15, name=q("six"), engine=q("diesel"), cylinders=6, strokes=4, ignition=q("compression"), gain=.49, pipe_m=1.31, muffler_m=.74, stack_m=1.03, turbo=.94, fan=.87, knock=.95, block_modes_hz="[370, 720, 1170, 1670, 2610]", load_lift=.5, packing_hz=1000, intake=.28, intake_hz=88, valves=.9, spool_s=1.25)
+table("[engine_voice]", samples='[{ file = "engine_idle.wav", rpm = 750 }, { file = "engine_drive.wav", rpm = 1200 }, { file = "engine_work.wav", rpm = 1600 }]', sample_gain=1.0, sample_load_db=6.0, sample_stretch=1.6, sample_model=.15, name=q("six"), engine=q("diesel"), cylinders=6, strokes=4, ignition=q("compression"), gain=.49, pipe_m=1.31, muffler_m=.74, stack_m=1.03, turbo=.94, fan=.87, knock=.95, block_modes_hz="[370, 720, 1170, 1670, 2610]", load_lift=.5, packing_hz=1000, intake=.28, intake_hz=88, valves=.9, spool_s=1.25)
 table("[drive_voice]", driveline_whine=.035, driveline_hz=750, driveline_speed=8, rolling_gain=.74); table("[pump_voice]", pump=q("implement"), whine=True)
+for (a, b, r), n in zip(hoses.HOSES, hoses.lengths()): table("[hose]", **{"from": q(a[0])}, at=a[1], out=a[2], to=q(b[0]), to_at=b[1], to_out=b[2], length=n, radius=r)
+table("hose_look", color=(.035, .035, .038), radius=.013)
 # Ljuden klipps ur inspelningar av src/ljud.py. Tutan har ingen egen tangent: alla bokstaver ar upptagna, sa spelets egen tuttangent galler.
 table("[ram_voice]", ram=q("mid_raise"), hydraulic_raise=q("hyd_up.wav"), hydraulic_lower=q("hyd_down.wav"), hydraulic_gain=.08)
 table("[klonk]", name=q("blade_klonk"), files="[%s]" % ", ".join('"blade_clonk_%d.wav"' % (i + 1) for i in range(4)), gain=.4, pitch=.16, bangs='["moldboard", "front_blade"]', bang_from=.35, bang_hard=1.6)
 table("[loop_voice]", name=q("scrape"), file=q("blade_scrape.wav"), gain=.5)
+table("[loop_voice]", name=q("reverse"), file=q("reverse.wav"), gain=.22)
 table("[horn]", file=q("horn.wav"), release_s=4.0, pitch=1.0)
 def lamp(part, at, aim, kind=None):
     n = math.sqrt(sum(a * a for a in aim)); table("[lamp]", part=q(part), at=local(part, at), aim=[a / n for a in aim], **({"kind": q(kind)} if kind else {}))
@@ -133,5 +137,5 @@ for p, s, a in (("tandem_l", 1, 1), ("tandem_r", -1, 0)): table("[beam]", part=q
 FRAMES = {"front": 0, "rear": 1}            # samma ordning som [model] frames: rear skrivs som nr 1
 for c in CYLS: table("[cylinder]", base=q(c[0] + "_base"), end=q(c[0] + "_end"), barrel=q(c[0] + "_barrel"), shaft=q(c[0] + "_rod"), barrel_length_m=float(c[5]), pin_axis=c[10])
 open(os.path.join(OUT, "fg2428_rig.toml"), "w").write("\n".join(o).replace("frame = @", "frame = %d" % FRAMES["rear"]) + "\n")
-open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Alfa 38"\nversion = 38\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
+open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Alfa 39"\nversion = 39\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
 for x in ("work.luau", "render.luau", "cab.luau"): shutil.copy(os.path.join(ROOT, "src", "fg2428", x), OUT)

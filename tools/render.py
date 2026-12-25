@@ -108,12 +108,12 @@ def main():
         me = bpy.data.meshes.new(names[pi]); me.from_pydata(vs, [], [tr[k:k + 3] for k in range(0, ic, 3)]); me.normals_split_custom_set_from_vertices(no)
         ob = bpy.data.objects.new(names[pi], me); bpy.context.collection.objects.link(ob); me.materials.append(material(slot, (r, g, b)))
         ob.matrix_world = W @ (cyl.get(names[pi]) or T[body(pi)])
-    if not FG:                               # slangarna ritas av spelet. Har en egen kurva med ratt langd, sa formen ar ungefarlig
-        import hoses; F = hoses.frames({k: q.get(k, 0) for k in ("boom", "arm", "curl", "tilt")})
-        for h, n in zip(hoses.HOSES, hoses.lengths()):
-            cu = bpy.data.curves.new("slang", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = h[2]; cu.bevel_resolution = 4; sp = cu.splines.new("POLY"); pts = hoses.fit(hoses.ends(h, F), n); sp.points.add(len(pts) - 1)
-            for k, p in enumerate(pts): sp.points[k].co = (*p, 1)
-            ob = bpy.data.objects.new("slang", cu); bpy.context.collection.objects.link(ob); cu.materials.append(material(10, (30, 30, 32))); ob.matrix_world = W
+    import hoses                              # slangarna ritas av spelet. Har en egen kurva med ratt langd, sa formen ar ungefarlig
+    F = q if FG else hoses.frames({k: q.get(k, 0) for k in ("boom", "arm", "curl", "tilt")})
+    for h, n in zip(hoses.HOSES, hoses.lengths()):
+        cu = bpy.data.curves.new("slang", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = h[2]; cu.bevel_resolution = 4; sp = cu.splines.new("POLY"); pts = hoses.fit(hoses.ends(h, F), n); sp.points.add(len(pts) - 1)
+        for k, p in enumerate(pts): sp.points[k].co = (*p, 1)
+        ob = bpy.data.objects.new("slang", cu); bpy.context.collection.objects.link(ob); cu.materials.append(material(10, (30, 30, 32))); ob.matrix_world = W
     sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.samples = spp; sc.cycles.use_denoising = True; sc.cycles.transparent_max_bounces = 12; sc.cycles.max_bounces = 4
     sc.render.resolution_x, sc.render.resolution_y = px, int(px * .56); sc.view_settings.view_transform = "Standard"
     w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.62, .72, .85, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .75

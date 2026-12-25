@@ -5,7 +5,7 @@ import os, re, subprocess, sys, tempfile, urllib.request, wave
 import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); FS = 32000
 CACHE = sys.argv[1] if len(sys.argv) > 1 and __name__ == "__main__" else os.path.join(tempfile.gettempdir(), "dirttown_ljud")
-KALLOR = {770430: ("SieuAmThanh", "gravmaskin pa tomgang"), 165200: ("Rincewind87", "Caterpillar, motor pa nara hall"), 872390: ("MillennialGhost", "hydraulik pa tippbil"), 637811: ("kyles", "saxliftar, hydraulik upp och ner"), 221925: ("peridactyloptrix", "industritruck, hydraulik"),
+KALLOR = {770430: ("SieuAmThanh", "gravmaskin pa tomgang"), 872390: ("MillennialGhost", "hydraulik pa tippbil"), 637811: ("kyles", "saxliftar, hydraulik upp och ner"), 221925: ("peridactyloptrix", "industritruck, hydraulik"),
           698210: ("alexdarek", "gravmaskin i arbete: motor och hydraulik"),
           850572: ("Mariayolanda511", "bandschaktare i arbete"), 698748: ("Petrosilia", "gravare som river kullersten"), 615309: ("johnnydekk", "bandschaktare skakar sten"), 849062: ("christerljung", "larver"), 121531: ("cognito perceptu", "bandgaende maskin"),
           635742: ("kyles", "plogblad mot vagbana"), 331540: ("jmpeeples", "signalhorn")}
@@ -55,6 +55,15 @@ def shape(x, want, lim=14):
     return y
 
 
+def even(x, cyc, bands):
+    """jamnar ut slagen i en motor: cyc ar inspelningens varv i sekunden for fyra tandningar. bands: (fran, till Hz, hur mycket av varje tandning som blir kvar).
+    Slagen som bara kommer var fjarde eller varannan tandning later som en knackning och tas nastan bort. Klangen ar densamma"""
+    out = x - sum(band(x, a, b) for a, b, _ in bands); n = int(.004 * FS); w = np.hanning(n); w /= w.sum(); f = np.fft.rfftfreq(len(x), 1 / FS); k = np.round(f / cyc); hit_ = (k > 0) & (np.abs(f - k * cyc) < .8) & (f < 160)
+    for a, b, keep in bands:
+        y = band(x, a, b); e = np.sqrt(np.convolve(y * y, w, "same") + 1e-12); X = np.fft.rfft(e); g = np.ones(len(X)); g[hit_] = np.where(k[hit_] % 4 == 0, keep, np.where(k[hit_] % 2 == 0, .3, .05)); z = np.maximum(np.fft.irfft(X * g, len(x)), .15 * e.mean()); out = out + y * np.clip(z / e, .2, 2.5)
+    return out
+
+
 def soften(x, keep, wide=60):
     """sanker enstaka toner som sticker upp over bruset omkring: keep=1 ror inget, keep=0 gor klangen slat"""
     X = np.fft.rfft(x); m = np.log(np.abs(X) + 1e-9); k = max(1, int(3 * len(x) / FS)); m = np.convolve(m, np.ones(k) / k, "same"); n = int(wide * len(x) / FS) | 1; b = np.convolve(np.pad(m, n // 2, mode="edge"), np.ones(n) / n, "valid")[:len(m)]
@@ -90,8 +99,6 @@ def digger(m):
 
 
 def shared(m, tone):
-    # motorn: tandfrekvensen (3 per varv) ger 960 varv/min pa tomgang och 1382 under last
-    save(m, "engine_960", loop(level(cut(165200, 25.2, 34.2, 25))), .75); save(m, "engine_1382", loop(level(cut(165200, 9, 18.5, 25))), .8)
     save(m, "hyd_up", loop(level(cut(872390, 70, 76, 150, 9000, tone))), .6); save(m, "hyd_down", loop(level(cut(637811, 12.2, 17.2, 150, 10000, tone))), .5)
 
 
@@ -116,10 +123,24 @@ def ec300():
     save(m, "track_bed_1", loop(level(cut(849062, .05, 3.4, 60, 1500))), .7); save(m, "track_bed_2", loop(level(cut(121531, .3, 8.2, 60, 1500))), .7)
 
 
+def grader(m):
+    """hyvelns motor. Riktiga FG 2428 saljs med Volvomotor, darfor samma inspelningar som gravaren men formade efter tre filmer pa FG 2428:
+    tomgang 750 varv/min (tandning 37,5 Hz), korning cirka 1 200 (60 Hz) och hyvling cirka 1 600 (80 Hz)"""
+    still = (-55, -50, -34, -20, -28, -24, -4, -20, -16, -6, -18, -14, -15, -19, -13, -16, -18, -18, -16, -14, -18, -20, -24, -25, -29, -33, -38, -43)
+    drive = (-54, -51, -46, -38, -26, -6, -22, -20, -5, -11, -13, -13, -14, -20, -21, -19, -17, -17, -18, -17, -19, -21, -22, -24, -26, -28, -31, -36)
+    grade = (-47, -42, -36, -30, -28, -21, -9, -13, -11, -8, -10, -8, -12, -12, -15, -17, -20, -18, -18, -19, -21, -21, -24, -28, -31, -34, -36, -38)      # over 400 Hz ar filmen mest grus: det star bladet for
+    soft = ((180, 360, .8), (360, 700, .4), (700, 1100, .1), (1100, 1700, .3), (1700, 3000, 1.3), (3000, 12000, .2))          # inspelningen knackar vid var fjarde tandning, filmen gor det inte
+    save(m, "engine_idle", loop(level(even(shape(even(cut(770430, 20, 33, 20, 12000, 37.5 / 36.8), 9.375, soft), still), 9.375, [(a, b, 1) for a, b, _ in soft]), 1.0), .5), .2)
+    save(m, "engine_drive", loop(level(shape(cut(698210, 79.8, 85.6, 66, 11000, 60 / 85), drive), 1.0), .5), .42)
+    save(m, "engine_work", loop(level(shape(cut(698210, 22.6, 26.8, 25, 11000, 80 / 83), grade), 1.0), .5), .8)
+
+
 def fg2428():
     m = "fg2428"; shared(m, .93); horn(m, .74);
-    a = level(cut(635742, 15.45, 16.95, 180, 12000), .3); b = level(cut(635742, 15.45, 16.95, 180, 12000, .9), .3); n = int(.3 * FS); w = np.linspace(0, 1, n)      # tva olika uppspelningar efter varandra, sa att upprepningen hors mindre
-    save(m, "blade_scrape", loop(np.concatenate([a[:-n], a[-n:] * np.sqrt(1 - w) + b[:n] * np.sqrt(w), b[n:]]), .3), .7)
+    grader(m)
+    x = level(cut(635742, 33, 42.8, 200, 12000), .5)          # langsta jamna biten av plogbladet, formad efter en film dar en FG 2428 hyvlar grusvag (motorn bortraknad under 300 Hz)
+    save(m, "blade_scrape", loop(shape(x, (-60,) * 10 + (-30, -22, -16, -13, -14, -13, -14, -12, -11, -11, -13, -11, -13, -18, -22, -25, -27, -28)), .5), .7)
+    t = np.arange(FS) / FS; e = np.clip(np.minimum((t - .25) / .008, (.75 - t) / .012), 0, 1); save(m, "reverse", e * (np.sin(2 * np.pi * 1250 * t) + .25 * np.sin(2 * np.pi * 3750 * t)), .5)          # backvarnare: en ton i halften av varje sekund
     for i, (s, at) in enumerate(((635742, 10.45), (635742, 12.6), (850572, 12.84), (850572, 13.78))): save(m, "blade_clonk_%d" % (i + 1), hit(s, onset(s, at), .8, 50))
 
 

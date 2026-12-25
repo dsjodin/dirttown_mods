@@ -4,7 +4,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.pat
 sys.path[:0] = [HERE, os.path.join(ROOT, "tools")]
 from meshkit import Model, V, frame
 from mathutils import Matrix
-import hoses
+import hoses, details
 from spec import *
 import tools
 import signs
@@ -60,6 +60,7 @@ def glass(part, pts): m.quad(part, "glass", pts)
 
 def pin(part, at, half, r, mat="steel", boss=None):
     m.cyl(part, mat, (at[0] - half, *at[1:]), (at[0] + half, *at[1:]), r, n=20)
+    for s in S: details.nipple(m, part, (at[0] + s * half, *at[1:]), (s, 0, 0))
     if boss:
         for s in S: m.cyl(part, boss, (at[0] + s * (half - .05), *at[1:]), (at[0] + s * (half - .012), *at[1:]), r * 1.75, n=24, bevel=.004)
 
@@ -371,10 +372,13 @@ for s in S:                                  # flansar utanfor livplaten, som pa
     m.cyl(c, "vgrey", (s * .19, py, pz), (s * .222, py, pz), .19, n=36, bevel=.01); m.cyl(c, "steel", (s * .21, py, pz), (s * .440, py, pz), .060, n=24)
     signs.volvo(m, c, "white", (s * .209, *[(lambda q: q[1])(bm_(775, 178)), (lambda q: q[0])(bm_(775, 178))]), (0, s * .31, -s), (0, 1, .31), .13)
     for k, px in enumerate((1180, 1000, 850, 720)):
-        z, y = bm_(px, {1180: 128, 1000: 66, 850: 109, 720: 159}[px]); m.box(c, "steel", (s * .13, y + .035, z), (.10, .035, .03), bevel=.004)
+        z, y = bm_(px, {1180: 128, 1000: 66, 850: 109, 720: 159}[px]); (yb, zb), (ya, za) = ((lambda q: (q[1], q[0]))(bm_(px + e, {1180: 128, 1000: 66, 850: 109, 720: 159}[px] + e * {1180: .55, 1000: 0, 850: -.38, 720: -.38}[px])) for e in (-10, 10)); details.clamp(m, c, (s * .14, y + .075, z), (0, yb - ya, zb - za), (0, 1, 0), (.075, .028, .030)); m.box(c, "dark", (s * .14, y + .030, z), (.06, .030, .020), bevel=.003)
 for x in (-.19, -.14, -.09, .09, .14, .19):  # ror och slangar ovanpa bommen
     pts = [(x, y + .075, z) for z, y in [bm_(*p) for p in ((1335, 225), (1187, 133), (1120, 90), (1050, 68), (960, 71), (858, 106), (735, 153), (640, 189))]]
     m.tube(c, "steel" if abs(x) < .15 else "black", pts, .016, 8, 4)
+for s in S:                                  # svetsfogar runt nosens forstarkning och bomfoten, varningsdekal vid foten
+    details.weld(m, c, "vgrey", [(s * .204, *bm_(*p)[::-1]) for p in ((645, 189), (645, 249))], .009); details.bead(m, c, "vgrey", (s * .203, *BF[1:]), (1, 0, 0), .160, 40, .007)
+    z, y = bm_(1215, 190); details.decal(m, c, (s * .2025, y, z), (0, 0, -s), (0, 1, 0), .065); z, y = bm_(905, 145); details.decal(m, c, (s * .2025, y, z), (0, 0, -s), (0, 1, 0), .050, "oil")
 aq = (0, BF[1] + AQ[0], BF[2] + AQ[1])
 for s in S: m.side(c, "vgrey", [bm_(*p) for p in ((960, 78), (915, 52), (893, 52), (882, 70), (878, 100))], s * .125, s * .165, .006)
 pin(c, aq, .19, .055, boss="vgrey"); pin(c, A0, .36, .058)
@@ -391,9 +395,12 @@ for s in S:
     m.side(c, "vgrey", [ar(*p) for p in ((1022, 1196), (1034, 1183), (1033, 1168), (1042, 1161), (1056, 1163), (1115, 1178))], s * .105, s * .15, .006)
     ed = [ar(*p) for p in ((740, 1253), (803, 1239), (985, 1201), (1112, 1175))]
     for a, b in zip(ed, ed[1:]): m.box(c, "vgrey", (s * .197, (a[1] + b[1]) / 2, (a[0] + b[0]) / 2), (.018, .012, math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + .005), (-math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), 0, 0), .003)
-    y, z = on_arm(.95, .30)[1:]; m.box(c, "eyel", (s * .191, y, z), (.003, .10, .055), bevel=0); m.text(c, "black", "!", (s * .1945, y, z), (0, 0, -s), (0, 1, 0), .13, .008)
+    y, z = on_arm(.95, .30)[1:]; details.decal(m, c, (s * .1915, y, z), (0, 0, -s), (0, 1, 0), .065)
     m.tube(c, "black", [(s * .205, *on_arm(u, v)[1:]) for u, v in ((-.30, .28), (.4, .22), (1.4, .18), (2.4, .10), (2.86, .06))], .018, 8, 4); m.tube(c, "black", [(s * .205, *on_arm(u, v)[1:]) for u, v in ((-.30, .34), (.4, .28), (1.4, .235), (2.45, .15), (2.86, .12))], .014, 8, 4)
-    for u in (.2, 1.1, 2.0): m.box(c, "steel", (s * .205, *on_arm(u, .265 - u * .05)[1:]), (.022, .03, .06), bevel=.003)
+    for u in (.2, 1.1, 2.0): details.clamp(m, c, (s * .205, *on_arm(u, .265 - u * .05)[1:]), V(on_arm(u + .5, .24 - u * .05)) - V(on_arm(u, .265 - u * .05)), (s, 0, 0), (.062, .024, .028))
+for s in S:                                  # svetsfogar runt lagringarna och langs overkantens flans
+    for p, r_ in ((T, .120), (L, .104)): details.bead(m, c, "vgrey", (s * .192, *p[1:]), (1, 0, 0), r_, 36, .007)
+    ed = [ar(*p) for p in ((750, 1254), (803, 1242), (985, 1204), (1105, 1180))]; details.weld(m, c, "vgrey", [(s * .193, y, z) for z, y in ed], .006)
 pin(c, C, .20, .055, boss="vgrey"); pin(c, D, .18, .050, boss="vgrey"); pin(c, T, .235, .050); pin(c, L, .275, .045)
 
 # ================================================================ LANKAGE
@@ -461,16 +468,12 @@ for nm, ba, pa_, bb, pb, tube_, rod, backw, r1, r2, ax in CYLS:
     else:
         u, q = frame(d); o = q * (r1 + .024); m.tube(br, "steel", [a + d * .20 + q * r1, a + d * .22 + o, a + d * (tube_ - .22) + o, a + d * (tube_ - .20) + q * r1], .014, 8)
         for k in range(8): t = 2 * math.pi * k / 8; m.bolts(br, [a + d * (tube_ + .01) + (u * math.cos(t) + q * math.sin(t)) * r1 * .95], d, .012)
-    m.xf = laid(b, -d); m.cyl(sh, "chrome", b - d * rod, b - d * r2 * .5, r2, n=24); m.cyl(sh, cm, b - ax * r1 * .85, b + ax * r1 * .85, r2 * 1.75, n=24, bevel=.005); m.xf = None
+    m.xf = laid(b, -d); m.cyl(sh, "chrome", b - d * rod, b - d * r2 * .5, r2, n=24); m.cyl(sh, cm, b - ax * r1 * .85, b + ax * r1 * .85, r2 * 1.75, n=24, bevel=.005); u, q = frame(d); details.nipple(m, sh, b + q * r2 * 1.75, q); m.xf = None
 
 # ================================================================ SLANGKOPPLINGAR (slangarna ritas av spelet, se hoses.py)
 for h in hoses.HOSES:
     for part, p, d in h[:2]:
-        d = V(d).normalized(); o = V(hoses.PIV[part]) + V(p); r = h[2]
-        for a, b, k, mat, n in ((-.030, .004, 1.35, "steel", 6), (.0, .055, 1.22, "steel", 14)):
-            if part == "house": e = [V((q[0] * 2.99 / 2.89, back_(YW, q[1]), back_(ZW, q[2]))) for q in (o + d * a, o + d * b)]
-            else: e = [o + d * a, o + d * b]
-            m.cyl(part, mat, *e, r * k, n=n, bevel=.001)
+        o = V(hoses.PIV[part]) + V(p); o = V((o[0] * 2.99 / 2.89, back_(YW, o[1]), back_(ZW, o[2]))) if part == "house" else o; details.fitting(m, part, o, d, h[2])
 
 if __name__ == "__main__":
     out = os.path.join(ROOT, "mods", "ec300"); os.makedirs(out, exist_ok=True); p = os.path.join(out, "ec300.mesh"); st = m.write(p); tools.main(out)

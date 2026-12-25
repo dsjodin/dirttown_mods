@@ -1178,9 +1178,9 @@ at = [0.14, 1.27, -4.41]
 aim = [0, 0.75, -0.66]
 
 [[engine_voice]]
-samples = [{ file = "engine_960.wav", rpm = 960 }, { file = "engine_1382.wav", rpm = 1382 }]
+samples = [{ file = "engine_idle.wav", rpm = 750 }, { file = "engine_drive.wav", rpm = 1200 }, { file = "engine_work.wav", rpm = 1600 }]
 sample_gain = 1
-sample_load_db = 5
+sample_load_db = 6
 sample_stretch = 1.6
 sample_model = 0.15
 name = "six"
@@ -1213,6 +1213,370 @@ rolling_gain = 0.74
 pump = "implement"
 whine = true
 
+[[hose]]
+from = "rear"
+at = [-0.21, 0.17, -0.14]
+out = [0, 0.1, 1]
+to = "front"
+to_at = [-0.2, 1.29, 2.98]
+to_out = [0, -0.1, -1]
+length = 0.76
+radius = 0.013
+
+[[hose]]
+from = "front"
+at = [-0.27, 1.47, 5.86]
+out = [0, -1, -0.15]
+to = "sway"
+to_at = [-0.105, 0.095, -0.4]
+to_out = [0, 1, 0.5]
+length = 0.64
+radius = 0.012
+
+[[hose]]
+from = "rear"
+at = [-0.252, 0.17, -0.14]
+out = [0, 0.1, 1]
+to = "front"
+to_at = [-0.228, 1.302, 2.98]
+to_out = [0, -0.1, -1]
+length = 0.78
+radius = 0.013
+
+[[hose]]
+from = "front"
+at = [-0.298, 1.47, 5.86]
+out = [0, -1, -0.15]
+to = "sway"
+to_at = [-0.073, 0.095, -0.4]
+to_out = [0, 1, 0.5]
+length = 0.66
+radius = 0.012
+
+[[hose]]
+from = "rear"
+at = [-0.294, 0.17, -0.14]
+out = [0, 0.1, 1]
+to = "front"
+to_at = [-0.256, 1.314, 2.98]
+to_out = [0, -0.1, -1]
+length = 0.8
+radius = 0.013
+
+[[hose]]
+from = "front"
+at = [-0.326, 1.47, 5.86]
+out = [0, -1, -0.15]
+to = "sway"
+to_at = [-0.041, 0.095, -0.4]
+to_out = [0, 1, 0.5]
+length = 0.69
+radius = 0.012
+
+[[hose]]
+from = "rear"
+at = [-0.336, 0.17, -0.14]
+out = [0, 0.1, 1]
+to = "front"
+to_at = [-0.284, 1.326, 2.98]
+to_out = [0, -0.1, -1]
+length = 0.83
+radius = 0.013
+
+[[hose]]
+from = "front"
+at = [-0.354, 1.47, 5.86]
+out = [0, -1, -0.15]
+to = "sway"
+to_at = [-0.009, 0.095, -0.4]
+to_out = [0, 1, 0.5]
+length = 0.72
+radius = 0.012
+
+[[hose]]
+from = "front"
+at = [0.7, 2.322, 3.8]
+out = [0.5, 1, 0]
+to = "lift_l_barrel"
+to_at = [0.058, 0, -0.16]
+to_out = [1, 0, 0]
+length = 0.47
+radius = 0.012
+
+[[hose]]
+from = "sway"
+at = [0.24, 0.07, -1.02]
+out = [0.3, 1, 0]
+to = "circle_l_barrel"
+to_at = [0, 0.045, -0.2]
+to_out = [0, 1, 0]
+length = 0.45
+radius = 0.011
+
+[[hose]]
+from = "rear"
+at = [0.4, 0.17, -0.76]
+out = [1, 0, 0]
+to = "frame_l_barrel"
+to_at = [0.055, 0, 0.16]
+to_out = [1, 0, 0]
+length = 0.31
+radius = 0.012
+
+[[hose]]
+from = "front"
+at = [0.335, 1.24, 7.004]
+out = [0.85, 0, 0.5]
+to = "nose_l_barrel"
+to_at = [0.05, 0, 0.12]
+to_out = [1, 0, 0]
+length = 0.32
+radius = 0.011
+
+[[hose]]
+from = "front"
+at = [0.7, 2.322, 3.9]
+out = [0.5, 1, 0]
+to = "lift_l_barrel"
+to_at = [0.058, 0, -0.32]
+to_out = [1, 0, 0]
+length = 0.61
+radius = 0.012
+
+[[hose]]
+from = "sway"
+at = [0.38, 0.07, -1.26]
+out = [0.3, 1, 0]
+to = "circle_l_barrel"
+to_at = [0, 0.045, 0.42]
+to_out = [0, 1, 0]
+length = 0.42
+radius = 0.011
+
+[[hose]]
+from = "rear"
+at = [0.4, 0.17, -0.2]
+out = [1, 0, 0]
+to = "frame_l_barrel"
+to_at = [0.055, 0, 0.8]
+to_out = [1, 0, 0]
+length = 0.36
+radius = 0.012
+
+[[hose]]
+from = "front"
+at = [0.335, 1.16, 7.004]
+out = [0.85, 0, 0.5]
+to = "nose_l_barrel"
+to_at = [0.05, 0, 0.4]
+to_out = [1, 0, 0]
+length = 0.45
+radius = 0.011
+
+[[hose]]
+from = "circle"
+at = [0.06, -0.18, -0.485]
+out = [0, 0, -1]
+to = "tilt_barrel"
+to_at = [0.042, 0, 0.12]
+to_out = [1, 0, 0]
+length = 0.69
+radius = 0.01
+
+[[hose]]
+from = "front"
+at = [-0.7, 2.322, 3.8]
+out = [-0.5, 1, 0]
+to = "lift_r_barrel"
+to_at = [0.058, 0, -0.16]
+to_out = [1, 0, 0]
+length = 0.47
+radius = 0.012
+
+[[hose]]
+from = "sway"
+at = [-0.24, 0.07, -1.02]
+out = [-0.3, 1, 0]
+to = "circle_r_barrel"
+to_at = [0, -0.045, -0.2]
+to_out = [0, -1, 0]
+length = 0.45
+radius = 0.011
+
+[[hose]]
+from = "rear"
+at = [-0.4, 0.17, -0.76]
+out = [-1, 0, 0]
+to = "frame_r_barrel"
+to_at = [0.055, 0, 0.16]
+to_out = [1, 0, 0]
+length = 0.31
+radius = 0.012
+
+[[hose]]
+from = "front"
+at = [-0.335, 1.24, 7.004]
+out = [-0.85, 0, 0.5]
+to = "nose_r_barrel"
+to_at = [-0.05, 0, 0.12]
+to_out = [-1, 0, 0]
+length = 0.32
+radius = 0.011
+
+[[hose]]
+from = "front"
+at = [-0.7, 2.322, 3.9]
+out = [-0.5, 1, 0]
+to = "lift_r_barrel"
+to_at = [0.058, 0, -0.32]
+to_out = [1, 0, 0]
+length = 0.61
+radius = 0.012
+
+[[hose]]
+from = "sway"
+at = [-0.38, 0.07, -1.26]
+out = [-0.3, 1, 0]
+to = "circle_r_barrel"
+to_at = [0, -0.045, 0.42]
+to_out = [0, -1, 0]
+length = 0.42
+radius = 0.011
+
+[[hose]]
+from = "rear"
+at = [-0.4, 0.17, -0.2]
+out = [-1, 0, 0]
+to = "frame_r_barrel"
+to_at = [0.055, 0, 0.8]
+to_out = [1, 0, 0]
+length = 0.36
+radius = 0.012
+
+[[hose]]
+from = "front"
+at = [-0.335, 1.16, 7.004]
+out = [-0.85, 0, 0.5]
+to = "nose_r_barrel"
+to_at = [-0.05, 0, 0.4]
+to_out = [-1, 0, 0]
+length = 0.45
+radius = 0.011
+
+[[hose]]
+from = "circle"
+at = [-0.06, -0.18, -0.485]
+out = [0, 0, -1]
+to = "tilt_barrel"
+to_at = [-0.042, 0, 0.12]
+to_out = [-1, 0, 0]
+length = 0.69
+radius = 0.01
+
+[[hose]]
+from = "front"
+at = [-0.36, 1.98, 3.715]
+out = [0, -0.3, 1]
+to = "swing_barrel"
+to_at = [0.075, 0, 0.62]
+to_out = [1, 0, 0]
+length = 0.57
+radius = 0.013
+
+[[hose]]
+from = "circle"
+at = [-0.3, -0.12, -0.485]
+out = [0, 0, -1]
+to = "shift_barrel"
+to_at = [0, -0.045, -0.06]
+to_out = [0, -1, 0]
+length = 0.33
+radius = 0.011
+
+[[hose]]
+from = "front"
+at = [-0.335, 1.08, 7.004]
+out = [-0.85, 0, 0.5]
+to = "lean_barrel"
+to_at = [0, -0.04, 0.12]
+to_out = [0, -1, 0]
+length = 0.85
+radius = 0.01
+
+[[hose]]
+from = "front"
+at = [0.335, 1.08, 7.004]
+out = [0.85, 0, 0.5]
+to = "turn_l_barrel"
+to_at = [0.042, 0, -0.08]
+to_out = [1, 0, 0]
+length = 0.77
+radius = 0.01
+
+[[hose]]
+from = "front"
+at = [-0.33, 0.9, 7.137]
+out = [-0.6, 0, 1]
+to = "turn_r_barrel"
+to_at = [0.042, 0, 0.28]
+to_out = [1, 0, 0]
+length = 0.82
+radius = 0.01
+
+[[hose]]
+from = "front"
+at = [-0.49, 1.98, 3.715]
+out = [0, -0.3, 1]
+to = "swing_barrel"
+to_at = [0.075, 0, 0.22]
+to_out = [1, 0, 0]
+length = 0.32
+radius = 0.013
+
+[[hose]]
+from = "circle"
+at = [0.34, -0.12, -0.485]
+out = [0, 0, -1]
+to = "shift_barrel"
+to_at = [0, -0.045, 0.92]
+to_out = [0, -1, 0]
+length = 0.32
+radius = 0.011
+
+[[hose]]
+from = "front"
+at = [-0.335, 1, 7.004]
+out = [-0.85, 0, 0.5]
+to = "lean_barrel"
+to_at = [0, -0.04, 0.38]
+to_out = [0, -1, 0]
+length = 0.93
+radius = 0.01
+
+[[hose]]
+from = "front"
+at = [0.335, 1, 7.004]
+out = [0.85, 0, 0.5]
+to = "turn_l_barrel"
+to_at = [0.042, 0, 0.28]
+to_out = [1, 0, 0]
+length = 0.99
+radius = 0.01
+
+[[hose]]
+from = "front"
+at = [-0.33, 0.81, 7.137]
+out = [-0.6, 0, 1]
+to = "turn_r_barrel"
+to_at = [0.042, 0, -0.08]
+to_out = [1, 0, 0]
+length = 0.5
+radius = 0.01
+
+[hose_look]
+color = [0.035, 0.035, 0.038]
+radius = 0.013
+
 [[ram_voice]]
 ram = "mid_raise"
 hydraulic_raise = "hyd_up.wav"
@@ -1232,6 +1596,11 @@ bang_hard = 1.6
 name = "scrape"
 file = "blade_scrape.wav"
 gain = 0.5
+
+[[loop_voice]]
+name = "reverse"
+file = "reverse.wav"
+gain = 0.22
 
 [[horn]]
 file = "horn.wav"

@@ -3,7 +3,7 @@ import math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path[:0] = [HERE, os.path.join(ROOT, "tools")]
 from meshkit import Model, V, frame
-import signs
+import signs, details, hoses
 from mathutils import Matrix
 from spec import *
 
@@ -141,10 +141,9 @@ for x in (-.24, 0, .24):
 # slangknippen langs halsen
 for i in range(4):
     x = -.19 - .028 * i
-    hose(F, [(-.14, 1.00 + .03 * i, 2.75), (x, 1.15, 3.12), (x, 1.85, 3.62), (x, 2.05, 4.35), (x, 1.80, 5.2), (x - .02, 1.52, 5.9)])
-for i in range(3):
-    hose(F, [(.80, 2.30, 3.9 + .03 * i), (.62, 2.46 + .03 * i, 4.0), (.35, 2.50, 4.05), (.18, 2.42, 4.2 + .04 * i)], .011)
-    hose(F, [(-.80, 2.30, 3.9 + .03 * i), (-.62, 2.46 + .03 * i, 4.0), (-.35, 2.50, 4.05), (-.18, 2.42, 4.2 + .04 * i)], .011)
+    hose(F, [(x, 1.29 + .012 * i, 2.98), (x, 1.34 + .012 * i, 3.10), (x, 1.85, 3.62), (x, 2.05, 4.35), (x, 1.80, 5.2), (x - .04, 1.60, 5.62), (x - .07, 1.52, 5.82), (x - .07, 1.47, 5.86)])
+for s in S:
+    for i in (0, 1): m.tube(F, "steel", [(s * .70, 2.322, 3.80 + .10 * i), (s * .66, 2.319, 3.80 + .10 * i), (s * .40, 2.346, 3.82 + .08 * i), (s * .20, 2.367, 3.84 + .06 * i), (s * .14, 2.374, 3.84 + .06 * i)], .009, 8, 4)      # ror pa sadelarmen
 # nosplatta, dragbalkens kulfaste, axelfaste, snabbkopplingar
 m.box(F, "grey", (0, 1.10, 7.115), (.36, .40, .022)); m.bolts(F, [(x, y, 7.137) for x in (-.31, .31) for y in (.76, .95, 1.2, 1.42)], (0, 0, 1), .018)
 for s in S:
@@ -498,7 +497,7 @@ Y = "sway"
 m.loft(Y, "grey", [[V((x, y, z)) for x, y in ((-w, .86), (w, .86), (w, 1.02), (-w, 1.02))] for z, w in ((5.80, .11), (5.35, .15), (4.62, .52), (4.50, .52))], .015)
 for s in S: m.loft(Y, "grey", [[V((s * x, y, z)) for x, y in ((a, .87), (b, .87), (b, 1.02), (a, 1.02))] for z, a, b in ((4.60, .30, .56), (4.3, .56, .74), (3.7, .66, .80), (3.42, .60, .80))], .012)
 m.box(Y, "grey", (0, .945, 3.44), (.70, .07, .07)); m.box(Y, "grey", (.74, 1.04, 3.45), (.05, .07, .012)); m.box(Y, "grey", (.74, 1.04, 3.59), (.05, .07, .012))
-for i in range(3): hose(Y, [(-.10 + .03 * i, 1.03, 5.7), (-.16 + .03 * i, 1.07, 5.2), (-.10 + .04 * i, 1.07, 4.6), (-.05 + .05 * i, 1.12, 4.1)], .012)
+for i in range(4): hose(Y, [(-.105 + .032 * i, 1.045, 5.60), (-.13 + .032 * i, 1.045, 5.2), (-.10 + .04 * i, 1.07, 4.6), (-.05 + .05 * i, 1.12, 4.1)], .012)
 K = "bank"
 m.lathe(K, "grey", [(-.03, 0), (-.03, .63), (.035, .63), (.055, .56), (.055, 0)], (0, .93, RING_Z), (0, 1, 0), 56, ring=False)
 m.cyl(K, "grey", (0, .98, RING_Z), (0, 1.08, RING_Z), .16, n=32, bevel=.012); m.bolts(K, [(.12 * math.cos(a), 1.08, RING_Z + .12 * math.sin(a)) for a in (0, .785, 1.57, 2.36, 3.14, 3.93, 4.71, 5.5)], (0, 1, 0), .014)
@@ -519,7 +518,6 @@ for s in S:
     m.box(C, "grey", (s * .69, .40, 3.50), (.045, .14, .10), bevel=.012)
     m.side(C, "grey", [(3.40, .80), (3.40, .52), (3.52, .52), (3.62, .80)], s * .40, s * .43, .006)
 m.box(C, "grey", (0, .68, 3.40), (.68, .10, .035), bevel=.012); m.box(C, "grey", (0, .40, 3.47), (.66, .05, .04), bevel=.012); m.box(C, "grey", (-.42, .44, 3.50), (.05, .012, .05)); m.box(C, "grey", (-.42, .50, 3.50), (.05, .012, .05))
-hose(C, [(-.2, .84, 3.5), (-.3, .66, 3.34), (-.42, .55, 3.42)]); hose(C, [(-.14, .84, 3.5), (-.24, .64, 3.32), (-.36, .52, 3.40)])
 D = "slide"
 for y in (.31, .49): m.cyl(D, "chrome", (-1.30, y, 3.60), (1.30, y, 3.60), .028, n=18)
 for x in (-1.30, 0, 1.30): m.box(D, "grey", (x, .40, 3.60), (.03, .135, .045), bevel=.008)
@@ -580,8 +578,6 @@ for s in S:
     m.box(Z, "grey", (s * .34, .51, 8.16), (.045, .010, .06)); m.box(Z, "grey", (s * .34, .59, 8.16), (.045, .010, .06))
     m.side(Z, "blade", [(fz(y) - (.0 if k else .0), y) for k, y in enumerate((.02, .2, .4, .6, .8, 1.04))] + [(fz(y) - .06, y) for y in (1.04, .8, .6, .4, .2, .04)], s * FB_HALF, s * (FB_HALF - .014), .002)
     m.tube(Z, "black", [(s * 1.25, 1.05, 8.45), (s * 1.25, 1.24, 8.44)], .014, 8); m.cyl(Z, "lampw", (s * 1.25, 1.27, 8.44), (s * 1.25, 1.27, 8.475), .034, n=18); m.cyl(Z, "red", (s * 1.25, 1.27, 8.44), (s * 1.25, 1.27, 8.405), .034, n=18)
-for s in S:
-    for i in range(2): hose(F, [(s * .33, 1.04 + .16 * i, 7.0), (s * (.46 + .03 * i), 1.10 + .16 * i, 7.10), (s * .42, 1.30 + .1 * i, 7.16), (s * .30, 1.26 + .1 * i, 7.14)])
 
 # ================================================================ GRUSSTRANGSPRIDARE, Mahlers GSS-B
 G, MR = "gss_arm", "mred"
@@ -696,12 +692,47 @@ for nm, ba, pa, bb, pb, tube_, rod, backw, r1, r2, ax in CYLS:
     m.tube(br, "steel", [a + d * e0 + side_ * r1, a + d * (e0 + .02) + side_ * (r1 + .022), a + d * (e1 - .02) + side_ * (r1 + .022), a + d * e1 + side_ * r1], .008, 6)
     m.xf = laid(b, -d)
     m.cyl(sh, "mred" if nm == "glink" else "chrome", b - d * rod, b, r2, n=20); m.lathe(sh, "grey", [(-r1 * .55, 0), (-r1 * .55, r1 * .85), (r1 * .55, r1 * .85), (r1 * .55, 0)], b, ax, 20, ring=False); m.cyl(sh, "steel", b - ax * r1 * .95, b + ax * r1 * .95, r1 * .40, n=14)
+    if nm != "glink": details.nipple(m, sh, b + side_ * r1 * .85, side_)
     if nm == "glift":                        # dubbla fjadrar ovanpa lyftcylindern: fjadrande arbetslage
         for e in S:
             o_ = b + ax * e * .045; m.cyl(sh, "mred", o_, o_ + d * .33, .013, n=12); m.cyl(sh, "steel", o_ + d * .33, o_ + d * .37, .020, n=6)
             m.tube(sh, "black", [o_ + d * (.05 + .27 * k / 72) + (u * math.cos(k * math.pi / 4) + q * math.sin(k * math.pi / 4)) * .026 for k in range(73)], .0045, 5)
         for h in (.045, .325): m.box(sh, "mred", b + d * h, (.080, .030, .006), (math.degrees(math.atan2(d.z, d.y)), 0, 0), .002)
     m.xf = None
+
+# ================================================================ SMADETALJER: klammor, smorjnipplar, svetsfogar, dekaler, slitage
+for at, al in (((-.242, 1.85, 3.62), (0, .71, 1.25)), ((-.242, 2.05, 4.35), (0, -.05, 1.58)), ((-.242, 1.80, 5.2), (0, -.45, 1.27))):
+    details.clamp(m, F, at, al, (0, 1, 0), (.060, .020, .022)); m.box(F, "grey", (-.185, at[1], at[2]), (.020, .010, .022), (-math.degrees(math.atan2(al[1], al[2])), 0, 0), .002)      # knippet langs halsen, med fastora
+for z, x, y in ((5.2, -.082, 1.045), (4.6, -.04, 1.07)): details.clamp(m, Y, (x, y, z), (0, 0, 1), (0, 1, 0), (.066, .018, .020))
+for s in S:
+    details.clamp(m, F, (s * .45, 2.341, 3.86), (s, -.105, 0), (0, 1, 0), (.066, .014, .018))
+    details.nipple(m, F, (s * .84, 2.305, 3.85), (0, 1, 0)); details.nipple(m, K, (s * .80 + s * .055, 1.09, RING_Z - .075), (s, 0, 0)); details.nipple(m, A1, (s * .32, FB[1], FB[2]), (s, 0, 0))
+    details.nipple(m, F, (s * .11, .79 + .47 * (s > 0), PIN[2] + .07), (s * .8, 0, .6)); details.nipple(m, A2, (s * .06, .80, 7.95), (s, 0, 0))
+    # svetsfogar: nosens och midjans paslag, sadelarmen, ringens armar och bladens ribbor
+    details.weld(m, F, "yellow", [(s * .175, 1.36, 5.744), (s * .175, 1.90, 5.744)], .008); details.weld(m, F, "yellow", [(s * .175, .76, 2.985), (s * .175, 1.185, 2.985), (s * .175, 1.185, 2.70)], .008)
+    for z, y in ((3.612, 2.02), (4.088, 2.12)): details.weld(m, F, "yellow", [(s * .176, y, z), (s * .176, 2.34, z)], .008)
+    details.weld(m, C, "grey", [(s * .655, .800, 3.40), (s * .655, .800, 4.18)], .008)
+    details.decal(m, F, (s * .2715, .97, 2.83), (0, 0, -s), (0, 1, 0), .055); details.decal(m, A1, (s * .2415, .74, 7.62), (0, 0, -s), (0, 1, 0), .040); details.decal(m, C, (s * .7215, .64, 3.52), (0, 0, -s), (0, 1, 0), .050)
+    details.decal(m, B, (s * .4015, 1.02, 2.02), (0, 0, -s), (0, 1, 0), .050, "oil")
+mz = lambda y: BLADE_Z + (lambda k: MC[int(k)][1] + (MC[min(12, int(k) + 1)][1] - MC[int(k)][1]) * (k % 1))(max(0, min(11.99, y / (MOLD_H - .02) * 12)))
+for e in S:
+    for x in (-1.25, -.75, -.36, .36, .75, 1.25): details.weld(m, Z, "blade", [(x + e * .015, y, fz(y) - .023) for y in (.26, .4, .55, .7, .85, .98)], .006)
+    for x in (-1.45, -.70, .70, 1.45): details.weld(m, H, "blade", [(x + e * .015, y, mz(y) - .028) for y in (.26, .33, .40, .48, .55)], .006)
+def face(fn, y0, y1):                        # punkt pa en skarblads framsida
+    def at(x, h): y = y0 + (y1 - y0) * h; g = (fn(y + .01) - fn(y - .01)) / .02; return (x, y, fn(y)), (0, -g, 1), (0, 1, g)
+    return at
+edge = lambda y: BLADE_Z - .083 * min(1, max(0, y) / .17)
+m.loft(H, "steel", [[V((x, y, z)) for y, z in ((.000, BLADE_Z + .0015), (.034, edge(.034) + .0015), (.034, edge(.034) - .004), (.000, BLADE_Z - .010))] for x in (-MOLD_HALF, MOLD_HALF)])       # blank egg
+details.scuffs(m, H, -1.70, 1.70, face(edge, .03, .165), 170, 3, size=(.16, .005)); details.scuffs(m, H, -1.72, 1.72, face(mz, .182, .50), 230, 4, size=(.15, .004))
+m.box(Z, "edge", (0, .146, fz(.12) - .002), (FB_HALF - .002, .030, .010), bevel=.002)          # skarvlist mellan skar och blad
+eg2 = lambda y: FB_Z - .075 * min(1, max(0, y) / .17)
+m.loft(Z, "steel", [[V((x, y, z)) for y, z in ((.000, FB_Z + .0015), (.030, eg2(.030) + .0015), (.030, eg2(.030) - .004), (.000, FB_Z - .010))] for x in (-FB_HALF, FB_HALF)]); details.scuffs(m, Z, -1.28, 1.28, face(eg2, .03, .115), 110, 9, size=(.13, .005))
+details.scuffs(m, Z, -1.28, 1.28, face(fz, .185, .52), 210, 5, size=(.13, .004))
+for s, nm in ((-1, "gss_r"), (1, "gss_l")): m.box(nm, "steel", (s * (G_HALF + .004) / 2, .0075, GZ - .004), ((G_HALF - .006) / 2, .0085, .0108), bevel=.001); details.scuffs(m, nm, *sorted((s * .06, s * 1.30)), face(lambda y: GZ + .006, .02, .10), 70, 6 + s, size=(.09, .004))
+
+# ================================================================ SLANGKOPPLINGAR (slangarna ritas av spelet, se hoses.py)
+for h in hoses.HOSES:
+    for part, p, d in h[:2]: details.fitting(m, part, V(hoses.PIV[part]) + V(p), d, h[2])
 
 if __name__ == "__main__":
     out = os.path.join(ROOT, "mods", "fg2428"); os.makedirs(out, exist_ok=True)

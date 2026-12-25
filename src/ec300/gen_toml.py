@@ -4,8 +4,9 @@ import bpy  # noqa: laddas fore mathutils
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
 from spec import *
 import hoses
+import tools
 from tools import SHELL, PLAN, bk
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 29
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 30
 f = lambda v: (("%.4f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v).lower() if isinstance(v, bool) else str(v)).replace("-0,", "0,") if v != 0 or isinstance(v, bool) else "0"
 arr = lambda t: "[" + ", ".join(f(float(x)) for x in t) + "]"
 def pivots(path):
@@ -173,8 +174,8 @@ open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "ec300_mod"\nna
 shutil.copy(os.path.join(HERE, "cab.luau"), OUT)
 def outline(kind):
     """redskapets kontur ur modellen: de punkter (x, y, z fran stiftet) som kan bli lagst nar det vrids"""
-    d = open(os.path.join(OUT, "ec300_%s.mesh" % kind), "rb").read(); _, _, np_, nr, nv, _ = struct.unpack_from("<4s5I", d); o = 24 + 64 * np_ + 20 * nr
-    piv = struct.unpack_from("<3f", d, 24 + 36); bar = (0, -H_PIN - FLOOR[kind], PA); P = [tuple(a + b - c for a, b, c in zip(struct.unpack_from("<3f", d, o + 28 * i), piv, bar)) for i in range(nv)]
+    m = tools.Tool(); m.plain = True; m.part(tools.c, (0, 0, 0)); tools.TOOLS[kind](m); m.main_frame(FLOOR[kind]); bar = (0, -H_PIN - FLOOR[kind], PA)      # utan svetsar och repor: varje punkt kostar raknetid i spelet
+    P = [tuple(a - c for a, c in zip(v, bar)) for vs, _ in m.parts[tools.c].geo.values() for v in vs]
     out = []
     P = list({tuple(round(v, 3) for v in p) for p in P})
     for i in range(500):                     # riktningar jamnt over hela klotet: skopan kan vara bade tiltad, roterad och inkrokad

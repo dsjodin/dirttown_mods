@@ -8,7 +8,7 @@ import math, os
 from mathutils import Matrix
 from meshkit import Model, V
 from spec import *
-import signs
+import signs, details
 
 S = (1, -1); c = "bucket"; PY = -H_PIN
 W = Matrix.Translation(M0) @ Matrix(((1, 0, 0), (0, E1[1], E1[0]), (0, -E1[0], E1[1]))).to_4x4()
@@ -72,6 +72,9 @@ def digging(m):
         m.loft(c, "steel", [[p + V((sx * w, 0, 0)) + q * sy * t for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for p, w, t in ((a - d * .02, .050, .036), (a.lerp(b, .5), .042, .024), (b, .034, .006))], .004)
         if i < 4: m.side(c, "dark", [bk(*p) for p in ((538, 407), (570, 403), (570, 414), (538, 419))], x + .09, x + .247, .008)
 
+    for s in S: details.weld(m, c, "vgrey", [(s * (HB - .003), y, z) for z, y in inward(shell, bk(640, 500), .003)], .006)                              # sidoplat mot skal
+    cen = bk(640, 500); details.scuffs(m, c, -HB + .06, HB - .06, worn(shell, 0, 6, cen), 230, 11, size=(.012, .05), slope=.08)
+    for k, x in enumerate((-.52, -.17, .17, .52)): details.scuffs(m, c, x - .03, x + .03, worn(shell, 1, 7, cen, .018), 55, 20 + k, size=(.009, .045), slope=.08)
     m.xf = None
 
 def grading(m):
@@ -93,6 +96,8 @@ def grading(m):
     m.side(c, "steel", [P(-.16, -.022), P(-.16, .022), P(.06, .022), P(.13, .004), P(.13, -.022)], -hb - .012, hb + .012, .002)      # skaret
     for i in range(12):
         z, y = P(-.10, .022); m.bolts(c, [(-hb + .10 + i * (2 * hb - .20) / 11, y, z)], (0, q[1], q[0]), .017)
+    for s in S: details.weld(m, c, "vgrey", [(s * (hb - .003), y, z) for z, y in inward(prof, cen, .003)], .006)
+    details.scuffs(m, c, -hb + .06, hb - .06, worn(prof[::-1], 0, 5, cen), 230, 13, size=(.010, .07), slope=.08)
     m.xf = None
 
 
@@ -111,6 +116,16 @@ def beam(m):
         m.box(c, "eyel", (s * (hb - .16), -1.532, s * zb), (.14, .003, .05), bevel=0); m.tube(c, "vgrey", [(s * .85, -1.54, 0), (s * .85, -1.44, 0), (s * .99, -1.44, 0), (s * .99, -1.54, 0)], .016, 8)
     for s in S: m.text(c, "white", "engcon", (0, -1.59, s * (zb + .056)), (s, 0, 0), (0, 1, 0), .075, .003)
     m.xf = None
+
+
+def worn(prof, i0, i1, cen, off=.0):
+    """yta utanpa en profil (z, y), fran punkt i0 till i1, for blankslitna repor"""
+    P = [V((0, y, z)) for z, y in prof[i0:i1 + 1]]; L_ = [(b - a).length for a, b in zip(P, P[1:])]
+    def at(x, h):
+        d = h * sum(L_); k = 0
+        while k < len(L_) - 1 and d > L_[k]: d -= L_[k]; k += 1
+        e = (P[k + 1] - P[k]).normalized(); p = P[k] + e * d; n = V((0, -e.z, e.y)); n = -n if n.dot(V((0, cen[1], cen[0])) - p) > 0 else n; p = p + n * off; return (x, p.y, p.z), n, e
+    return at
 
 
 TOOLS = {"grop": digging, "planering": grading, "balk": beam}

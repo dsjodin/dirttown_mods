@@ -168,6 +168,18 @@ def slots(d):
     """som spelet raknar: en per led, tva for en midja, tva per boggi, en per pendlande axel, en per road_drive och value"""
     return len(d["joint"]) + sum(j["kind"] == "articulation" for j in d["joint"]) + 2 * len(d.get("bogie", [])) + sum("oscillate" in a for a in d.get("axle", [])) + len(d.get("road_drive", [])) + len(d.get("value", []))
 
+def test_hoses():
+    """varje slang racker i alla kombinationer av lederna den gar over, har sin koppling pa modellen och foljer spelets granser"""
+    import hoses
+    rows, o = doc["hose"], 24 + 64 * np_; vo = o + 20 * nr; V = {}; assert len(rows) == len(hoses.HOSES) and sum(r["length"] for r in rows) < 64
+    for i in range(nr):
+        pi, slot, a, n, v0 = struct.unpack_from("<5I", d, o + 20 * i)
+        V.setdefault(names[pi], []).extend(struct.unpack_from("<3f", d, vo + 28 * (v0 + k)) for k in set(struct.unpack_from("<%dI" % n, d, vo + 28 * nv + 4 * a)))
+    for h, r in zip(hoses.HOSES, rows):
+        far = [math.dist(e[0], e[2]) for e in (hoses.ends(h, q) for q in hoses.poses(h, 7))]; assert max(far) < r["length"] and .005 <= r["radius"] <= .1, (r["from"], r["to"], max(far), r["length"])
+        for n, at in ((r["from"], r["at"]), (r["to"], r["to_at"])): assert min(math.dist(at, v) for v in V[n]) < .05, (n, at)
+    print("   %d slangar, %.1f m" % (len(rows), sum(r["length"] for r in rows)))
+
 def test_names():
     for m_ in ("fg2428", "ec300"): n = slots(tomllib.load(open(os.path.join(ROOT, "mods", m_, m_ + ".toml"), "rb"))); assert n <= 32, "%s: %d platser, spelet tar hogst 32" % (m_, n)
     units = [r["name"] for k in ("seat", "engine", "control", "pump", "ram", "steer", "wheel_drive") for r in doc[k]]

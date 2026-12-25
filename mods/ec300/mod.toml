@@ -1,7 +1,7 @@
 format = 2
 id = "ec300_mod"
-name = "Volvo EC300 engcon - Alfa 29"
-version = 29
+name = "Volvo EC300 engcon - Alfa 30"
+version = 30
 
 [[item]]
 id = "ec300"
