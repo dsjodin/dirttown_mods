@@ -98,7 +98,7 @@ RING = (0, SLEW_Y, 0)
 BODIES = [
     ("chassis", (0, .38, 0), 13500, (0, 0, 0)), ("ring_a", RING, 900, RING), ("ring_b", RING, 750, RING), ("house", (0, 1.60, -1.05), 11900, RING),
     ("boom", rot((0, 2.75, 3.0), BF, BOOM0), 2450, BF), ("arm", on_arm(1.05, .25), 1500, A), ("hitch", tool(0, 0, .25), 500, T),
-    ("tilt", tool(0, 0, .80), 420, TILT_O), ("rot_a", ROTOR_O, 200, ROTOR_O), ("rot_b", ROTOR_O, 200, ROTOR_O), ("rot_c", ROTOR_O, 200, ROTOR_O), ("head", BAR, 200, BAR),       # tyngdpunkt = ritpunkt: da spelar det ingen roll vilken av dem position() ger
+    ("tilt", tool(0, 0, .80), 420, TILT_O), ("rot_a", ROTOR_O, 200, ROTOR_O), ("rot_b", ROTOR_O, 200, ROTOR_O), ("rot_c", ROTOR_O, 200, ROTOR_O), ("head", BAR, 200, BAR),       # position() i spelet ger maskinens nollpunkt medford av kroppen, se docs/lardomar.md
 ]
 SIGNALS = [("depth", -.15), ("goal", 0.0), ("code", .15)]     # givare till hyttens djupdisplay
 BODIES += [("sig_" + n, (x, 1.45, -1.60), 5, (x, 1.45, -1.60)) for n, x in SIGNALS]

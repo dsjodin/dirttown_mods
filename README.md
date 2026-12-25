@@ -118,9 +118,9 @@ Kräver Python 3.13 med `bpy` (Blender) och `lupa`.
 
 Alla mått, massor, leder och cylindrar finns i `src/fg2428/spec.py`. Filerna i `mods/` är genererade.
 
-## Volvo EC300 med engcon EC333 (alfa 19)
+## Volvo EC300 med engcon EC333 (alfa 24)
 
-Bandgrävare med larver, sväng, bom, sticka, skoplänkage och tiltrotator, och tre redskap som egna föremål: grävskopa 1,5 m, planeringsskopa 2,2 m och avjämningsbalk 3,0 m. Laddar och går att köra i spelet. Djupstoppet är provat i spelet med självtestet, i luften: skäret stannade 1,0 cm över målet. Det är inte provat vid grävning.
+Bandgrävare med larver, sväng, bom, sticka, skoplänkage och tiltrotator, och tre redskap som egna föremål: grävskopa 1,5 m, planeringsskopa 2,2 m och avjämningsbalk 3,0 m. Laddar och går att köra i spelet. Djupmätningen räknade fel till och med alfa 21 och kunde visa flera meter fel när skopan vinklades. I alfa 22 var felet 4,6 cm mot en debug dump. Sedan alfa 23 räknas även glappet i fästet med, och i alfa 24 stämde djupet med en debug dump på millimetern när. Djupstoppet är provat i jord med grävprovet: skäret gick som mest 2,1 cm under målet.
 
 | Rörelse | Tangent | Spak |
 |---|---|---|
@@ -139,6 +139,7 @@ Bandgrävare med larver, sväng, bom, sticka, skoplänkage och tiltrotator, och 
 | Måldjup, 5 cm djupare eller grundare | Page Down/Page Up | Hatt ner/upp, höger spak |
 | Välj redskap för mätningen | 8 | Knapp 6, höger spak |
 | Självtest, starta och avbryt | T | |
+| Grävprov, starta och avbryt | 6 | |
 
 Djupet är skärets lägsta punkt under nollan, som är en höjd i världen och gäller även när maskinen flyttas. Alla rörelser startar och stannar mjukt i `work.luau`, annars gungar maskinen av armens egen tyngd. Svängen går lugnare ju längre ut skopan är. Stoppet bromsar bom, sticka, skopa, tilt och rotor, men inte sväng och körning. Spelet talar inte om vilket redskap som sitter på, så det väljs med 8. Nollan försvinner när spelet laddas om.
 
@@ -151,6 +152,18 @@ Serien är startläge, vila, bom upp, sticka ut, sväng, sväng tillbaka och dju
 - **GUNG:** hur mycket överbyggnadens lutning varierar under 4 sekunder, från det att skriptet slutat ge fart. **KVAR** är samma sak under den sista sekunden. VILA visar vad som finns utan rörelse.
 - **SKOPA:** hur mycket redskapsfästet rör sig i höjdled under samma tid. Cylindrarnas eftersläpning räknas in, i simuleringen cirka 4 cm vid 0,4 s. **STILL** är tiden tills lutningen håller sig inom 0,05 grader.
 - **LAGST** och **SLUT:** skärets lägsta läge och slutläge mot målet. Höjden är skriptets egen beräkning.
+
+### Grävprov
+
+**6** gräver själv sex tag med djupstoppet på 50 cm och tar cirka fyra minuter. Bommen sänks tills skäret tar mark, sedan skär skopan sig ner medan stickan dras in. Ställ grävaren på plan mark (högst 5 graders lutning) med grävskopan på och 12 meter fritt framåt och åt båda sidor. Rör inget. Minsta rörelse på ett reglage avbryter, och det gör även 8 graders ändrad lutning.
+
+Nollan är planet som larverna står på, räknat 7,5 m framför maskinen. I varje tag går skäret högst 35 cm djupare. Reser sig maskinen 1,5 grader slutar det gå neråt, och vid 2,5 grader blir taget tunnare. Sedan töms skopan 70 grader åt sidan. Efter sista taget ligger skäret kvar mot botten.
+
+- **LAGST:** skärets lägsta läge under taget, mot målet. De första tagen når oftast inte ner.
+- **BOTTEN UPP TILL:** högsta läget på den färdigskurna delen av draget. Når skopan inte så djupt visas `INGEN JAMN BOTTEN AN`. Skillnaden mot LAGST visar hur jämn botten blir.
+- **MASKINEN LUTADE:** hur mycket överbyggnaden lutade om när skopan tog emot.
+- **NADDE INTE MALET, DET HOJS:** når de fyra första tagen inte målet flyttas det till 3 cm under det djupaste läget, så att de två sista provar stoppet.
+- **NOLLA:** nollans höjd i världen. Tryck F8 efteråt, så går skärets höjd att räkna ut ur dumpen och jämföra med skriptets.
 
 - `src/ec300/spec.py`: mått, leder och cylindrar. `check_geometry.py` jämför med Volvos tabell, `check_stability.py` räknar på om ledkedjan håller ihop med full skopa.
 - `src/ec300/build.py` och `tools.py`: bygger maskinens och redskapens `.mesh`.

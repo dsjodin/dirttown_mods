@@ -680,6 +680,12 @@ kind = "press"
 key = "T"
 
 [[control]]
+name = "dig_test"
+label = "Dig test (keep clear)"
+kind = "press"
+key = "6"
+
+[[control]]
 name = "range"
 kind = "select"
 positions = [0.35, 0.643, 1]

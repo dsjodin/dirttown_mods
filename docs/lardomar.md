@@ -120,7 +120,8 @@ Utläst ur en bandgrävare från Steam Workshop som fungerar i spelet. Vår egen
 - `[bracket]` nekas om cylindern i `curl` inte vrider just den led som bär fästets kropp (sett i spelet). Med tilt och rotor under skopcylindern behövs därför en egen led vid stiftet. Vår rör sig bara en halv grad.
 - Mellandelar mellan två leder ska få mycket större tröghet än i verkligheten (`inertia`), annars blir kedjan svag när skopan är full.
 - Delar som ett skript vrider med `:turn` behöver en tom underdel med namnet `<del>_axis` som visar axeln, och `<del>_axis2` för en andra axel.
-- **[Tolkning]** Skärets höjd går att räkna ut från ledernas vinklar, överbyggnadens `up()` och `forward()` och redskapsfästets `position().y`. Lägg fästets tyngdpunkt i dess ritpunkt, då spelar det ingen roll vilken av dem spelet lämnar.
+- **[Tolkning]** Skärets höjd går att räkna ut från ledernas vinklar, överbyggnadens `up()` och `forward()` och redskapsfästets `position().y`, men se nästa punkt om vad `position()` mäter.
+- **[Spelet]** En kropps `position()` ger maskinens nollpunkt så som den följer med kroppen, inte kroppens egen ritpunkt eller tyngdpunkt. Samma sak gäller `body:height()`. EC300:s fäste är ritat 5,9 m från nollpunkten, så till och med alfa 21 hamnade skärets höjd upp till flera meter fel när skopan vinklades. I en debug dump var felet 5,84 m, och den här regeln ger 5,87 m. Lägg till vägen från nollpunkten till ritpunkten, vriden med kroppen. Dumpens `state.txt` skriver däremot ritpunkten.
 - **[Tolkning]** Cylindrarna går till full fart nästan direkt när spaken rörs (sett i spelet: hela maskinen gungade även av små rörelser). På en grävmaskin är armen tung i förhållande till maskinen, så farten behöver byggas upp och bromsas i skriptet. Räkna rycket mot det moment som håller larverna kvar på marken, `test_smooth` gör det.
 - **[Tolkning]** Sväng med full skopa är värst: sidokraften växer med räckvidden, och tiltrotatorn tar redan en stor del av marginalen i sidled. Låt fart och bromstid följa räckvidden.
 - **[Tolkning]** En kropps `damping.angular` verkar bara på dess egen tröghet. Är armen tyngre än underredet hjälper dämpningen därför lite. Öka trögheten i nick och rull samtidigt, men håll svängen låg.
@@ -220,9 +221,22 @@ Det kan ändå finnas, så skriv in det här om någon hittar det.
 
 ## Självtest av EC300 i spelet
 
-- **[Spelet]** Alfa 18, en körning med tom grävskopa: efter bom upp varierade lutningen 0,33 grader och var stilla (inom 0,05 grader) efter 1,2 s. Sticka, sväng och djupstopp gav 0,01 till 0,05 grader. Djupstoppet var som lägst 0,9 cm över målet och slutade 1,0 cm över.
-- **[Spelet]** En körning med full skopa: 0,03 grader efter bom upp, högst 0,04 i övriga rörelser, och djupstoppet slutade 1,1 cm över målet. Lastens vikt är inte uppmätt.
+- **[Spelet]** Alfa 18, en körning med tom grävskopa: efter bom upp varierade lutningen 0,33 grader och var stilla (inom 0,05 grader) efter 1,2 s. Sticka, sväng och djupstopp gav 0,01 till 0,05 grader. Djupvärdena från alfa 18 går inte att lita på, eftersom skriptets egen höjdberäkning var fel (se `position()`).
+- **[Spelet]** En körning med full skopa: 0,03 grader efter bom upp och högst 0,04 i övriga rörelser. Lastens vikt är inte uppmätt.
 - **[Tolkning]** Bommen gungar alltså inte av sig själv, varken tom eller full, fast `check_stability.py` ger 0,991 och 0,995. Mätningen börjar när skriptet har bromsat klart, så gungning under själva inbromsningen syns inte. Varför den tomma körningen gav mer är inte utrett, det är bara en körning av varje.
+
+### Djupstopp och plan botten samtidigt
+
+- **[Simulering]** Till och med alfa 19 låste sig stickan när båda var på: den rörde sig cirka en grad på 5 sekunder. Stoppet bromsade stickan, eftersom den för skäret nedåt, innan bommen hade börjat lyfta. Då kom ingen av dem igång. Testerna provade bara en funktion i taget. I alfa 20 sköter plan botten nivån själv när den ligger vid eller över målet.
+- **[Spelet]** Grävprovet (6) i alfa 24 kör båda tillsammans i jord, och de fungerar ihop. Alla sex tag nådde målet 50 cm redan från första taget. Skärets lägsta läge var 1,5 till 2,1 cm under målet, botten låg som högst 2,9 till 3,0 cm över, och maskinen lutade om 0,9 till 1,3 grader.
+- **[Spelet]** Efter provet sa skriptet 1,5 cm under målet, och kropparnas lägen i dumpen gav samma värde. Maskinen lutade 3,4 grader i sidled, så skopans ena hörn låg 9 cm högre än det andra. Djupet gäller det lägsta hörnet.
+- **[Oprövat]** Marken framför maskinen låg lägre än i alfa 22-provet, så skopan behövde högst cirka 35 cm för att nå målet. Flera djupa tag i rad är inte provade.
+- **[Spelet]** Alfa 20 avbröt grävprovet i första taget. Bommen sänktes i full fart, och cirka 0,2 s efter att skopan tog mark började fronten resa sig, till sist cirka 11 grader. Skopan bar då maskinen med 50 till 60 kN och larverna stod bara på två punkter. Djupmätningen var fel då, så provet säger inget om djupstoppet.
+- **[Spelet]** Alfa 21 grävde och lyfte ett fullt tag utan att maskinen reste sig mer än 2,1 grader, men avbröts när den skulle svänga och tömma. Djupstoppet trodde att skopan var nästan 3 m under nollan och höll emot stickan. Simuleringen hade samma felaktiga antagande om `position()` och kunde inte visa felet. Med rättad simulering avbryts alfa 21 på samma sätt.
+- **[Spelet]** Alfa 22, fem tag: skärets lägsta läge var 64,8, 53,4, 47,5, 43,2 och 36,3 cm över målet, alltså 4 till 11 cm djupare per tag. Maskinen reste sig 1,9 till 2,2 grader. Marken låg högre än planet under larverna, så det var mer än 50 cm att gräva. Användaren såg att tagen var onormalt små och att marken inte var hård. Felet låg i provet: det slutade gräva så fort maskinen hade rest sig, och drog sedan stickan i samma nivå. I dumpen bar skopans bottenplåt då en stor del av kraften.
+- **[Spelet]** Efter provet sa skriptet 42,3 cm över målet, och dumpen gav 46,9. Fästets led (`grip`) stod på 0,45 grader, och på den 5,9 m långa vägen från nollpunkten blir det 4,6 cm. Alfa 23 tar höjden från rotorn och lägger glappet på skäret. Med dumpens ledvinklar blir felet under 1 cm i simulering.
+- **[Tolkning]** Tryck inte skopan rakt ner i marken, då bär bottenplåten maskinen. Låt skäret skära sig ner medan stickan dras in. Grävprovet i alfa 24 gör så: ner till 35 cm per tag, långsammare när maskinen reser sig 1,5 grader och uppåt vid 2,5. I spelet reste sig maskinen då högst 1,3 grader, mot 2,2 i alfa 22, men de två proven kördes på olika mark.
+- **[Simulering]** Alfa 21 sänkte bommen med 30 procent, lättade vid 1,5 graders lutning och grävde fem tunnare tag. I simulerad hård jord reste sig maskinen då högst cirka 3 grader.
 
 ### Gungning efter körning (alfa 18, F8-dump)
 

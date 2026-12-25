@@ -98,7 +98,8 @@ class Digger:
     def env(self, L_):
         v = lambda p: L_.table_from(dict(zip("xyz", p)))
         def body(n):
-            R_, o = self.frame()[n]; return L_.table_from({"position": lambda s: v(o), "up": lambda s: v([r[1] for r in R_]), "forward": lambda s: v([r[2] for r in R_])})
+            R_, o = self.frame()[n]; org = next(b[3] for b in BODIES if b[0] == n); o = [x - y for x, y in zip(o, app(R_, org))]; return L_.table_from({"position": lambda s: v(o),   # spelet lamnar maskinens nollpunkt, medford av kroppen
+                                  "up": lambda s: v([r[1] for r in R_]), "forward": lambda s: v([r[2] for r in R_])})
         def ram(n): j = self.names[n]; return L_.table_from({"ask": lambda s, u, k=1: self.u.__setitem__(j, u)})
         def pressed(n): h = n in self.hit; self.hit.discard(n); return h
         return {"body": body, "ram": ram, "pressed": pressed, "lever": lambda n: self.lev.get(n, 0.0), "joint": lambda n: self.q[n], "toast": self.toast.append, "running": lambda: True, "occupied": lambda: self.seat, "hands": lambda: None, "joint_ask": lambda n: self.u.get(n, 0.0), "part": parts_env(L_, self.turn)}
@@ -269,6 +270,78 @@ def test_self():
     print("   hela serien %.0f s, skopan minst %.2f m over marken, 0.60 graders gungning mats till %.2f" % (said[-1][0], low, num(said, "BOM", "GUNG")))
 
 
+def test_both():
+    """djupstopp och plan botten samtidigt: stickan gar in langs malet och laser sig inte, och utan plan botten haller stoppet"""
+    for lag, ground in ((.18, None), (.4, None), (.4, SLOPE)):
+        for pull in (-.5, -1):
+            d = Digger(ground=ground, lag=lag); d.go(1.6, arm_ctrl=1); d.go(5); d.press("depth_zero"); floor = d.low() - 1; d.press("depth_stop"); d.go(9, boom_ctrl=-1); d.go(1); assert abs(d.low() - floor) < .04
+            d.press("flat_floor"); a = d.q["arm"]; y = d.go(4, arm_ctrl=pull); under, over = (floor - min(y)) * 100, (max(y) - floor) * 100; assert a - d.q["arm"] > 15, ("stickan laser sig", lag, pull, a, d.q["arm"]); assert under < 4 and over < 6, (under, over)
+            print("   slap %.2f s, utslag %.1f: stickan %.0f grader pa 4 s, som mest %.1f cm under och %.1f cm over malet" % (lag, -pull, a - d.q["arm"], under, over))
+            d.go(1); d.press("flat_floor"); y = d.go(3, boom_ctrl=-1); assert floor - min(y) < .045 and floor - y[-1] < .02, (floor - min(y), floor - y[-1])
+
+
+def dig(d, hard, cut=.12, most=330):
+    """gravprovet i enkel jord: skaret kommer ner till hard m under marken, och cut m djupare per sekund som stickan drar det genom jorden. Trycker bommen vidare reser sig maskinen, som i spelet"""
+    said = []; low = 1e9; out = lean = 0; flat = d.base; d.toast.clear(); d.hit.add("dig_test"); seen = 0
+    for i in range(most * 60):
+        n = len(d.toast); q = dict(d.q); d.go(1 / 60)
+        a, b = 0.0, 15.0; d.base = flat
+        if d.low() < d.at[1] - hard:                       # vrid underredet sa att skaret precis nar ner till den harda jorden
+            for _ in range(14):
+                m = (a + b) / 2; d.base = mul(flat, rmat((1, 0, 0), -m)); a, b = (m, b) if d.low() < d.at[1] - hard else (a, m)
+            lean = max(lean, b); hard += cut / 60 if d.v.get("arm", 0) < -3 else 0
+        low = min(low, d.low() - d.at[1]); out = max(out, abs(sum(d.q[k] for k in ("slew", "slew_b", "slew_c"))))
+        if len(d.toast) > n:
+            said.append((i / 60, d.toast[-1]))
+            if "KLART" in d.toast[-1] or "AVBR" in d.toast[-1]: break
+    d.lean = lean; return said, low, out
+
+
+def dig_check(lag, hard, cut=.12):
+    d = Digger(lag=lag); d.go(.5, boom_ctrl=.5, tilt_ctrl=.4, rotor_ctrl=.5); d.go(1); d.press("depth_zero"); d.go(.1, depth_goal=1); d.go(1.2); goal = d.number("g")
+    said, low, out = dig(d, hard, cut); text = [t for _, t in said]; assert text[0].startswith("GRAVPROV STARTAR") and text[-1].startswith("GRAVPROV KLART"), text
+    assert all(b[0] - a[0] >= 1 for a, b in zip(said, said[1:])) and max(map(len, text)) <= 50, text; assert sum("LAGST" in t for t in text) == 6
+    end = next(t for t in text if t.startswith("GRAV SLUT")); cm = float(end.split()[2]) * (1 if "OVER" in end else -1); nolla = float(next(t for t in text if "NOLLA" in t).split()[3]); real = (d.low() - nolla + .5) * 100; assert abs(cm - real) < .3 and -4 < cm < 6, (end, real); assert low > -.545, low
+    moved = any("DET HOJS" in t for t in text); assert moved == (cut < .05) and (moved or abs(nolla - d.at[1]) < .002) and 65 < out < 80, (text, out)
+    for k in ("boom", "arm", "curl", "slew"): assert d.u[k] == 0
+    d.go(2); assert d.number("g") == goal and "s_1" in d.lit(), "forarens nolla, maldjup och lage ar kvar"; d.go(2, boom_ctrl=1); assert d.u["boom"] > .95
+    print("   slap %.2f s, jord %.2f m: %.0f s, reste sig %.1f grader, som djupast %.1f cm under marken. %s" % (lag, min(hard, 9), said[-1][0], d.lean, -low * 100, " / ".join(t for t in text if "GRAV " in t[:5] and ("UPP" in t or "LAGST" in t or "SLUT" in t))))
+
+
+def test_dig_air(): dig_check(.18, 9)
+def test_dig_slow(): dig_check(.4, 9)
+def test_dig_soil(): dig_check(.4, .1)
+def test_dig_hard(): dig_check(.18, .05, .015)
+
+
+def test_slack():
+    """fastet glappar en halv grad: djupet ska anda stamma pa en centimeter i alla stallningar"""
+    worst = 0
+    for grip in (-.5, .5):
+        for pose in ({}, {"curl": 67, "arm": -8, "boom": 8}, {"curl": -40, "arm": 40}, {"curl": 30, "boom": -20, "arm": 20, "tilt": 20}):
+            d = Digger(ground=SLOPE); d.q["grip"] = grip; d.go(.3); d.press("depth_zero"); zero = d.low(); d.q.update(pose); d.at = (d.at[0], d.at[1] + zero - d.low() - 1, d.at[2])
+            keep = {k: v for k, v in d.q.items() if not k.startswith("show")}
+            for _ in range(200): d.go(1 / 60); d.q.update(keep)
+            worst = max(worst, abs(d.q["show_depth"] / .2 - (zero - d.low()) * 100))
+    print("   storsta fel %.2f cm" % worst); assert worst < 1
+
+
+def test_dig_stop():
+    """gravprovet startar inte snett eller med fel redskap, och avbryts av spak, tangent, tom stol och om maskinen lyfter"""
+    d = Digger(ground=rmat((1, 0, 0), 7)); d.hit.add("dig_test"); d.go(3); assert any("STALL PLANARE, LUTAR 7.0" in t for t in d.toast) and all(d.u[k] == 0 for k in ("boom", "arm", "curl")), d.toast
+    d = Digger(); d.press("depth_tool"); d.hit.add("dig_test"); d.go(3); assert any("VALJ GRAVSKOPA" in t for t in d.toast) and not any("STARTAR" in t for t in d.toast)
+    for wait in (3, 22):
+        for what in ("spak", "larv", "tangent", "samma", "stol", "lyft"):
+            d = Digger(); d.hit.add("dig_test"); d.go(wait)
+            if what == "spak": d.go(.1, tilt_ctrl=.5)
+            elif what == "larv": d.go(.1, track_r=-.5)
+            elif what == "stol": d.seat = False
+            elif what == "lyft": d.base = rmat((1, 0, 0), 9)
+            else: d.hit.add("flat_floor" if what == "tangent" else "dig_test")
+            d.go(3); assert any("AVBRUTET" in t for t in d.toast) and all(d.u[k] == 0 for k in ("boom", "arm", "curl", "tilt", "rotor", "slew")) and "s_0" in d.lit(), (wait, what, d.toast, d.u)
+            a = d.q["boom"]; d.go(1.5, arm_ctrl=.6); assert abs(d.q["boom"] - a) < .3, "plan botten ar av igen"
+
+
 def test_budget():
     """spelet stoppar skriptet vid 10000 avbrott per steg. Anrop, returer och loopvarv raknas har, med marginal for flera steg i rad"""
     d = Digger(lag=.4); L_ = d.work; load_ = L_.load or L_.loadstring
@@ -284,7 +357,9 @@ def test_budget():
         d.go(1.5, boom_ctrl=1); d.press("depth_stop"); d.press("flat_floor"); d.go(1, arm_ctrl=-1); d.press("flat_floor"); peak[t, "plan"] = L_.meter(); d.press("depth_tool")
     d.go(2); d.toast.clear(); d.hit.add("self_test")
     while not any("BOM: SKOPA" in t for t in d.toast): d.go(1); assert not any("AVBR" in t for t in d.toast)
-    peak["test"] = L_.meter(); print("   som mest %d avbrott per steg" % max(peak.values())); assert max(peak.values()) < 2000, peak
+    peak["test"] = L_.meter(); d.hit.add("self_test"); d.go(3); d.press("depth_tool"); d.press("depth_tool"); d.press("depth_tool") if d.toast[-1] != "REDSKAP: GRAVSKOPA" else None; d.go(2); L_.meter(); d.toast.clear(); d.hit.add("dig_test")
+    while not any("GRAV 1: MASKINEN" in t for t in d.toast): d.go(1); assert not any("AVBR" in t or "VALJ" in t for t in d.toast), d.toast
+    peak["grav"] = L_.meter(); print("   som mest %d avbrott per steg" % max(peak.values())); assert max(peak.values()) < 2000, peak
 
 
 def test_names():

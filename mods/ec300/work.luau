@@ -104,7 +104,7 @@ end
 -- Lodlinjen foljs inat genom kedjan i stallet for att varje punkt foljs utat: a, b, c ar hur mycket hojden andras per meter i x, y, z,
 -- och d ar resten. Raden for led k sager detsamma om hojdandringen per grad i den leden.
 local TURN = { { 1, 1, 1, 1, 1 }, { 1, 1, 1, 1, 1 } }   -- cos och sin for varje led i det har steget
-local function trace(q, lx, ly, lz)
+local function trace(q, lx, ly, lz, plain)            -- plain: bara hojden, inte raderna for lederna
     local cs, sn, rows = TURN[1], TURN[2], {}
     for i = 1, 5 do
         local r = math.rad(q[i])
@@ -130,7 +130,7 @@ local function trace(q, lx, ly, lz)
         end
         d = d + (a - na) * ox + (b - nb) * oy + (c - nc) * oz
         -- raderna for lederna narmare maskinen ska ocksa ga genom den har vridningen
-        for k = 5, i + 1, -1 do
+        for k = plain and i or 5, i + 1, -1 do
             local w = rows[k]
             local wa, wb, wc = w[1], w[2], w[3]
             local xa, xb, xc
@@ -157,7 +157,7 @@ local function survey(dt)
     clock(q, dt)
     local ok, height, up, forward = pcall(function()
         local house = machine.body("house")
-        return machine.body("head"):position().y, house:up(), house:forward()
+        return machine.body("rot_c"):position().y, house:up(), house:forward()
     end)
     if not ok or not finite(height) then return nil end
     -- varldens lodlinje i overbyggnadens axlar: vanster = upp x framat
@@ -169,9 +169,14 @@ local function survey(dt)
     local bx, by, bz = BAR[1], BAR[2], BAR[3]
     local o1, o2, o3 = a1 * bx + b1 * by + c1 * bz + r1[4], a2 * bx + b2 * by + c2 * bz + r2[4], a3 * bx + b3 * by + c3 * bz + r3[4]
     local o4, o5 = a4 * bx + b4 * by + c4 * bz + r4[4], a5 * bx + b5 * by + c5 * bz + r5[4]
+    -- position() ar maskinens nollpunkt sa som den foljer med kroppen, inte kroppens egen punkt. Darfor laggs vagen till
+    -- fastet till. Hojden tas fran rotorn, for fastet glappar en halv grad och det blir 5 cm pa den langa vagen. Glappet laggs pa skaret.
+    local slack = machine.joint("grip")
+    slack = finite(slack) and math.rad(slack) or 0
+    height = height + a * bx + b * by + c * bz
     local low, points = math.huge, {}
     for i, e in ipairs(TOOLS[st.tool]) do
-        local x, y, z = e[1], e[2], e[3]
+        local x, y, z = e[1], e[2] + e[3] * slack, e[3] - e[2] * slack
         local v = height + a * x + b * y + c * z
         points[i] = {
             v, o1 + a1 * x + b1 * y + c1 * z, o2 + a2 * x + b2 * y + c2 * z, o3 + a3 * x + b3 * y + c3 * z,
@@ -181,7 +186,7 @@ local function survey(dt)
     end
     if not finite(low) then return nil end
     -- fastets avstand fran svangkransens mitt: samma vag, men med x och z i stallet for lodlinjen
-    local hx, hz = trace(q, 1, 0, 0), trace(q, 0, 0, 1)
+    local hx, hz = trace(q, 1, 0, 0, true), trace(q, 0, 0, 1, true)
     local rx, rz = hx[1] * bx + hx[2] * by + hx[3] * bz + hx[4], hz[1] * bx + hz[2] * by + hz[3] * bz + hz[4]
     return low, points, math.sqrt(rx * rx + rz * rz)
 end
@@ -417,7 +422,7 @@ end
 -- sekunden, SKOPA hur mycket redskapsfastet ror sig i hojdled och STILL nar lutningen stannat inom REST grader fran slutlaget.
 -- Djupstoppet provas i luften, 1,2 m under dar skopan ar da.
 local HANDS = { "swing", "arm_ctrl", "boom_ctrl", "bucket_ctrl", "tilt_ctrl", "rotor_ctrl", "track_l", "track_r", "depth_goal" }
-local KEYS = { "self_test", "depth_zero", "depth_stop", "depth_tool", "flat_floor", "tool_square", "lock" }
+local KEYS = { "self_test", "dig_test", "depth_zero", "depth_stop", "depth_tool", "flat_floor", "tool_square", "lock" }
 local WATCH, REST, DROP = 4, 0.05, 1.2                   -- s, grader, m
 local PLAN = {
     { pose = { boom = 8 }, least = true },               -- forst upp, sa att skopan gar fritt nar resten rattas
@@ -430,12 +435,38 @@ local PLAN = {
     { name = "SVANG TILLBAKA", lever = "swing", push = -1, time = 1.2 },
     { name = "DJUP", lever = "boom_ctrl", push = -1, time = 10, depth = true },
 }
+-- Gravprov (6): sex tag i marken med djupstoppet pa, mal GOAL cm under planet som larverna star pa. Bommen sanks lugnt tills
+-- skaret tar mark, sedan skar skopan sig ner medan stickan dras in. Trycks den rakt ner lyfter bottenplaten maskinen i stallet.
+-- Skopan toms 70 grader at sidan. Efter sista taget ligger skaret kvar mot botten, sa att en F8-dump kan jamforas med raden NOLLA.
+local TAKES, TOUCH, HEAVY, LIFTED = 6, 0.5, 1.5, 2.5     -- grader: skaret tar mark, skar inte djupare, ta ett tunnare tag
+local CUT, SINK = 0.35, 0.14                             -- m: djupaste skar per tag, m/s ner under draget
+local MOVE, NEXT = 4, 0.03                               -- har fyra tag inte natt malet flyttas det till NEXT m under botten
+local GOAL, TIP, LEAN = 50, 5, 8                         -- cm, storsta lutning vid start och storsta andring under provet i grader
+local DIG = {
+    { pose = { boom = 8 }, least = true },
+    { square = true },
+    { pose = { boom = 4, arm = 40, curl = 8, slew = 0 } },
+}
+for i = 1, TAKES do
+    DIG[#DIG + 1] = { dig = i, push = { boom_ctrl = -0.3 }, time = 14, still = true, first = true }
+    DIG[#DIG + 1] = { dig = i, push = { arm_ctrl = -0.55 }, time = 14, reach = 5.3, drag = true, last = i == TAKES }
+    if i < TAKES then
+        DIG[#DIG + 1] = { dig = i, push = { bucket_ctrl = 1, boom_ctrl = 0.25 }, time = 2.2, last = true }
+        DIG[#DIG + 1] = { pose = { boom = 8, curl = 70 }, near = 4 }
+        DIG[#DIG + 1] = { pose = { boom = 8, arm = 25, slew = 70 }, near = 4 }
+        DIG[#DIG + 1] = { pose = { boom = 8, arm = 25, curl = -62, slew = 70 }, near = 4, hold = 1.2 }
+        DIG[#DIG + 1] = { pose = { boom = 8, arm = 40, curl = 8, slew = 0 }, near = 2 }
+        DIG[#DIG + 1] = { pose = { boom = 4, arm = 40, curl = 8, slew = 0 } }
+    end
+end
+DIG[#DIG + 1] = { rest = 3 }
 local AXES = { { "boom", "boom_ctrl", 14 }, { "arm", "arm_ctrl", 27 }, { "curl", "bucket_ctrl", 50 }, { "tilt", "tilt_ctrl", 26 } }
 
 local function testRow(text) test.rows[#test.rows + 1] = text end
 local function testEnd(text)
     if test.old then st.zero, st.goal, st.stop = test.old[1], test.old[2], test.old[3] end
     test.lev, test.old, test.log, test.freed, test.mark = nil, nil, nil, nil, nil
+    square.on, flat.on = false, false
     if text then note.text = text end
 end
 local function testNext()
@@ -480,36 +511,131 @@ local function report(part)
     end
 end
 
-local function selfTest(low, dt)
-    local start, touched = machine.pressed("self_test"), false
+-- Svangkransens tre leder ihop, i grader.
+local function slewed()
+    local a, b, c = machine.joint("slew"), machine.joint("slew_b"), machine.joint("slew_c")
+    return finite(a) and finite(b) and finite(c) and a + b + c or nil
+end
+-- Ett tag i marken: spakarna halls tills skaret star stilla, armen ar inne eller tiden ar slut. Rorelsen slapps sedan mjukt.
+local function digging(part, low, reach, up, dt)
+    if part.first and test.time <= dt then
+        test.low, test.high, test.lean = low, nil, 0
+        test.flat = { x = up.x, y = up.y, z = up.z }     -- larverna satter sig under provet, sa varje tag mats fran sitt eget lage
+    end
+    test.low = math.min(test.low, low)
+    local u = test.flat
+    local lean = math.deg(math.acos(clamp(u.x * up.x + u.y * up.y + u.z * up.z, -1, 1)))
+    test.lean = math.max(test.lean, lean)
+    if part.drag then
+        if test.time <= dt then                          -- samma val av niva som tangenten 7 gor
+            flat.on, flat.pitch, flat.sum, flat.level = true, nil, 0, math.abs(low - test.floor) < 0.12 and test.floor or low
+            test.cut = math.max(test.floor, low - CUT)
+        end
+        -- nara malet far maskinen inte vila pa skopan: ger jorden efter satter sig maskinen, och skaret foljer med ner
+        local calm = low < test.floor + 0.15 and 0.3 or 1
+        if lean > LIFTED * calm then
+            flat.level = flat.level + 0.12 * dt
+        elseif lean < HEAVY * calm and not test.freed then      -- nivan springer aldrig ifran skaret, for da slapper plan botten
+            flat.level = math.min(flat.level, math.max(test.cut, low - 0.08, flat.level - SINK * dt))
+        end
+        -- botten ar det som ligger kvar nar skopan har skurit klart
+        if test.low <= test.cut + 0.03 then test.high = math.max(test.high or low, low) end
+    end
+    if part.first and not test.freed and lean > TOUCH then
+        test.freed, test.lev = true, {}                  -- skaret har tagit mark
+    elseif not test.freed then
+        for n, v in pairs(part.push) do test.lev[n] = v end
+        if not test.mark or math.abs(low - test.mark) > 0.004 then test.mark, test.calm = low, 0 else test.calm = test.calm + dt end
+        if test.time >= part.time or part.reach and reach <= part.reach or part.still and test.time > 1.5 and test.calm > 0.6 then
+            test.freed, test.lev = true, {}
+        end
+    elseif idle() then
+        test.freed, test.mark, flat.on = nil, nil, false
+        if part.last then
+            local name = "GRAV " .. part.dig
+            testRow(name .. ": LAGST " .. side((test.low - test.floor) * 100))
+            testRow(test.high and name .. ": BOTTEN UPP TILL " .. side((test.high - test.floor) * 100) or name .. ": INGEN JAMN BOTTEN AN")
+            testRow(string.format("%s: MASKINEN LUTADE %.1f GRADER", name, test.lean))
+            -- nar tagen inte malet flyttas det till strax under botten, sa att de sista tagen verkligen provar stoppet
+            local above = test.low - NEXT - test.floor
+            if part.dig == MOVE and above > 0 then
+                st.zero, test.floor = st.zero + above, test.floor + above
+                testRow(string.format("GRAV: NADDE INTE MALET, DET HOJS %.0f CM", above * 100))
+            end
+        end
+        testNext()
+    end
+end
+
+local function selfTest(low, reach, dt)
+    local start, dig, touched = machine.pressed("self_test"), machine.pressed("dig_test"), false
+    start = start or dig
     if not test.lev and not start then return end
-    for _, n in ipairs(HANDS) do touched = touched or hand(n) ~= 0 end
+    for _, n in ipairs(HANDS) do                         -- samma grans som i hand, utskriven for att halla nere antalet anrop
+        local v = machine.lever(n)
+        if v and (v >= 0.035 or v <= -0.035) then touched = true end
+    end
     if not test.lev then
         if touched or not idle() then
             note.text = "TEST: SLAPP REGLAGEN FORST"
         elseif not low then
             note.text = "TEST: laget saknas"
+        elseif dig and st.tool ~= 1 then
+            note.text = "GRAVPROV: VALJ GRAVSKOPA MED 8"
         else
+            test.plan = dig and DIG or PLAN
             test.old, test.at, test.rows = { st.zero, st.goal, st.stop }, 0, {}
             st.stop, flat.on, square.on = false, false, false
             testNext()
-            note.text = "TEST STARTAR: " .. NAMES[st.tool] .. ". ROR INGET"
+            note.text = (dig and "GRAVPROV STARTAR: " or "TEST STARTAR: ") .. NAMES[st.tool] .. ". ROR INGET"
+            if dig then
+                -- planet genom larvernas undersida, dar skopan ska ta mark. position() ar maskinens nollpunkt, som ligger just dar.
+                local ok, at, up, forward = pcall(function()
+                    local house = machine.body("house")
+                    return house:position(), house:up(), house:forward()
+                end)
+                local turned = slewed()
+                if not ok or not turned or not finite(at.y) then return testEnd("TEST AVBRUTET: laget saknas") end
+                local tip = math.deg(math.acos(clamp(up.y, -1, 1)))
+                if tip > TIP then return testEnd(string.format("GRAVPROV: STALL PLANARE, LUTAR %.1f GRADER", tip)) end
+                test.up, test.slew = { x = up.x, y = up.y, z = up.z }, turned
+                st.zero, st.goal, st.stop = at.y + 7.5 * forward.y, GOAL, true
+                test.floor = st.zero - GOAL / 100
+            end
         end
         return true
     end
     touched = touched or start
-    for i = 2, #KEYS do touched = machine.pressed(KEYS[i]) or touched end
+    for i = 3, #KEYS do touched = machine.pressed(KEYS[i]) or touched end
     if touched then
         testEnd("TEST AVBRUTET")
         return true
     end
     local ok, there = pcall(function() return machine.running() and machine.occupied() end)
     if ok and not there then return testEnd("TEST AVBRUTET: MOTORN AV ELLER TOM STOL") end
-    local good, up, high = pcall(function() return machine.body("house"):up(), machine.body("head"):position().y end)
-    if not low or not good or not finite(high) then return testEnd("TEST AVBRUTET: laget saknas") end
+    local good, up = pcall(function() return machine.body("house"):up() end)
+    if not low or not good then return testEnd("TEST AVBRUTET: laget saknas") end
 
-    local part = PLAN[test.at]
+    local part = test.plan[test.at]
     test.time = test.time + dt
+    if test.plan == DIG then
+        local u = test.up
+        if u.x * up.x + u.y * up.y + u.z * up.z < math.cos(math.rad(LEAN)) then return testEnd("TEST AVBRUTET: MASKINEN LYFTER") end
+    end
+    if part.square then
+        if test.time <= dt then square.on, square.time, square.still = true, 0, 0 elseif not square.on then testNext() end
+        return
+    end
+    if part.dig then return digging(part, low, reach, up, dt) end
+    if part.rest then
+        if test.time >= part.rest then
+            testRow("GRAV SLUT: " .. side((low - test.floor) * 100))
+            testRow(string.format("GRAV NOLLA: HOJD %.3f M, MAL %d CM", st.zero, GOAL))
+            testRow("GRAVPROV KLART. TRYCK F8")
+            testEnd()
+        end
+        return
+    end
     if part.pose then
         local set = true
         for _, a in ipairs(AXES) do
@@ -517,12 +643,18 @@ local function selfTest(low, dt)
             local e = goal and goal - v or 0
             if part.least then e = math.max(0, e) end
             test.lev[a[2]] = clamp(e / (a[3] * 1.8), -0.6, 0.6)
-            set = set and math.abs(e) < 1
+            set = set and math.abs(e) < (part.near or 1)
+        end
+        if part.pose.slew then
+            local turned = slewed()
+            local e = turned and test.slew + part.pose.slew - turned or 0
+            test.lev.swing = clamp(e / 75, -0.7, 0.7)
+            set = set and math.abs(e) < 2 * (part.near or 1)
         end
         test.calm = set and test.calm + dt or 0
-        if test.calm > 0.5 then
+        if test.calm > (part.hold or 0.5) then
             testNext()
-            if not PLAN[test.at].pose then testRow("TEST: STARTLAGET NATT") end
+            if test.plan == PLAN and not PLAN[test.at].pose then testRow("TEST: STARTLAGET NATT") end
         elseif test.time > 20 then
             testEnd("TEST AVBRUTET: KOM INTE TILL STARTLAGET")
         end
@@ -535,7 +667,7 @@ local function selfTest(low, dt)
     if part.depth then test.low, test.now = math.min(test.low, low), low end
     if test.log then
         local t = test.time - test.from
-        watch(math.deg(up.x), math.deg(up.z), high, t)
+        watch(math.deg(up.x), math.deg(up.z), low, t)
         if t >= WATCH then
             report(part)
             if PLAN[test.at + 1] then
@@ -562,7 +694,7 @@ end
 function step(dt)
     if not dt or dt <= 0 then return end
     local low, points, reach = survey(dt)
-    if not selfTest(low, dt) and not test.lev then
+    if not selfTest(low, reach, dt) and not test.lev then
         buttons(low, dt)
         flatKey(low)
     end
@@ -578,18 +710,25 @@ function step(dt)
     st.near = false
     if flat.on and not low then flatOff("PLAN BOTTEN AV: laget saknas") end
     if low then level(want, points, dt) end
-    if flat.on and low then brake(want, points, flat.level - 0.04) end          -- under nivan slapps skopan aldrig, inte ens i armens andlage
+    -- Under plan bottens niva slapps skopan aldrig mer an 4 cm, inte ens i armens andlage.
+    local least = flat.on and low and flat.level - 0.04 or nil
     if st.stop and st.zero then
         if low then
             local floor, moving = st.zero - st.goal / 100, square.on
             for _, move in ipairs(MOVES) do moving = moving or lever(move[1]) ~= 0 end
-            st.near = brake(want, points, floor)
-            local lift = moving and restore(points, floor) or 0
+            -- Haller plan botten redan nivan vid eller over malet far den skota sig sjalv. Stoppet skulle annars bromsa stickan
+            -- innan bommen hunnit borja lyfta, och da kommer ingen av dem igang.
+            local held = flat.live and flat.level >= floor - 0.001
+            local braked = brake(want, points, held and least or math.max(floor, least or floor))
+            st.near = held or braked
+            local lift = moving and not held and restore(points, floor) or 0
             if lift > 0 and lift > want[1] then want[1], st.near = lift, true end
         else
             st.stop = false
             note.text = "DJUPSTOPP AV: laget saknas"
         end
+    elseif least then
+        brake(want, points, least)
     end
     for i, move in ipairs(MOVES) do
         local f = flow[move[1]]
