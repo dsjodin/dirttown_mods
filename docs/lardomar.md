@@ -220,5 +220,13 @@ Det kan ändå finnas, så skriv in det här om någon hittar det.
 
 ## Självtest av EC300 i spelet
 
-- **[Spelet]** Alfa 18, en körning med grävskopa: efter bom upp varierade lutningen 0,33 grader och var stilla (inom 0,05 grader) efter 1,2 s. Sticka, sväng och djupstopp gav 0,01 till 0,05 grader. Djupstoppet var som lägst 0,9 cm över målet och slutade 1,0 cm över.
-- **[Tolkning]** Bommen gungar alltså inte av sig själv, fast `check_stability.py` ger 0,991. Mätningen börjar när skriptet har bromsat klart, så gungning under själva inbromsningen syns inte. Full skopa (0,995) är inte provad.
+- **[Spelet]** Alfa 18, en körning med tom grävskopa: efter bom upp varierade lutningen 0,33 grader och var stilla (inom 0,05 grader) efter 1,2 s. Sticka, sväng och djupstopp gav 0,01 till 0,05 grader. Djupstoppet var som lägst 0,9 cm över målet och slutade 1,0 cm över.
+- **[Spelet]** En körning med full skopa: 0,03 grader efter bom upp, högst 0,04 i övriga rörelser, och djupstoppet slutade 1,1 cm över målet. Lastens vikt är inte uppmätt.
+- **[Tolkning]** Bommen gungar alltså inte av sig själv, varken tom eller full, fast `check_stability.py` ger 0,991 och 0,995. Mätningen börjar när skriptet har bromsat klart, så gungning under själva inbromsningen syns inte. Varför den tomma körningen gav mer är inte utrett, det är bara en körning av varje.
+
+### Gungning efter körning (alfa 18, F8-dump)
+
+- **[Spelet]** Grävaren kördes uppför i 1,5 m/s på ojämn mark, med skopan drygt 6 m över och 10 m framför underredet, och stannade på 0,58 s. Lutningen svängde sedan som mest cirka 2,5 grader mellan ytterlägena, med en period på cirka 2,5 s. Föraren körde skopa och sticka under tiden. Efter sista spakrörelsen var maskinen stilla på cirka 2,4 s. Bommen rördes inte.
+- **[Tolkning]** Stopptiden stämmer med `stroke_s` (0,6). Gungningen kommer troligen av stoppet, marken, den långa hävarmen och tvära byten på skopan ihop, inte av vikter eller leder.
+- **[Spelet]** Alfa 19 är körd i spelet och föraren tyckte att den såg ok ut. Stopptid och gungning efter stopp är inte uppmätta. En F8-dump utan körning visade cirka 1,7 grader när stickan kördes i korta tryck med skopan högt och långt ut, och maskinen var nästan stilla cirka 2,7 s efter sista spakrörelsen.
+- **[Oprövat]** Alfa 19 höjer `stroke_s` från 0,6 till 0,85, samma värde som Workshop-grävaren Cat 6015B. Stoppet från full fart väntas ta cirka 0,85 s och sträckan öka från cirka 0,45 till 0,65 m. Det är osäkert om ändringen behövs. För att backa: sätt `stroke_s=.6` i `src/ec300/gen_toml.py`, höj `VERSION` och bygg om. `brake_rise_s` (0,4) är orört och är nästa värde att prova.

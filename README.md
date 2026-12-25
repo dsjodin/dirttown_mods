@@ -118,7 +118,7 @@ Kräver Python 3.13 med `bpy` (Blender) och `lupa`.
 
 Alla mått, massor, leder och cylindrar finns i `src/fg2428/spec.py`. Filerna i `mods/` är genererade.
 
-## Volvo EC300 med engcon EC333 (alfa 18)
+## Volvo EC300 med engcon EC333 (alfa 19)
 
 Bandgrävare med larver, sväng, bom, sticka, skoplänkage och tiltrotator, och tre redskap som egna föremål: grävskopa 1,5 m, planeringsskopa 2,2 m och avjämningsbalk 3,0 m. Laddar och går att köra i spelet. Djupstoppet är provat i spelet med självtestet, i luften: skäret stannade 1,0 cm över målet. Det är inte provat vid grävning.
 

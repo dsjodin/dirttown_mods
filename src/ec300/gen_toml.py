@@ -4,7 +4,7 @@ import bpy  # noqa: laddas fore mathutils
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
 from spec import *
 from tools import SHELL, PLAN, bk
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 18
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "mods", "ec300"); VERSION = 19
 f = lambda v: (("%.4f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v).lower() if isinstance(v, bool) else str(v)).replace("-0,", "0,") if v != 0 or isinstance(v, bool) else "0"
 arr = lambda t: "[" + ", ".join(f(float(x)) for x in t) + "]"
 def pivots(path):
@@ -70,7 +70,8 @@ table("[track_pair]", name=q("tracks"), x=GAUGE / 2, axle_y=AXLE_Y, stations=16,
       longitudinal_friction=1.8, lateral_friction=.48, rolling_resistance=.04, compact_depth=.02)
 table("[engine]", name=q("engine"), seat=q("cab"), start_s=1.15, idle_rpm=800, rated_rpm=1800, power=260000, governor='{ range = "range.position", range_rpm = [1150, 1400, 1600], load_rpm = 350, demand = "drive.push", demand_free = 0.25, demand_full = 0.70 }')
 table("[pump]", name=q("pump"), engine=q("engine"))
-table("[hydrostatic_drive]", name=q("drive"), engine=q("engine"), tracks=q("tracks"), left=q("track_l.value"), right=q("track_r.value"), range='{ share = "range.value" }', rimpull=360000, top_speed=1.556, stroke_s=.6, brake_rise_s=.4, pivot_speed=.65, turn_speed=.5, load_sense=1.0)
+# stroke_s: 0.6 till och med alfa 18. Hojd for mjukare start och stopp, se docs/lardomar.md
+table("[hydrostatic_drive]", name=q("drive"), engine=q("engine"), tracks=q("tracks"), left=q("track_l.value"), right=q("track_r.value"), range='{ share = "range.value" }', rimpull=360000, top_speed=1.556, stroke_s=.85, brake_rise_s=.4, pivot_speed=.65, turn_speed=.5, load_sense=1.0)
 EYE = (.938, 2.47, .02)
 table("[seat]", name=q("cab"), body=q("house"), eye=EYE, fov_deg=80, tool_forward=q("house"), cab_follow=(0, .55, .7), chase_focus='{ body = "house", at = [0, 1.9, 1.6], up = 0.7 }', chase_set=q("work"), chase_distance_scale=1.25, chase_elevation_offset_deg=8)
 def control(n, label, kind, key=None, ends=None, pad=None, stick=None, **kw):

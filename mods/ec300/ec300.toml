@@ -542,7 +542,7 @@ right = "track_r.value"
 range = { share = "range.value" }
 rimpull = 360000
 top_speed = 1.556
-stroke_s = 0.6
+stroke_s = 0.85
 brake_rise_s = 0.4
 pivot_speed = 0.65
 turn_speed = 0.5
