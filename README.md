@@ -2,7 +2,7 @@
 
 Vad vi har lärt oss om att bygga mods till spelet finns i [docs/lardomar.md](docs/lardomar.md).
 
-## Veekmas FG 2428 6WD (alfa 35)
+## Veekmas FG 2428 6WD (alfa 37)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -33,7 +33,7 @@ Håller mittbladets egg på en tänkt linje, som med laser eller GPS.
 2. Upp/Ner flyttar höjden 1 cm per tryck.
 3. Tryck J igen, eller N för flytläge, för att koppla ur.
 
-Linjen är rak. Där vägen byter lutning trycker man J igen. Lämnar marken linjen med mer än 35 cm kopplas automatiken ur.
+Linjen är rak. Där vägen byter lutning trycker man J igen. Lämnar marken linjen med mer än 35 cm kopplas automatiken ur. Bladet sänks aldrig mer än cirka 20 cm under hjulens plan. Går linjen djupare än så, till exempel i en svacka, kopplas automatiken ur med `HOJDAUTO AV: linjen gar for djupt, hoj bladet`.
 
 ### Konstanttryck
 

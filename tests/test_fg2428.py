@@ -232,7 +232,7 @@ def test_script():
     G = {"on": False, "e": 0.0, "lock": False, "c": 0.0}; J = dict.fromkeys(("height", "crossfall", "turntable", "swing", *(j["name"] for j in doc["joint"])), 0.0); P = {}; Y = {}; said = []; speed = [0.0]; F = [0.0]; J.update(height=12.0, rear_lift=18.0)
     vec = lambda v: lua.table_from(dict(zip("xyz", map(float, v))))
     H = [None]; reports = []
-    def body(n): return lua.table_from({"height": lambda _: H[0], "position": lambda _: vec(Y[n]), "up": lambda _: vec(P[n] @ (0, 1, 0)), "forward": lambda _: vec(P[n] @ (0, 0, 1))})
+    def body(n): return lua.table_from({"height": lambda _: H[0], "position": lambda _: vec(Y["moldboard" if n.startswith("sense_") else n]), "up": lambda _: vec(P[n] @ (0, 1, 0)), "forward": lambda _: vec(P[n] @ (0, 0, 1))})
     def grade(n):
         assert n in [g["name"] for g in doc["grade_hold"]]
         return lua.table_from({"engaged": lambda _: G["on"], "locked": lambda _: G["lock"], "cross_error": lambda _: G["c"], "error": lambda _: G["e"], "let_go": lambda _: G.update(on=False)})
@@ -452,7 +452,8 @@ def test_script():
     out = drive(.1, 6, 0, lambda i: lev.update(blade_height=1.0 if i in range(60, 66) or i in range(90, 96) else 0.0)); assert abs(out[-1] - .02) < .006 and "+2 CM" in said[-1], (out[-1], said)
     lev["extra"] = 1; go(); lev["blade_height"] = 1; go(); assert R["mid_tilt"].u == 1 and lev["height_auto"] == 1; lev.clear(); go(2)
     lev["height_auto"] = 1; go(); assert lev["height_auto"] == 1; lev["blade_float"] = 1; go(); assert "height_auto" not in lev and up.f; lev["height_auto"] = 1; go(); assert "blade_float" not in lev and not up.f
-    lev.clear(); go(2); lev["height_auto"] = 1; said.clear(); drive(.1, 20, 0, None, 0.0, .001); assert "height_auto" not in lev and "lamnar" in said[-1], said
+    for hill, word in ((.001, "for djupt"), (-.001, "lamnar")):        # stigande mark: djupgransen, fallande: linjen lamnas med 35 cm
+        lev.clear(); go(2); J["height"] = 0.0; go(2); lev["height_auto"] = 1; said.clear(); drive(.1, 20, 0, None, 0.0, hill); assert "height_auto" not in lev and word in said[-1], said
     lev.clear(); go(2); Y["moldboard"] = (0, float("nan"), 0); lev["height_auto"] = 1; said.clear(); go(); assert "height_auto" not in lev and "ingen signal" in said[-1], said
     lev.clear(); go(2); Y["moldboard"] = (0, 1, 0); Y["front"] = (0, 1, 0); lev["blade_height"] = 1; go(); assert up.u == 1; lev.clear(); go(2)
     lev["slope"] = 1; go(); occ[0] = False; go(); assert R["bank_drive"].u == 0
@@ -464,8 +465,8 @@ def test_pass():
     base = dict(height=6.0, turntable=-35.0, traverse=.2, swing=3.0, crossfall=0.0, rear_lift=18.0); q = dict(base, height=14.0); S = dict(yaw=0.0, v=0.0, F=3000.0); rams, lev, pr, said = {}, {}, set(), []
     joint = {r["name"]: r["joint"] for r in doc["ram"]}; rate = {r["name"]: r.get("rate_deg") or r["rate"] for r in doc["ram"]}; lim = {j[0]: j[6:8] for j in spec.JOINTS}; mold = next(np.array(b[1], float) for b in spec.BODIES if b[0] == "moldboard"); front = np.array(spec.BODIES[0][1], float)
     def turn(v): a = math.radians(S["yaw"]); return np.array([math.cos(a) * v[0] + math.sin(a) * v[2], v[1], math.cos(a) * v[2] - math.sin(a) * v[0]])
-    vec = lambda v: lua.table_from(dict(zip("xyz", map(float, v)))); pose = lambda n: spec_pose(q)[n]
-    def body(n): M = pose(n); o = mold if n == "moldboard" else front; return lua.table_from({"height": lambda _: float((M[:3, :3] @ o + M[:3, 3])[1]), "position": lambda _: vec(turn(M[:3, :3] @ o + M[:3, 3])), "up": lambda _: vec(turn(M[:3, 1])), "forward": lambda _: vec(turn(M[:3, 2]))})
+    vec = lambda v: lua.table_from(dict(zip("xyz", map(float, v)))); pose = lambda n: spec_pose({**{m + "_pin": a for m, at, a in spec.SENSE}, **q})[n]      # nollpunkten som den foljer med kroppen, som i spelet
+    def body(n): M = pose(n); o = front; return lua.table_from({"height": lambda _: float((M[:3, :3] @ o + M[:3, 3])[1]), "position": lambda _: vec(turn(M[:3, :3] @ o + M[:3, 3])), "up": lambda _: vec(turn(M[:3, 1])), "forward": lambda _: vec(turn(M[:3, 2]))})
     def ram(n): r = rams.setdefault(n, Ram()); return lua.table_from({"ask": lambda _, u, p: r.ask(u, p), "float": lambda _: r.float(), "stroke": lambda _: 0.0, "rate": lambda _: .15})
     lua.globals().machine = lua.table_from({"ram": ram, "lever": lambda n: lev.get(n, 0.0), "forward_speed": lambda: S["v"], "cut_force": lambda: S["F"], "pressed": lambda n: n in pr, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: True, "toast": lambda t: said.append(t), "body": body, "grade": lambda n: None, "joint": lambda n: q.get(n, 0.0)})
     lua.execute(src + "\nfunction clear() pass.phase, pass.saved, pass.crown, pass.back, auto, cross.on = nil, nil, false, false, nil, nil end\nfunction state() return auto, cross.on, cross.target, bladeLow(), load.target, pass.phase end"); g = lua.globals()
@@ -505,6 +506,40 @@ def test_pass():
         go()
         if g.state()[3] < -.02: break
     lev.clear(); go(5); tap("blade_home"); go(300); S["yaw"] = 180.0; go(700); assert abs(q["turntable"] - 45) < 1, (q, said[-3:]); assert any("VANT, ringen till 45" in t for t in said), said[-4:]
+
+def drive_height(bumps, lag=.1, during=None, seconds=16, road=None, said=None):
+    """hojdautomatiken pa vagig vag i 2 m/s med hela ledkedjan. Ger eggens avstand till skriptets linje i m, och storsta antal anrop per steg"""
+    from lupa import LuaRuntime
+    src = open(os.path.join(D, "work.luau")).read().replace("local SAY_GAP = 1.1", "local SAY_GAP = 0"); lua = LuaRuntime(attribute_filter=None); pins = {m + "_pin": a for m, at, a in spec.SENSE}
+    q = {"height": 1.0, "turntable": -30.0}; T, ask, pr, out = {}, {}, set(), []; way = v = 0.0; vec = lambda a: lua.table_from(dict(zip("xyz", map(float, a))))
+    road = road or (lambda z: bumps * math.sin(2 * math.pi * z / 11))
+    def place():
+        a, b = (road(way + z) for z in (0, spec.FRONT_Z)); t = math.atan((b - a) / spec.FRONT_Z); c, s = math.cos(t), math.sin(t)
+        W = np.array([[1, 0, 0, 0], [0, c, s, a], [0, -s, c, way], [0, 0, 0, 1.]]); T.clear(); T.update({n: W @ M for n, M in spec_pose({**pins, **q}).items()})
+    def body(n): M = T[n]; return lua.table_from({"height": lambda _: float(M[1, 3]), "position": lambda _: vec(M[:3, 3]), "up": lambda _: vec(M[:3, 1]), "forward": lambda _: vec(M[:3, 2])})
+    def ram(n): return lua.table_from({"ask": lambda _, u, p: ask.__setitem__(n, u), "float": lambda _: None, "stroke": lambda _: 0.0, "rate": lambda _: .15})
+    lua.globals().machine = lua.table_from({"ram": ram, "lever": lambda n: 0.0, "forward_speed": lambda: 2.0, "cut_force": lambda: 3000.0, "pressed": lambda n: n in pr, "release": lambda n: None, "running": lambda: True, "occupied": lambda: True, "toast": lambda t: said.append((i / 60, t)) if said is not None else None, "body": body, "grade": lambda n: None, "joint": lambda n: q.get(n, 0.0)})
+    lua.execute("math.clamp = function(x, a, b) return math.max(a, math.min(b, x)) end"); place(); lua.execute(src + "\nfunction line() return level.y end\nmost = 0; function run(dt) local n = 0; debug.sethook(function() n = n + 1 end, 'cr'); step(dt); debug.sethook(); most = math.max(most, n) end"); g = lua.globals()
+    for i in range(int(seconds * 60)):
+        way += 2 / 60; pr.clear(); pr.update({"height_auto"} if i == 60 else ()); during and q.update(during(i / 60)); place(); g.run(1 / 60)
+        v += (ask.get("mid_raise", 0) * 4.4 - v) / 60 / lag; q["height"] = min(17, max(-7, q["height"] + v / 60)); place(); y = (T["moldboard"] @ (0, 0, spec.BLADE_Z, 1.))[1]
+        if i == 60: gap = y - g.line()
+        if said is not None: out.append((T["front"][:3, :3].T @ ((T["moldboard"] @ (0, 0, spec.BLADE_Z, 1.)) - T["front"] @ (0, 0, 0, 1.))[:3])[1])      # eggen over hjulens plan
+        elif i > 180: out.append(y - g.line() - gap)
+    return out, g.most
+
+def test_height():
+    """hojdautomatiken ska halla eggen pa linjen nar hyveln nickar, skar snett eller andrar bladet. Till och med alfa 35 matte den en punkt 4 m bakom bladet"""
+    ramp = lambda n, to: lambda t: {n: to * min(1, max(0, (t - 5) / 2))}
+    for name, bumps, during in (("vagig vag", .03, None), ("tvarfall till 5 %", 0, ramp("crossfall", 2.86)), ("skarvinkel 5 grader", 0, ramp("pitch", 5.0))):
+        out, most = drive_height(bumps, .2, during, 9); worst = 100 * max(map(abs, out)); print("   %s: eggen hogst %.1f cm fran linjen, %d anrop och returer per steg" % (name, worst, most)); assert worst < 1.5 and most < 2000
+
+def test_hollow():
+    """vagen gar 4 % ner och sedan 12 % upp: linjen fortsatter ner i marken. I alfa 36 gravde hyveln fast sig 30 cm under hjulens plan"""
+    for lag in (.05, .2):
+        said = []; out, _ = drive_height(0, lag, None, 16, lambda z: -.04 * z if z < 14 else -.56 + .12 * (z - 14), said); off = [(t, s) for t, s in said if "AV" in s]
+        print("   svacka, hydraulik %.2f s: bladet som djupast %.0f cm under hjulens plan, %s" % (lag, -100 * min(out), off)); assert min(out) > -.24 and len(off) == 1 and "for djupt" in off[0][1], said
+
 
 def test_level():
     """vagratt blad (0 och L): maskinen gungar 8 % i sidled och 5 % i langsled, bladet ska ligga kvar pa noll"""

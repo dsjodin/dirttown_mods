@@ -118,11 +118,14 @@ local auto                                  -- "height", "load" eller av
 local level = { age = 0, last = 0 }
 local path = {}
 
+-- position() ger maskinens nollpunkt sa som den foljer med kroppen. For bladet ligger den 4 m bakom eggen, men for
+-- markgivarna ligger den i eggens ander (se SENSE i spec.py). Mitt emellan dem ar mitten av eggen.
 local function place()
-    local edge, front = machine.body("moldboard"):position(), machine.body("front")
+    local edge = (machine.body("sense_l"):position().y + machine.body("sense_r"):position().y) / 2
+    local front = machine.body("front")
     local p, f = front:position(), front:forward()
     local n = math.sqrt(f.x * f.x + f.z * f.z)
-    return edge.y, p.x, p.y, p.z, f.x / n, f.z / n, f.y / n
+    return edge, p.x, p.y, p.z, f.x / n, f.z / n, f.y / n
 end
 -- Medellutning over de senaste cirka 8 m, sa att en grop vid start inte blir referens.
 local function travel()
@@ -142,7 +145,7 @@ end
 
 local function levelOff(text)
     if level.y then say(text) end
-    level.y = nil
+    level.y, level.deep = nil, nil
     auto = nil
 end
 -- Ett steg per tryck, upprepas nar reglaget halls kvar.
@@ -161,6 +164,8 @@ local function levelStep(u, dt)
     level.y, level.moved = level.y + dir * HEIGHT_STEP, level.moved + dir
     say(string.format("HOJDAUTO %+d CM", level.moved))
 end
+local LOAD_HOLLOW = -0.20                               -- m under hjulens plan: ga aldrig djupare
+local bladeLow
 -- Ger hojdfelet mot den egna referensen, eller nil nar automatiken ar av.
 local function levelError(dt)
     if auto ~= "height" then
@@ -190,7 +195,19 @@ local function levelError(dt)
         levelOff("HOJDAUTO AV: marken lamnar referensen, tryck J igen")
         return nil
     end
-    return level.y - path.edge
+    -- Vander marken uppat fortsatter linjen ner i den, och AWAY marks forst nar boggin kommer dit 4 m senare.
+    -- Bladet gar darfor aldrig djupare an LOAD_HOLLOW, och efter en halv sekund dar slapper automatiken.
+    local e, low = level.y - path.edge, bladeLow()
+    if low and low < LOAD_HOLLOW and e < 0 then
+        level.deep = (level.deep or 0) + dt
+        if level.deep > 0.5 then
+            levelOff("HOJDAUTO AV: linjen gar for djupt, hoj bladet")
+            return nil
+        end
+        return 0
+    end
+    level.deep = nil
+    return e
 end
 
 -- Konstanttryck (0 och J). Spelet ger skarkraften i newton: tyngre an malet lyfter
@@ -201,13 +218,12 @@ end
 local LOAD_GAIN, LOAD_BAND = 0.18, 0.15
 local LOAD_DROP = -0.25                                 -- sankning nar bladet tappat marken
 local LOAD_MIN, LOAD_MAX = 1, 99                        -- kN, under 1 slapar bara ett horn
-local LOAD_HOLLOW = -0.20                               -- m under hjulens plan: ga aldrig djupare
 local LOAD_DIG = 0.04                                   -- m djupare an nar malet lastes
 local LOAD_BITE = 0.02                                  -- m skardjup nar referensen flyttas till ny mark
 local EDGE = 0.025                                      -- bladets kollisionsyta ar 5 cm tjock kring eggens linje och tar i sa mycket tidigare
 local cross = { age = 0, last = 0 }
 local load = { age = 0, last = 0 }
-local bladeLow, endGround, gssAuto
+local endGround, gssAuto
 local function neat(f) return f < 9.95 and math.floor(f * 10 + 0.5) / 10 or math.floor(f + 0.5) end
 local function kn(f) return string.format(f < 9.95 and "%.1f KN" or "%d KN", f) end
 local function loadOff(text)

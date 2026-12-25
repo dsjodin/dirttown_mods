@@ -82,7 +82,11 @@ Från FG 2428, som är körd i spelet genom alla versioner. Mätvärden från ma
 - **[Spelet]** Spelets `[[grade_hold]]` följer markpinnar och gör ingenting synligt utan dem. Vill man hålla höjden utan pinnar behövs en egen referens i skriptet. Vår är en rak linje från där man slår på.
 - **[Spelet]** En rak linje passar inte över krön. Vår automatik släpper när marken har lämnat linjen med 35 cm (ett valt värde). Det ser ut som ett fel om det inte sägs i ett meddelande.
 - **[Tolkning]** Jämna ut vägens lutning framåt över cirka 8 m körsträcka. Annars blir en grop vid starten referens. Längden är vald, inte utprovad.
-- **[Spelet]** I ett enda prov över 15 m låg bladet i snitt 4 mm från referenslinjen (medel av felets belopp). Den färdiga ytan är inte uppmätt.
+- **[Spelet]** I ett enda prov över 15 m låg bladet i snitt 4 mm från referenslinjen enligt skriptet. Det säger inget om bladets verkliga läge, eftersom höjden då mättes på fel ställe (nästa punkt). Den färdiga ytan är inte uppmätt.
+- **[Simulering]** Till och med alfa 35 lästes höjden med bladets `position()`, som ger en punkt cirka 4 m bakom eggen (se `position()` under Bandgrävare). På en väg med 3 cm höga vågor låg eggen i snitt 8 cm fel, medan betyget sa `BRA 100 %`. När hyveln nickade 1 grad blev felet 6,5 cm, och vid 5 graders ändrad skärvinkel 14 cm. På plan väg syntes inget.
+- **[Spelet]** Alfa 36 läser höjden från markgivarna `sense_l` och `sense_r`, som är ritade så att nollpunkten ligger i eggens ändar. I simulering ligger eggen då högst 0,4 cm från linjen. Dragautomatiken använder samma höjd. I spelet låg eggen inom cirka 2 cm från linjen i 7 m, medan hyveln nickade drygt 5 grader i en svacka. Det är uträknat ur bladets kontaktpunkter i en F8-dump. Med alfa 35 hade samma nick gett drygt 30 cm fel.
+- **[Spelet]** Till och med alfa 36 hade höjdautomatiken ingen djupgräns. I samma prov slogs den på i en nedförsbacke (-4 %) och marken vände sedan uppåt. Linjen fortsatte ner, bladet gick till sitt lägsta läge 30 cm under hjulens plan och hyveln grävde fast sig. Gränsen på 35 cm löste inte ut, eftersom den mäter vid boggin, som ligger 4 m bakom bladet.
+- **[Simulering]** Alfa 37 sänker aldrig bladets lägsta ände mer än cirka 20 cm under hjulens plan, och släpper efter en halv sekund där med ett meddelande. Bladet stannar då kvar på sitt djup, så föraren måste höja det. Inte provat i spelet.
 
 ### Konstanttryck
 
@@ -109,8 +113,6 @@ Från FG 2428, som är körd i spelet genom alla versioner. Mätvärden från ma
 - **[Tolkning]** Låt ratten följa hjulens verkliga vinkel och spakarna förarens reglage. Då syns skillnaden mellan det föraren gör och det automatiken gör.
 
 ### Inte kontrollerat
-
-- **[Oprövat]** Höjdautomatiken läser `machine.body("moldboard"):position().y`. Efter det vi lärde oss om `position()` på EC300 kan höjden bli fel när bladet vinklas. Det är inte undersökt.
 
 - Om mittbladet tar i boggihjulen när både ringen och midjan är vridna.
 - Knapparna för joystick. De är inlagda men aldrig provade med riktiga spakar.
