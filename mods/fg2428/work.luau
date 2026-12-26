@@ -627,7 +627,7 @@ end
 -- nuvarande, och lyfts forst nar den kommit fram till dar mittbladet slutade.
 local G = {
     ring = 3.85, lip = 0.10, half = 1.829, pin = 2.5, swivel = -2.52, edge = -3.72,
-    ratio = 0.59, turn = 26, slide = 0.33, over = 0.18, up = 18, gap = 7.7,
+    ratio = 0.59, turn = 26, slide = 0.33, over = 0.18, up = 30, gap = 7.7,
 }
 local gss = { auto = true, road = 0, left = 0, trimX = 0, trimA = 0, side = -1, first = 1, last = 0, log = {} }
 gssAuto = function() return gss.auto end
@@ -733,7 +733,7 @@ local function rearFollow(dt)
     end
     if gss.left <= 0 or gss.last < gss.first then
         if gss.last >= gss.first then gssClear() end
-        toward("gss_raise", 6.6, j.rear_lift, G.up, 0.12)
+        toward("gss_raise", 10, j.rear_lift, G.up, 0.12)
         machine.ram("gss_swing"):ask(0, 1)
         machine.ram("gss_travel"):ask(0, 1)
         return true
@@ -751,7 +751,7 @@ local function rearFollow(dt)
     if gss.down then
         machine.ram("gss_raise"):float()
     else
-        toward("gss_raise", 6.6, j.rear_lift, 0, 0.1)
+        toward("gss_raise", 10, j.rear_lift, 0, 0.1)
     end
     return true
 end

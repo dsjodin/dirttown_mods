@@ -80,7 +80,7 @@ JOINTS = [
     ("front_lean", "hinge", "fb_lift", "fb_lean", FBL, (0, 0, 1), -11, 13, 0),
     ("front_turn", "hinge", "fb_lean", "front_blade", FBT, (0, 1, 0), -40, 40, 0),
     ("rear_turn", "hinge", "rear", "gss_swivel", GS, (0, 1, 0), -26, 26, 16),
-    ("rear_lift", "hinge", "gss_swivel", "gss_arm", GA, (1, 0, 0), -6, 22, 18),
+    ("rear_lift", "hinge", "gss_swivel", "gss_arm", GA, (1, 0, 0), -6, 34, 30),
     ("rear_slide", "slider", "gss_arm", "gss_rail", (0, .42, GZ - .1), (1, 0, 0), -.33, .33, 0),
     ("right_fold", "hinge", "gss_rail", "gss_r", (0, .02, GZ), (0, 0, 1), 0, 3, 0),
     ("left_fold", "hinge", "gss_rail", "gss_l", (0, .02, GZ), (0, 0, -1), 0, 3, 0),

@@ -10,6 +10,7 @@ Inte provat i spelet än:
 
 - **FG 2428:** djupgränsen på 20 cm i höjdautomatiken, bomberad väg, och om mittbladet tar i boggihjulen.
 - **EC300:** larvljudet från alfa 29 och flera djupa tag i rad. Tilt, rotor och redskapslås saknar knappar på handkontroll.
+- **FG 2428:** spridarens nya transportläge i beta 3, cirka 59 cm under skäret (34 cm tidigare). Lyften går från 6,6 till 10 grader i sekunden.
 - **FG 2428:** körspaken kan vara omvänd på joystick (spaken framåt ger back). Prova sakta första gången.
 - **Båda:** multiplayer och riktiga joystickar, även layouten för SimTask FarmStick i beta 2.
 
@@ -36,7 +37,7 @@ Låt spaken stå i **Drive-läge** (orange lampa). I Work-läge blir vippor och 
 | Nedre raden, mitten | 23 | Räta upp tilt och rotor | | Spridarautomatik | |
 | Nedre raden, vänster | 24 | Välj redskap för mätningen | | Centrera ram | |
 
-## Veekmas FG 2428 6WD (beta 2)
+## Veekmas FG 2428 6WD (beta 3)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 

@@ -430,8 +430,8 @@ child = "gss_arm"
 at = [0, 0.72, -2.74]
 axis = [1, 0, 0]
 min_deg = -6
-max_deg = 22
-start_deg = 18
+max_deg = 34
+start_deg = 30
 
 [[joint]]
 name = "rear_slide"
@@ -900,7 +900,7 @@ pump = "implement"
 ask = "gss_height.value"
 relief = 49600
 damping = 1.1
-rate_deg = 6.6
+rate_deg = 10
 float_relief = 1150
 
 [[ram]]
