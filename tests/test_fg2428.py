@@ -461,7 +461,7 @@ def test_script():
         speed[0] = v
         for _ in range(int(abs(metres / v) * 60)):
             go(); J["rear_lift"] = max(0, J["rear_lift"] - 1 / 6) if R["gss_raise"].f else J["rear_lift"] + R["gss_raise"].u / 6
-            J["rear_turn"] += R["gss_swing"].u * 8 / 60; J["rear_slide"] += R["gss_travel"].u * .17 / 60
+            J["rear_turn"] += R["gss_swing"].u * 8 / 60; J["rear_slide"] += R["gss_travel"].u * .17 / 60; J["traverse"] += R["mid_slide"].u * .235 / 60
     def down(gap=.02):
         """nere och fasthallen, inte i flytlage. Eggens hojd over hjulens plan"""
         a = math.radians(J["rear_lift"]); return not R["gss_raise"].f and abs(.72 - .72 * math.cos(a) + (-spec.GZ - 2.74) * math.sin(a) - gap) < .006
@@ -472,11 +472,18 @@ def test_script():
     roll(5); assert J["rear_lift"] == 30 and R["gss_raise"].u == 0, "uppe under transport"
     a = math.radians(30); assert .72 - .72 * math.cos(a) + (-spec.GZ - 2.74) * math.sin(a) > .5, "minst 50 cm under skaret i transportlage"
     J["height"] = 0.0; roll(6); assert .08 < math.radians(J["rear_lift"]) * .98 < .12, "vantar 10 cm upp tills den nar strangen"; roll(3); assert down() and abs(J["rear_turn"] - 28 * .59) < .3, J
-    a, b = ends(-1); assert abs(a[1]) < .02 and .5 < a[0] - b[0] < .7, ("spridaren ska na utanfor strangen", a, b)
+    a, b = ends(-1); assert abs(a[1]) < .02 and .7 < a[0] - b[0] < .9 and J["rear_slide"] < -.3, ("spridaren ska na utanfor strangen", a, b)
+    assert abs(J["traverse"] - .25) < .01 and 1.36 < -a[0] < 1.5, ("mittbladet skjuts ut at den framre anden, strangen utanfor bakhjulen", J["traverse"], a)
     J["turntable"] = 30.0; roll(4); assert abs(J["rear_turn"] - 16.5) < .4, "strangen fran forra vinkeln ligger kvar"
-    roll(16); a, b = ends(1); assert abs(J["rear_turn"] + 17.7) < .4 and .5 < b[0] - a[0] < .7, (J, a, b)
+    roll(16); a, b = ends(1); assert abs(J["rear_turn"] + 17.7) < .4 and .7 < b[0] - a[0] < .9, (J, a, b)
+    # finjusteringen raknas utat och foljer med till andra sidan. I andlaget samlas inget pa hog
+    full = J["rear_slide"]; assert full > .29; lev["gss_shift"] = 1; roll(12); lev.clear(); lev["gss_shift"] = -1; roll(4); lev.clear(); roll(1); own = J["rear_slide"]; assert own < full - .08, (full, own)
+    J["turntable"] = -30.0; roll(20); assert abs(J["rear_slide"] + own) < .03, (own, J["rear_slide"]); J["turntable"] = 30.0; roll(20); lev["gss_shift"] = 1; roll(4); lev.clear(); roll(1)
+    assert abs(J["traverse"] + .25) < .01; J["turntable"] = 45.0; roll(3); assert abs(J["traverse"]) < .03, ("vid stor vinkel skulle bakhjulen ga pa strangen", J["traverse"]); J["turntable"] = 30.0; roll(3)
+    lev["sideshift"] = 1; go(3); J["traverse"] = -.05; go(); lev.clear(); roll(2); assert abs(J["traverse"] + .05) < .01, "Y/P haller"; J["turntable"] = -30.0; roll(3); assert abs(J["traverse"] - .05) < .01, "och speglas"
+    J["turntable"] = 30.0; roll(12); pr.add("gss_auto"); go(); pr.clear(); go(3); pr.add("gss_auto"); go(); pr.clear(); roll(20); assert abs(J["traverse"] + .25) < .01, "L aterstaller"
     J["frame_pin"] = 12.0; roll(10); a, b = ends(1); assert b[0] - a[0] > -.1 or abs(J["rear_slide"]) > .32, (a, b); J["frame_pin"] = 0.0
-    J["turntable"] = 0.0; roll(18); assert abs(J["rear_turn"]) < .3 and abs(J["rear_slide"]) < .02
+    J["turntable"] = 0.0; roll(18); assert abs(J["rear_turn"]) < .3 and abs(J["rear_slide"]) < .06
     J["height"] = 10.0; roll(5); assert down(), "strangen fram till slutet ska jamnas"; roll(10); assert J["rear_lift"] > 29.5
     J["height"] = 0.0; roll(9); assert down(), "nere innan strangen nar spridaren, 7,7 m bakom"; roll(4, -1.0); assert J["rear_lift"] > 29.5, "lyfts vid backning"
     roll(9); lev["gss_shift"] = 1; roll(4); lev.clear(); assert J["rear_slide"] > .1; said.clear()
@@ -538,9 +545,9 @@ def test_pass():
         if g.state()[3] < -.02: break
     lev.clear(); go(3); tap("slope_auto"); go(5); lev["slope"] = 1.0; go(200); lev.clear(); go(60)      # fall at ett hall, hojdauto pa
     tap("height_auto"); S["v"] = 1.5; go(120); deep, side = q["height"], fall(); edge = g.state()[3]; assert abs(side) > .01 and g.state()[0] == "height"
-    S["v"] = 0.0; tap("blade_home"); go(400); a, on, f, low, _, ph = g.state(); assert a is None and not on and low > .2 and ph == "up", g.state(); assert abs(q["turntable"] + 35) < 1 and "DRAG KLART" in " ".join(said)
+    S["v"] = 0.0; own = q["traverse"]; tap("blade_home"); go(400); a, on, f, low, _, ph = g.state(); assert a is None and not on and low > .2 and ph == "up", g.state(); assert abs(q["turntable"] + 35) < 1 and "DRAG KLART" in " ".join(said)
     for y in range(0, 181, 5): S["yaw"] = float(y); go(10)
-    go(300); assert abs(q["turntable"] - 35) < 1 and abs(q["traverse"] + .2) < .02 and abs(q["swing"] + 3) < .5, ("ringen ska speglas nar hyveln har vant", q)
+    go(300); assert abs(q["turntable"] - 35) < 1 and abs(q["traverse"] + own) < .02 and abs(q["swing"] + 3) < .5, ("ringen ska speglas nar hyveln har vant", q)
     tap("blade_home"); go(700); a, on, f, low, _, ph = g.state(); assert a == "height" and on and abs(f + side) < 1e-6 and ph is None and abs(low - edge) < .03, (g.state(), side, edge, said[-4:])
     print("   dragautomatik: bladet tillbaka %.0f mm fran forra djupet, vinkel %.0f grader" % (1000 * abs(low - edge), q["turntable"]))
     # tillbaka at samma hall: samma vinkel som forst. bomberad vag: ingen spegling

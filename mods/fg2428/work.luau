@@ -627,9 +627,9 @@ end
 -- nuvarande, och lyfts forst nar den kommit fram till dar mittbladet slutade.
 local G = {
     ring = 3.85, lip = 0.10, half = 1.829, pin = 2.5, swivel = -2.52, edge = -3.72,
-    ratio = 0.59, turn = 26, slide = 0.33, over = 0.60, up = 30, gap = 7.7, reach = 0.98, most = 0.08,
+    ratio = 0.59, turn = 26, slide = 0.33, over = 0.82, up = 30, gap = 7.7, reach = 0.98, most = 0.08,
 }
-local gss = { auto = true, gap = 0.02, road = 0, left = 0, trimX = 0, trimA = 0, side = -1, first = 1, last = 0, log = {} }
+local gss = { auto = true, gap = 0.02, road = 0, left = 0, trimX = 0, trimA = 0, trimS = 0, side = -1, first = 1, last = 0, log = {} }
 gssAuto = function() return gss.auto end
 local function clamp(v, lim) return math.max(-lim, math.min(lim, v)) end
 local function gssClear()
@@ -673,7 +673,7 @@ local function gssTarget(ref, j)
     local w = math.min(1, math.abs(ref.angle) / 10)      -- rakt blad: mitt over mitt
     local outer = (ref.x + ref.side * G.over - base) / math.cos(a) - ref.side * half
     local mid = (ref.middle - base) / math.cos(a)
-    return turn, clamp(outer * w + mid * (1 - w) + gss.trimX, G.slide)
+    return turn, clamp(outer * w + mid * (1 - w) + ref.side * gss.trimX, G.slide)
 end
 -- Ytan som mittbladet lamnade: eggens tva andar i varlden sparas langs korstrackan. Spridaren styrs mot den och inte
 -- mot hjulens plan. I beta 6 sjonk bakhjulen i los jord, hyveln lutade bakat och spridaren gravde ner sig (foraren).
@@ -721,12 +721,27 @@ local function gssOff(text)
     say(text)
 end
 local JOINTS = { "swing", "crossfall", "height", "turntable", "traverse", "frame_pin", "wing_left", "wing_right", "rear_lift", "rear_turn", "rear_slide" }
+-- Mittbladet skjuts ut at den framre anden, sa att strangen hamnar langre in och spridaren nar over den. Bakre anden
+-- stannar 1,36 m fran mitten: innanfor det kor bakhjulen (utsida 1,28 m) pa strangen. Y/P flyttar bladet direkt, och
+-- skillnaden mot automatiken sparas i trimS (utat fran strangen), sa att den speglas nar bladet vinklas om.
+local SHIFT, CLEAR = 0.25, 1.36
+local passing = function() return false end
+local function bladeShift(j, angle)
+    local c = math.cos(math.rad(angle))
+    local tail = gss.side * (bladeEnd(j, gss.side) - c * j.traverse)
+    local own = math.max(0, math.min(SHIFT, (tail - CLEAR) / c)) * math.min(1, math.abs(angle) / 10)
+    if math.abs(lever("sideshift")) > 0.08 then
+        gss.trimS = -gss.side * j.traverse - own
+    elseif not homing.mid_slide.live and not passing() then
+        toward("mid_slide", 0.235, j.traverse, clamp(-gss.side * (own + gss.trimS), 0.55), 0.004)
+    end
+end
 local function rearFollow(dt)
     if machine.pressed("gss_auto") and not tookL then
         if gss.auto then
             gssOff("GSS HAND")
         else
-            gss.auto, gss.trimA, gss.trimX = true, 0, 0
+            gss.auto, gss.trimA, gss.trimX, gss.trimS = true, 0, 0, 0
             if machine.lever("gss_float") > 0.5 then machine.release("gss_float") end
             say("GSS AUTO: foljer mittbladet")
         end
@@ -756,13 +771,19 @@ local function rearFollow(dt)
     end
     if not finite(v) then return false end
     -- Reglagen finjusterar i auto i stallet for att kora cylindern direkt.
-    gss.trimX = clamp(gss.trimX + lever("gss_shift") * 0.08 * dt, G.slide)
+    -- trimX raknas utat, mot strangen, sa att den foljer med nar bladet vinklas om. Star skenan i sitt andlage
+    -- vaxer den inte, annars maste foraren kora tillbaka lika lange innan nagot hander.
+    local ref, shift = gss.log[gss.first], lever("gss_shift")
+    if shift * j.rear_slide < 0 or math.abs(j.rear_slide) < G.slide - 0.01 then
+        gss.trimX = clamp(gss.trimX + shift * (ref and ref.side or gss.side) * 0.08 * dt, 2 * G.slide)
+    end
     gss.trimA = clamp(gss.trimA + lever("gss_angle") * 4 * dt, 10)
     if v < -0.15 then gssClear() end
 
     local xl, yl, angle = bladeEnd(j, 1)
     local xr, yr = bladeEnd(j, -1)
     if angle > 2 then gss.side = 1 elseif angle < -2 then gss.side = -1 end
+    bladeShift(j, angle)
     local low, held = math.min(yl, yr), busy.mid_raise or holding or machine.lever("blade_float") > 0.5
     if low < (held and 0.12 or 0.07) then
         gss.cut = true
@@ -976,6 +997,7 @@ end
 -- vant speglas vinkel och fall, sa att materialet flyttas at samma hall pa vagen. Pa en bomberad
 -- vag (0 och End) ar det i stallet samma vinkel och fall i bada riktningarna.
 local pass = { crown = false }
+passing = function() return pass.phase ~= nil end
 local PASS_LIFT = 0.35                      -- m under lagsta anden nar bladet ar uppe
 local PASS_TURN = 0.20                      -- m: sa hogt innan ringen vrids
 local function passStop(text)
@@ -1146,6 +1168,7 @@ function step(dt)
         start("mid_swivel")
         homing.mid_slide.live = not homing.mid_swivel.live
         start("mid_slide")
+        gss.trimS = 0
     end
     home("bend", dt)
     bendRun(dt)
