@@ -924,6 +924,27 @@ endGround = function(name)
     local ok, h = pcall(function() return machine.body(SENSOR[name]):height() end)
     return ok and finite(h) and math.abs(h) < 3 and h or nil
 end
+-- Matrad till dirttown.log varannan sekund under korning med spridaren nere, for felsokning. Loggen tar med moddens
+-- meddelanden. Skriver spelet aven ut print kan meddelandet tas bort. false stanger av.
+local MEASURE = true
+local measure = { wait = 0 }
+local function measureLog(dt)
+    measure.wait = measure.wait - dt
+    if not MEASURE or measure.wait > 0 or not (gss.down and gss.right and path.edge) then return end
+    if math.abs(machine.forward_speed()) < 0.3 then return end
+    measure.wait = 2
+    local ok, text = pcall(function()
+        local up = machine.body("front"):up()
+        local function cm(n) return finite(n) and 100 * n or 999 end
+        return string.format("MATT V%.1f H%.1f VIK%.1f/%.1f BL%.0f/%.0f VAG%.1f NICK%.1f ROLL%.1f",
+            cm(gss.port), cm(gss.right), machine.joint("left_fold"), machine.joint("right_fold"),
+            cm(endGround("left")), cm(endGround("right")), 100 * roadGrade(), 100 * path.pitch,
+            100 * (up.x * path.hz - up.z * path.hx))
+    end)
+    if not ok then text = "MATT FEL" end
+    say(text)
+    if print then print(text) end
+end
 local function display(live, dt)
     local h, s = 0, 0
     if live and level.error then h = level.pins and 2 or 1 end
@@ -1293,6 +1314,7 @@ function step(dt)
         machine.ram("gss_swing"):ask(lever("gss_angle"), 1)
         machine.ram("gss_travel"):ask(lever("gss_shift"), 1)
     end
+    measureLog(dt)
     display(true, dt)
     judge(dt)
 end

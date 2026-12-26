@@ -10,6 +10,12 @@ magic, ver, np_, nr, nv, ni = struct.unpack_from("<4s5I", d)
 parts = [struct.unpack_from("<32si7f", d, 24 + 64 * i) for i in range(np_)]
 names = [p[0].split(b"\0")[0].decode() for p in parts]
 
+def work(measure=False):
+    """work.luau. Matraden till loggen ar avstangd i testerna av meddelanden"""
+    src = open(os.path.join(D, "work.luau")).read(); assert src.count("local MEASURE = true\n") == 1
+    return src if measure else src.replace("local MEASURE = true\n", "local MEASURE = false\n")
+
+
 def test_mesh():
     assert magic == b"DIGM" and len(set(names)) == np_ <= 1024 and nr <= 2048 and len(d) < 16 << 20
     assert all(-1 <= p[1] < i for i, p in enumerate(parts)), "foralder maste ligga fore barnet"
@@ -130,7 +136,7 @@ def test_controls():
 def test_view():
     """bladvyn: ratt hojd i bada andarna i work.luau, och bilden i hytten vrids at ratt hall"""
     from lupa import LuaRuntime
-    ends = [np.array((x, 0, spec.BLADE_Z, 1.)) for x in (1.829, -1.829)]; src = open(os.path.join(D, "work.luau")).read(); q = {}
+    ends = [np.array((x, 0, spec.BLADE_Z, 1.)) for x in (1.829, -1.829)]; src = work(); q = {}
     L_ = LuaRuntime(attribute_filter=None); L_.execute("math.clamp = function(x, a, b) return math.max(a, math.min(b, x)) end"); L_.globals().machine = L_.table_from({"joint": lambda n: q.get(n, 0.0)}); L_.execute(src + "\nfunction ends_() return bladeEnds() end\nfunction gap_(n) return endGround(n) end")
     for q_ in ({}, {"height": 12}, {"height": 5, "crossfall": 9}, {"height": 5, "crossfall": -9, "turntable": 36}, {"height": -4, "turntable": -40, "traverse": .4, "swing": 6, "crossfall": 4}):
         q.clear(); q.update(q_); T = spec_pose(q)["moldboard"]; got = L_.globals().ends_(); want = [(T @ e)[1] for e in ends]
@@ -289,7 +295,7 @@ def test_script():
     def lever(n): assert n in ctl, n; return lev.get(n, 0.0)
     def pressed(n): assert n in ctl, n; return n in pr
     lua.globals().machine = lua.table_from({"ram": ram, "lever": lever, "forward_speed": lambda: speed[0], "cut_force": lambda: F[0], "pressed": pressed, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: occ[0], "toast": lambda t: (reports if t.startswith("BETYG") else said).append(t), "body": body, "grade": grade, "joint": lambda n: J[n]})
-    src = open(os.path.join(D, "work.luau")).read(); assert "local SAY_GAP = 1.1\n" in src
+    src = work(); assert "local SAY_GAP = 1.1\n" in src
     lua.execute(src.replace("local SAY_GAP = 1.1", "local SAY_GAP = 0") + "\nfunction cross_get() return cross.on == true end\nfunction cross_set(m) cross.on = m end\nfunction load_get() return load.target end\nfunction auto_get() return auto end\nfunction gss_auto() return gss.auto end\nfunction gss_set(m) gss.auto = m end\nfunction auto_set(m) auto = m end"); Levers.lua = lua.globals(); step = lua.globals().step
     def go(n=1):
         for _ in range(n):
@@ -315,7 +321,7 @@ def test_script():
     lev.clear(); go(2); lev["blade_float"] = 1; go(); assert not G["on"] and up.f
     lev.clear(); G.update(on=True, e=float("nan")); go(); assert not G["on"] and up.u == 0
     # korning over 3 cm guppor i 7 km/h: eggen ska halla sig nara referensen, ocksa med trog hydraulik
-    src = open(os.path.join(D, "work.luau")).read(); arm = float(re.search(r"ARM = ([\d.]+)", src)[1])
+    src = work(); arm = float(re.search(r"ARM = ([\d.]+)", src)[1])
     ram_ = next(r for r in doc["ram"] if r["name"] == "mid_raise"); jt = next(x for x in doc["joint"] if x["name"] == "height")
     assert abs(jt["at"][2] - next(b for b in doc["body"] if b["name"] == "moldboard")["origin"][2] - arm) < .01 and "math.rad(%s)" % ram_["rate_deg"] in src
     k = math.radians(ram_["rate_deg"]) * arm
@@ -524,7 +530,7 @@ def test_script():
 def test_pass():
     """dragautomatik: avsluta draget, vand, starta nasta. Kropparnas lage raknas med lederna i spec.py"""
     from lupa import LuaRuntime
-    src = open(os.path.join(D, "work.luau")).read().replace("local SAY_GAP = 1.1", "local SAY_GAP = 0"); lua = LuaRuntime(attribute_filter=None)
+    src = work().replace("local SAY_GAP = 1.1", "local SAY_GAP = 0"); lua = LuaRuntime(attribute_filter=None)
     base = dict(height=6.0, turntable=-35.0, traverse=.2, swing=3.0, crossfall=0.0, rear_lift=18.0); q = dict(base, height=14.0); S = dict(yaw=0.0, v=0.0, F=3000.0); rams, lev, pr, said = {}, {}, set(), []
     joint = {r["name"]: r["joint"] for r in doc["ram"]}; rate = {r["name"]: r.get("rate_deg") or r["rate"] for r in doc["ram"]}; lim = {j[0]: j[6:8] for j in spec.JOINTS}; mold = next(np.array(b[1], float) for b in spec.BODIES if b[0] == "moldboard"); front = np.array(spec.BODIES[0][1], float)
     def turn(v): a = math.radians(S["yaw"]); return np.array([math.cos(a) * v[0] + math.sin(a) * v[2], v[1], math.cos(a) * v[2] - math.sin(a) * v[0]])
@@ -573,7 +579,7 @@ def test_pass():
 def drive_height(bumps, lag=.1, during=None, seconds=16, road=None, said=None, rut=0.0, press=60):
     """hojdautomatiken pa vagig vag i 2 m/s med hela ledkedjan. Ger eggens avstand till skriptets linje i m, och storsta antal anrop per steg"""
     from lupa import LuaRuntime
-    src = open(os.path.join(D, "work.luau")).read().replace("local SAY_GAP = 1.1", "local SAY_GAP = 0"); lua = LuaRuntime(attribute_filter=None); pins = {m + "_pin": a for m, at, a in spec.SENSE}
+    src = work().replace("local SAY_GAP = 1.1", "local SAY_GAP = 0"); lua = LuaRuntime(attribute_filter=None); pins = {m + "_pin": a for m, at, a in spec.SENSE}
     q = {"height": 1.0, "turntable": -30.0}; T, ask, pr, out = {}, {}, set(), []; way = v = 0.0; vec = lambda a: lua.table_from(dict(zip("xyz", map(float, a))))
     road = road or (lambda z: bumps * math.sin(2 * math.pi * z / 11))
     def place():
@@ -616,7 +622,7 @@ def test_hollow():
 def test_level():
     """vagratt blad (0 och L): maskinen gungar 8 % i sidled och 5 % i langsled, bladet ska ligga kvar pa noll"""
     from lupa import LuaRuntime
-    src = open(os.path.join(D, "work.luau")).read().replace("local SAY_GAP = 1.1", "local SAY_GAP = 0"); dt = 1 / 60; worst = 0
+    src = work().replace("local SAY_GAP = 1.1", "local SAY_GAP = 0"); dt = 1 / 60; worst = 0
     def rot(ax, a): c, s = math.cos(a), math.sin(a); return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.]]) if ax == "z" else np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
     for ring in (0, -28, 36):
         lua = LuaRuntime(attribute_filter=None); rams, lev, pr, said = {}, {}, set(), []; q = {"turntable": ring, "crossfall": 4.0, "height": 1.0}; M = {}; t = [0.0]
@@ -641,7 +647,7 @@ def test_level():
 def test_gss_surface():
     """spridaren ska folja ytan mittbladet lamnat, aven nar bakhjulen sjunker, hyveln lutar bakat och vagen har fall"""
     from lupa import LuaRuntime
-    src = open(os.path.join(D, "work.luau")).read().replace("local SAY_GAP = 1.1", "local SAY_GAP = 0"); dt = 1 / 60
+    src = work(True).replace("local SAY_GAP = 1.1", "local SAY_GAP = 0"); dt = 1 / 60
     def rot(ax, a): c, s = math.cos(a), math.sin(a); M = np.eye(4); M[:3, :3] = [[c, -s, 0], [s, c, 0], [0, 0, 1.]] if ax == "z" else [[1, 0, 0], [0, c, -s], [0, s, c]]; return M
     for ring, sink, grade, fall, crown, front, bank, roll in ((-28, .20, 0, 0, 0, .8, 0, 0), (-28, 0, 0, 0, 0, 0, 1.15, 1.15), (30, 0, 0, 0, 0, 0, -1.15, -1.15), (-28, 0, 0, 0, 0, 0, -2, 0), (-28, 0, 0, 0, 0, 0, 0, 0), (-28, .12, .06, .04, 0, 0, 0, 0), (30, .15, -.05, -.03, 0, 0, 0, 0), (0, .1, .03, 0, 3, 0, 0, 0)):
         lua = LuaRuntime(attribute_filter=None); rams, lev, said = {}, {}, []; M = {}; way = [0.0]; hist = []
@@ -663,6 +669,7 @@ def test_gss_surface():
             if s_ > 13: hist.append(min(p[1] - road(p[0], p[2]) for p in pts))
         print("   spridaren, hjulen sjunker %2.0f cm, bladets hogra ande %2.0f cm i luften: lagsta punkten %.1f till %.1f cm over mittbladets yta" % (100 * sink, 100 * (lambda p: p[1] - road(p[0], p[2]))(w("moldboard", -1.78, 0, spec.BLADE_Z)), 100 * min(hist), 100 * max(hist)))
         assert min(hist) > -.01 and max(hist) < .045, (ring, sink)
+        rows = [t_ for t_ in said if t_.startswith("MATT ")]; assert len(rows) > 5 and all(re.fullmatch(r"MATT V\S+ H\S+ VIK\S+/\S+ BL\S+/\S+ VAG\S+ NICK\S+ ROLL\S+", t_) and "999" not in t_ for t_ in rows), rows[:3]; print("      " + rows[-1])
         if roll:
             out_ = pts[2 if ring > 0 else 0]; h_ = out_[1] - road(out_[0], out_[2]); fold = q["left_fold" if ring > 0 else "right_fold"]; print("      maskinen lutar 2 %%: yttre anden %.1f cm over ytan, halvan nervikt %.1f grader (utan: %.1f cm)" % (100 * h_, fold, 100 * (h_ + 1.37 * math.sin(math.radians(fold)))))
             assert abs(h_ - .02) < .01 and fold > .8, (ring, h_, fold)
@@ -671,7 +678,7 @@ def test_gss_surface():
 def test_keep():
     """bladet ska vara rakt mot maskinen nar det lyfts, sanks och vrids, eller halla det fall foraren har stallt"""
     from lupa import LuaRuntime
-    src = open(os.path.join(D, "work.luau")).read(); dt = 1 / 60; start = {j[0]: j[8] for j in spec.JOINTS}
+    src = work(); dt = 1 / 60; start = {j[0]: j[8] for j in spec.JOINTS}
     lean = lambda q: (lambda a, b: 100 * (a[1] - b[1]) / abs(a[0] - b[0]))(*(spec_pose(q)["moldboard"] @ (s_ * 1.829, 0, spec.BLADE_Z, 1) for s_ in (1, -1)))
     assert abs(lean(start)) < .5, ("levereras rakt", lean(start))
     def machine(q):
@@ -694,7 +701,7 @@ def test_keep():
 def test_bend():
     """ramautomatik: en forare foljer en 90 graders kurva, radie 15 m. Boggin ska ga i framhjulens spar"""
     from lupa import LuaRuntime
-    src = open(os.path.join(D, "work.luau")).read().replace("local SAY_GAP = 1.1", "local SAY_GAP = 0"); R, F, B, V = 15.0, 4.0, 2.5, 1.8
+    src = work().replace("local SAY_GAP = 1.1", "local SAY_GAP = 0"); R, F, B, V = 15.0, 4.0, 2.5, 1.8
     def route(s):
         if s < 15: return np.array([0.0, s])
         a = (s - 15) / R
@@ -733,7 +740,7 @@ def test_bend():
 
 def test_messages():
     """spelet kastar meddelanden inom 1 s fran det forra: inget viktigt far ga forlorat"""
-    src = open(os.path.join(D, "work.luau")).read(); a = src.index("local SAY_GAP"); b = src.index("\nend\n", src.index("local function say(")) + 5
+    src = work(); a = src.index("local SAY_GAP"); b = src.index("\nend\n", src.index("local function say(")) + 5
     from lupa import LuaRuntime
     lua = LuaRuntime(); now = [0.0]; out = []
     lua.globals().machine = lua.table_from({"toast": lambda t: out.append((now[0], t))})
