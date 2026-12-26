@@ -166,6 +166,20 @@ Kräver Python 3.13 med `bpy` (Blender) och `lupa`.
 
 Alla mått, massor, leder och cylindrar finns i `src/fg2428/spec.py`. Filerna i `mods/` är genererade.
 
+### Provbana med gupp
+
+`sites/gupp/gupp.toml` är en bana på 128 x 128 m med fem grusvägar, 12 m breda. Kopiera mappen `gupp` till mappen `sites` i spelets datamapp, bredvid banorna man gjort själv. Den skapas med `python src/provbana.py` och är inte provad i spelet än.
+
+| Väg, från väster | Vad den provar |
+|---|---|
+| Backe | 1 m hög, som mest cirka 6 % lutning, plant krön |
+| Gupp | Elva gupp, 5 till 8 cm höga, under vänster hjul, höger hjul eller båda |
+| Tvärfall | Cirka 3 % åt öster |
+| Vågor | 15 cm upp och ner, 40 m mellan topparna |
+| Bomberad | 30 cm högre i mitten, cirka 3 % åt båda hållen |
+
+De södra 15 metrarna av varje väg är plana, där ställer man in bladet.
+
 ## Volvo EC300 med engcon EC333 (beta 2)
 
 Bandgrävare med larver, sväng, bom, sticka, skoplänkage och tiltrotator, och tre redskap som egna föremål: grävskopa 1,5 m, planeringsskopa 2,2 m och avjämningsbalk 3,0 m. Laddar och går att köra i spelet. Djupmätningen räknade fel till och med alfa 21 och kunde visa flera meter fel när skopan vinklades. I alfa 22 var felet 4,6 cm mot en debug dump. Sedan alfa 23 räknas även glappet i fästet med, och i alfa 24 stämde djupet med en debug dump på millimetern när. Djupstoppet är provat i jord med grävprovet: skäret gick som mest 2,1 cm under målet.

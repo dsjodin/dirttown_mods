@@ -1,0 +1,51 @@
+name = "gupp"
+# GENERERAD av src/provbana.py. Fran vaster: x 15 backe, x 35 gupp, x 55 tvarfall 3 %, x 75 vagor, x 100 bomberad 3 %
+
+recipe = [
+  { tool = "site_set", kind = "weather", season = "summer", wetness = 0 },
+  { tool = "field_move", at = [[10, 20], [10, 30], [10, 40], [10, 50], [10, 60], [20, 20], [20, 30], [20, 40], [20, 50], [20, 60], [50, 0], [50, 10], [50, 20], [50, 30], [50, 40], [50, 50], [50, 60], [50, 70], [60, 0], [60, 10], [60, 20], [60, 30], [60, 40], [60, 50], [60, 60], [60, 70], [70, 20], [70, 40], [70, 60], [80, 20], [80, 40], [80, 60], [100, 0], [100, 10], [100, 20], [100, 30], [100, 40], [100, 50], [100, 60], [100, 70]], by = [[0, 0.3, 0], [0, 0.8, 0], [0, 1, 0], [0, 0.8, 0], [0, 0.3, 0], [0, 0.3, 0], [0, 0.8, 0], [0, 1, 0], [0, 0.8, 0], [0, 0.3, 0], [0, 0.15, 0], [0, 0.15, 0], [0, 0.15, 0], [0, 0.15, 0], [0, 0.15, 0], [0, 0.15, 0], [0, 0.15, 0], [0, 0.15, 0], [0, -0.15, 0], [0, -0.15, 0], [0, -0.15, 0], [0, -0.15, 0], [0, -0.15, 0], [0, -0.15, 0], [0, -0.15, 0], [0, -0.15, 0], [0, 0.15, 0], [0, -0.15, 0], [0, 0.15, 0], [0, 0.15, 0], [0, -0.15, 0], [0, 0.15, 0], [0, 0.3, 0], [0, 0.3, 0], [0, 0.3, 0], [0, 0.3, 0], [0, 0.3, 0], [0, 0.3, 0], [0, 0.3, 0], [0, 0.3, 0]] },
+  { tool = "paint", material = "gravel", x = 15, z = 5, radius = 6, thickness = 0.3, hardness = 0.9, points = [[15, 5, 0], [15, 10, 0], [15, 15, 0], [15, 20, 0], [15, 25, 0], [15, 30, 0], [15, 35, 0], [15, 40, 0], [15, 45, 0], [15, 50, 0], [15, 55, 0], [15, 60, 0], [15, 65, 0], [15, 70, 0], [15, 75, 0], [15, 80, 0], [15, 85, 0], [15, 90, 0]] },
+  { tool = "paint", material = "gravel", x = 35, z = 5, radius = 6, thickness = 0.3, hardness = 0.9, points = [[35, 5, 0], [35, 10, 0], [35, 15, 0], [35, 20, 0], [35, 25, 0], [35, 30, 0], [35, 35, 0], [35, 40, 0], [35, 45, 0], [35, 50, 0], [35, 55, 0], [35, 60, 0], [35, 65, 0], [35, 70, 0], [35, 75, 0], [35, 80, 0], [35, 85, 0], [35, 90, 0]] },
+  { tool = "paint", material = "gravel", x = 55, z = 5, radius = 6, thickness = 0.3, hardness = 0.9, points = [[55, 5, 0], [55, 10, 0], [55, 15, 0], [55, 20, 0], [55, 25, 0], [55, 30, 0], [55, 35, 0], [55, 40, 0], [55, 45, 0], [55, 50, 0], [55, 55, 0], [55, 60, 0], [55, 65, 0], [55, 70, 0], [55, 75, 0], [55, 80, 0], [55, 85, 0], [55, 90, 0]] },
+  { tool = "paint", material = "gravel", x = 75, z = 5, radius = 6, thickness = 0.3, hardness = 0.9, points = [[75, 5, 0], [75, 10, 0], [75, 15, 0], [75, 20, 0], [75, 25, 0], [75, 30, 0], [75, 35, 0], [75, 40, 0], [75, 45, 0], [75, 50, 0], [75, 55, 0], [75, 60, 0], [75, 65, 0], [75, 70, 0], [75, 75, 0], [75, 80, 0], [75, 85, 0], [75, 90, 0]] },
+  { tool = "paint", material = "gravel", x = 100, z = 5, radius = 6, thickness = 0.3, hardness = 0.9, points = [[100, 5, 0], [100, 10, 0], [100, 15, 0], [100, 20, 0], [100, 25, 0], [100, 30, 0], [100, 35, 0], [100, 40, 0], [100, 45, 0], [100, 50, 0], [100, 55, 0], [100, 60, 0], [100, 65, 0], [100, 70, 0], [100, 75, 0], [100, 80, 0], [100, 85, 0], [100, 90, 0]] },
+  { tool = "raise", material = "gravel", x = 34, z = 68, radius = 1.6, hardness = 0.2, thickness = 0.05, points = [[34, 68, 0.05]] },
+  { tool = "raise", material = "gravel", x = 36, z = 62, radius = 1.6, hardness = 0.2, thickness = 0.05, points = [[36, 62, 0.05]] },
+  { tool = "raise", material = "gravel", x = 35, z = 56, radius = 1.6, hardness = 0.2, thickness = 0.06, points = [[35, 56, 0.06]] },
+  { tool = "raise", material = "gravel", x = 34, z = 50, radius = 1.6, hardness = 0.2, thickness = 0.08, points = [[34, 50, 0.08]] },
+  { tool = "raise", material = "gravel", x = 36, z = 46, radius = 1.6, hardness = 0.2, thickness = 0.08, points = [[36, 46, 0.08]] },
+  { tool = "raise", material = "gravel", x = 34, z = 40, radius = 1.6, hardness = 0.2, thickness = 0.06, points = [[34, 40, 0.06]] },
+  { tool = "raise", material = "gravel", x = 36, z = 40, radius = 1.6, hardness = 0.2, thickness = 0.06, points = [[36, 40, 0.06]] },
+  { tool = "raise", material = "gravel", x = 36, z = 33, radius = 1.6, hardness = 0.2, thickness = 0.08, points = [[36, 33, 0.08]] },
+  { tool = "raise", material = "gravel", x = 34, z = 27, radius = 1.6, hardness = 0.2, thickness = 0.05, points = [[34, 27, 0.05]] },
+  { tool = "raise", material = "gravel", x = 35, z = 21, radius = 1.6, hardness = 0.2, thickness = 0.08, points = [[35, 21, 0.08]] },
+  { tool = "raise", material = "gravel", x = 36, z = 15, radius = 1.6, hardness = 0.2, thickness = 0.06, points = [[36, 15, 0.06]] },
+  { tool = "machine", name = "truck", x = 40, z = 110, yaw_deg = 180 },
+  { tool = "attachment", name = "forward_station", x = 88, z = 110, yaw_deg = 180 },
+]
+
+[site]
+cells = 512
+cell_size = 0.25
+base = 0.0
+layers = [
+  { material = "dirt", thickness = 30, density = 1 },
+]
+
+[field]
+spacing = 10
+height = 30
+
+[avatar]
+position = [64.0, 114.0]
+yaw = 0
+
+[[large_loader]]
+x = 56.0
+z = 108.0
+yaw_deg = 90
+
+[dozer]
+x = 72.0
+z = 108.0
+yaw_deg = 270
