@@ -634,7 +634,7 @@ gssAuto = function() return gss.auto end
 local function clamp(v, lim) return math.max(-lim, math.min(lim, v)) end
 local function gssClear()
     gss.first, gss.last, gss.left, gss.log = 1, 0, 0, {}
-    gss.down = false
+    gss.down, gss.gx = false, nil
 end
 local function toward(id, rate, actual, target, band)
     local e = target - actual
@@ -675,6 +675,46 @@ local function gssTarget(ref, j)
     local mid = (ref.middle - base) / math.cos(a)
     return turn, clamp(outer * w + mid * (1 - w) + gss.trimX, G.slide)
 end
+-- Ytan som mittbladet lamnade: eggens tva andar i varlden sparas langs korstrackan. Spridaren styrs mot den och inte
+-- mot hjulens plan. I beta 6 sjonk bakhjulen i los jord, hyveln lutade bakat och spridaren gravde ner sig (foraren).
+local function edgeEnds()
+    local a, b = machine.body("sense_l"):position(), machine.body("sense_r"):position()
+    local e = { lx = a.x, ly = a.y, lz = a.z, rx = b.x, ry = b.y, rz = b.z }
+    for _, v in pairs(e) do
+        if not finite(v) then return nil end
+    end
+    e.x, e.y, e.z = (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2
+    return e
+end
+local function scarp(name, x)                             -- punkt pa spridarens skar, i varlden
+    local body = machine.body(name)
+    local p, u, f = body:position(), body:up(), body:forward()
+    return p.x + (u.y * f.z - u.z * f.y) * x + f.x * G.edge, p.y + (u.z * f.x - u.x * f.z) * x + f.y * G.edge, p.z + (u.x * f.y - u.y * f.x) * x + f.z * G.edge
+end
+-- Hur hogt spridarens lagsta punkt gar over ytan, eller nil nar laget inte gar att lasa.
+local function overCut()
+    local k = gss.log[gss.first].cut
+    if not k then return nil end
+    -- Ytans lutning: tvars ur eggens andar, langs ur ett lage langre fram.
+    for i = math.min(gss.first + 20, gss.last), gss.first + 8, -1 do
+        local far = gss.log[i].cut
+        if far then
+            local ux, uy, uz, wx, wy, wz = k.rx - k.lx, k.ry - k.ly, k.rz - k.lz, far.x - k.x, far.y - k.y, far.z - k.z
+            local det = ux * wz - uz * wx
+            if math.abs(det) > 0.5 then gss.gx, gss.gz = (uy * wz - wy * uz) / det, (ux * wy - wx * uy) / det end
+            break
+        end
+    end
+    if not gss.gx then return nil end
+    local low
+    for _, at in ipairs({ { "gss_r", -1.37 }, { "gss_r", 0 }, { "gss_l", 1.37 } }) do
+        local x, y, z = scarp(at[1], at[2])
+        local e = y - k.y - gss.gx * (x - k.x) - gss.gz * (z - k.z)
+        if not finite(e) then return nil end
+        low = low and math.min(low, e) or e
+    end
+    return low
+end
 local function gssOff(text)
     gss.auto = false
     gssClear()
@@ -692,7 +732,7 @@ local function rearFollow(dt)
         end
     end
     if not gss.auto then return false end
-    -- Nere halls spridaren pa en fast hojd over hjulens plan, och lyftreglaget finjusterar den. I flytlage
+    -- Nere halls spridaren pa en fast hojd over ytan mittbladet lamnat, och lyftreglaget finjusterar den. I flytlage
     -- tryckte den bara med sin egen vikt, cirka 4 kN, och hoppade over gruset (foraren, beta 5).
     local nudge = lever("gss_height")
     if gss.down and math.abs(nudge) > 0.08 and gss.gap + nudge * 0.02 * dt <= G.most then
@@ -737,6 +777,8 @@ local function rearFollow(dt)
         if not prev or gss.road - prev.road >= 0.1 then
             gss.last = gss.last + 1
             gss.log[gss.last] = { road = gss.road, angle = angle, side = gss.side, x = gss.side > 0 and xl or xr, middle = (xl + xr) / 2 }
+            local ok, cut = pcall(edgeEnds)
+            if ok then gss.log[gss.last].cut = cut end
         end
     else
         gss.left = gss.left - ds
@@ -757,8 +799,14 @@ local function rearFollow(dt)
     local turn, slide = gssTarget(gss.log[gss.first], j)
     toward("gss_swing", 8, j.rear_turn, turn, 0.12)
     toward("gss_travel", 0.17, j.rear_slide, slide, 0.003)
-    local goal = math.deg(gss.gap / G.reach)
-    if j.rear_lift <= goal + 1 then gss.down = true end
+    -- Fram till dar mittbladet borjade skara vantar spridaren 10 cm over hjulens plan.
+    local goal = math.deg(0.10 / G.reach)
+    if at >= gss.log[gss.first].road - 0.2 then
+        local ok, over = pcall(overCut)
+        goal = math.deg(gss.gap / G.reach)
+        if ok and over then goal = math.max(-5, math.min(G.up, j.rear_lift - math.deg((over - gss.gap) / G.reach))) end
+        if j.rear_lift <= goal + 1 then gss.down = true end
+    end
     toward("gss_raise", 10, j.rear_lift, goal, 0.05)
     return true
 end

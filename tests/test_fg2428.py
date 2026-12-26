@@ -471,15 +471,15 @@ def test_script():
         a = T["moldboard"] @ (side * 1.829, 0, spec.BLADE_Z, 1); b = T["gss_rail"] @ (side * 1.6, .02, spec.GZ, 1); return a, b
     roll(5); assert J["rear_lift"] == 30 and R["gss_raise"].u == 0, "uppe under transport"
     a = math.radians(30); assert .72 - .72 * math.cos(a) + (-spec.GZ - 2.74) * math.sin(a) > .5, "minst 50 cm under skaret i transportlage"
-    J["height"] = 0.0; roll(6); assert down() and abs(J["rear_turn"] - 28 * .59) < .3, J
+    J["height"] = 0.0; roll(6); assert .08 < math.radians(J["rear_lift"]) * .98 < .12, "vantar 10 cm upp tills den nar strangen"; roll(3); assert down() and abs(J["rear_turn"] - 28 * .59) < .3, J
     a, b = ends(-1); assert abs(a[1]) < .02 and .1 < a[0] - b[0] < .26, ("spridaren ska na utanfor strangen", a, b)
     J["turntable"] = 30.0; roll(4); assert abs(J["rear_turn"] - 16.5) < .4, "strangen fran forra vinkeln ligger kvar"
     roll(16); a, b = ends(1); assert abs(J["rear_turn"] + 17.7) < .4 and .1 < b[0] - a[0] < .26, (J, a, b)
     J["frame_pin"] = 12.0; roll(10); a, b = ends(1); assert b[0] - a[0] > -.1 or abs(J["rear_slide"]) > .32, (a, b); J["frame_pin"] = 0.0
     J["turntable"] = 0.0; roll(18); assert abs(J["rear_turn"]) < .3 and abs(J["rear_slide"]) < .02
     J["height"] = 10.0; roll(5); assert down(), "strangen fram till slutet ska jamnas"; roll(10); assert J["rear_lift"] > 29.5
-    J["height"] = 0.0; roll(7); assert down(), "nere innan strangen nar spridaren, 7,7 m bakom"; roll(4, -1.0); assert J["rear_lift"] > 29.5, "lyfts vid backning"
-    roll(7); lev["gss_shift"] = 1; roll(4); lev.clear(); assert J["rear_slide"] > .1; said.clear()
+    J["height"] = 0.0; roll(9); assert down(), "nere innan strangen nar spridaren, 7,7 m bakom"; roll(4, -1.0); assert J["rear_lift"] > 29.5, "lyfts vid backning"
+    roll(9); lev["gss_shift"] = 1; roll(4); lev.clear(); assert J["rear_slide"] > .1; said.clear()
     lev["gss_height"] = 1; roll(4); lev.clear(); roll(2); assert down(.06), ("lyftreglaget hojer medan automatiken ar pa", J["rear_lift"]); assert any("GSS HOJD 6 CM" in t_ for t_ in said) and lua.globals().gss_auto()
     lev["gss_height"] = -1; roll(6); lev.clear(); roll(2); assert down(.0) or down(.01) or down(-.01), J["rear_lift"]
     lev["gss_height"] = 1; roll(11); assert "HAND" in said[-1] and not lua.globals().gss_auto(), "over 8 cm tar foraren over"; lev.clear()
@@ -619,6 +619,31 @@ def test_level():
         go(400); worst = max(worst, go(1500)); lev["slope"] = 1.0; go(2); lev.clear(); go(2); assert abs(g.on_()[1] - .005) < 1e-9 or abs(g.on_()[1] + .005) < 1e-9
         key(); assert g.on_()[1] == 0, "fran ett annat mal gar tangenten till noll"; key(); assert not g.on_()[0] and g.on_()[2] == auto
     print("   vagratt blad: hogst %.2f %% fel" % (100 * worst)); assert worst < .01
+
+def test_gss_surface():
+    """spridaren ska folja ytan mittbladet lamnat, aven nar bakhjulen sjunker, hyveln lutar bakat och vagen har fall"""
+    from lupa import LuaRuntime
+    src = open(os.path.join(D, "work.luau")).read().replace("local SAY_GAP = 1.1", "local SAY_GAP = 0"); dt = 1 / 60
+    def rot(ax, a): c, s = math.cos(a), math.sin(a); M = np.eye(4); M[:3, :3] = [[c, -s, 0], [s, c, 0], [0, 0, 1.]] if ax == "z" else [[1, 0, 0], [0, c, -s], [0, s, c]]; return M
+    for ring, sink, grade, fall, crown in ((-28, 0, 0, 0, 0), (-28, .12, .06, .04, 0), (30, .15, -.05, -.03, 0), (0, .1, .03, 0, 3)):
+        lua = LuaRuntime(attribute_filter=None); rams, lev, said = {}, {}, []; M = {}; way = [0.0]; hist = []
+        q = {n: 0.0 for n, *_ in spec.JOINTS}; q.update(turntable=ring, height=3.0, rear_lift=30.0, rear_turn=16.0, right_fold=crown, left_fold=crown)
+        road = lambda x, z: grade * z + fall * x + .03 * math.sin(z / 5)
+        vec = lambda a: lua.table_from(dict(zip("xyz", map(float, a)))); w = lambda n, *p: (M[n] @ (*p, 1))[:3]
+        def ram(n): r = rams.setdefault(n, Ram()); return lua.table_from({"ask": lambda _, u, p: r.ask(u, p), "float": lambda _: r.float(), "stroke": lambda _: 0.0, "rate": lambda _: .15})
+        def body(n): return lua.table_from({"height": lambda _: .5, "position": lambda _: vec(w("moldboard", 1.78 if n == "sense_l" else -1.78, 0, spec.BLADE_Z) if n.startswith("sense_") else w(n, 0, 0, 0)), "up": lambda _: vec(M[n][:3, 1]), "forward": lambda _: vec(M[n][:3, 2])})
+        lua.globals().machine = lua.table_from({"ram": ram, "lever": lambda n: lev.get(n, 0.0), "forward_speed": lambda: 1.8, "cut_force": lambda: 0.0, "pressed": lambda n: False, "release": lambda n: None, "running": lambda: True, "occupied": lambda: True, "toast": lambda s_: said.append(s_), "body": body, "grade": lambda n: None, "joint": lambda n: q.get(n, 0.0)})
+        lua.execute("math.clamp = function(x, a, b) return math.max(a, math.min(b, x)) end"); lua.execute(src); g = lua.globals()
+        for i in range(int(40 / 1.8 / dt)):
+            way[0] += 1.8 * dt; s_ = way[0]; low = sink * min(1, max(0, s_ - 12) / 4) * (1 + .2 * math.sin(s_))      # bakhjulen sjunker, framhjulen inte
+            pitch = -math.atan(grade) - math.asin(low / 6.5); F = np.eye(4); F[:3, 3] = (0, road(0, s_) - low, s_); F = F @ rot("z", math.atan(fall)) @ rot("x", pitch)
+            for _ in range(3):                    # mittbladet halls pa vagytan
+                T = spec_pose(q); M.clear(); M.update({k: F @ v for k, v in T.items()}); e = w("moldboard", 0, 0, spec.BLADE_Z); q["height"] += math.degrees((road(e[0], e[2]) - e[1]) / 2.05)
+            g.step(dt); q["rear_lift"] += 10 * rams["gss_raise"].u * dt; q["rear_turn"] += 8 * rams["gss_swing"].u * dt; q["rear_slide"] += .17 * rams["gss_travel"].u * dt
+            pts = [w(b, x, 0, spec.GZ) for b, x in (("gss_r", -1.37), ("gss_r", 0), ("gss_l", 1.37))]; assert not rams["gss_raise"].f
+            if s_ > 13: hist.append(min(p[1] - road(p[0], p[2]) for p in pts))
+        print("   spridaren, hjulen sjunker %2.0f cm: lagsta punkten %.1f till %.1f cm over mittbladets yta" % (100 * sink, 100 * min(hist), 100 * max(hist)))
+        assert min(hist) > 0 and max(hist) < .045, (ring, sink)
 
 def test_bend():
     """ramautomatik: en forare foljer en 90 graders kurva, radie 15 m. Boggin ska ga i framhjulens spar"""
