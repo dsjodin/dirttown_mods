@@ -39,7 +39,7 @@ Låt spaken stå i **Drive-läge** (orange lampa). I Work-läge blir vippor och 
 | Nedre raden, mitten | 23 | Räta upp tilt och rotor | | Spridarautomatik | |
 | Nedre raden, vänster | 24 | Välj redskap för mätningen | | Centrera ram | |
 
-## Veekmas FG 2428 6WD (beta 20)
+## Veekmas FG 2428 6WD (beta 21)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -68,7 +68,7 @@ Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med piv
 
 Håller mittbladets egg på en tänkt linje, som med laser eller GPS.
 
-1. Ställ bladet på rätt höjd och tryck J. Höjden och bladets fall i sidled låses. Linjen följer vägens lutning framåt, mätt med framhjulen över de senaste 10 metrarna. Trycket slår på tvärfallsautomatiken om den är av, och stänger den igen när höjdautomatiken stängs.
+1. Ställ bladet på rätt höjd och tryck J. Höjden och bladets fall i sidled låses. Linjen följer vägens lutning framåt, mätt med framhjulen över de senaste 10 metrarna och flyttad fram till eggen, så att bladet följer med över ett krön. Trycket slår på tvärfallsautomatiken om den är av, och stänger den igen när höjdautomatiken stängs.
 2. Upp/Ner flyttar höjden 1 cm per tryck.
 3. Tryck J igen, eller N för flytläge, för att koppla ur.
 
@@ -168,7 +168,7 @@ Alla mått, massor, leder och cylindrar finns i `src/fg2428/spec.py`. Filerna i 
 
 ### Provbana med gupp
 
-`sites/gupp/gupp.toml` är en bana på 128 x 128 m med fem grusvägar, 12 m breda. Kopiera mappen `gupp` till mappen `sites` i spelets datamapp, bredvid banorna man gjort själv. Den skapas med `python src/provbana.py` och är inte provad i spelet än.
+`sites/gupp/gupp.toml` är en bana på 128 x 128 m med fem grusvägar, 12 m breda. Kopiera mappen `gupp` till mappen `sites` i spelets datamapp, bredvid banorna man gjort själv. Den skapas med `python src/provbana.py`. Spelet rundar av marken, så tvärfallet och bomberingen blir i verkligheten cirka 2 % och vågorna cirka 10 cm.
 
 | Väg, från väster | Vad den provar |
 |---|---|

@@ -613,6 +613,19 @@ def test_rut():
         said = []; out, _ = drive_height(0, .1, None, 20, lambda z: grade * z, said, rut=.04, press=press); on = [t for _, t in said if "HOJDAUTO PA" in t][0]; drift = 100 * (out[-1] - out[0])
         print("   4 cm spar, J efter %2.0f m, vagen lutar %.0f %%: %s, bladet flyttat %.1f cm pa 28 m" % (press / 30, 100 * grade, on, drift)); assert abs(drift) < 2.5 and "HOJDAUTO AV" not in " ".join(t for _, t in said), said
 
+def test_hill():
+    """banan gupp: backe pa 1 m, vagor och gupp. I beta 20 gick bladet 13 cm for djupt uppfor och 15 cm for hogt efter kronet"""
+    def spline(points):       # spelet rundar rutnatet pa 10 m, matt pa hojdlinjerna i spelets karta
+        def f(s):
+            n = math.floor((s - 5) / 10); t = (s - 5) / 10 - n; p = [points.get(5 + 10 * (n + j), 0) for j in (-1, 0, 1, 2)]
+            return .958 * ((1 - t) ** 3 * p[0] + (3 * t ** 3 - 6 * t * t + 4) * p[1] + (-3 * t ** 3 + 3 * t * t + 3 * t + 1) * p[2] + t ** 3 * p[3]) / 6
+        return f
+    bumps = lambda s: sum(h / 2 * max(0, 1 - abs(s - c) / 1.6) for c, h in ((17, .05), (23, .05), (29, .06), (35, .08), (39, .08), (45, .06), (52, .08)))
+    for name, road, most in (("backe", spline({35: .3, 45: .8, 55: 1.0, 65: .8, 75: .3}), 3), ("vagor", spline({35: .15, 55: -.15, 75: .15}), 2), ("gupp", bumps, 4)):
+        for rut in (1e-6, .03):
+            said = []; out, _ = drive_height(0, .1, None, 40 if name != "gupp" else 28, road, said, rut=rut, press=150); d = 100 * (np.array(out) - out[0])
+            print("   %s, spar %.0f cm: bladet %.1f till %+.1f cm mot dar J trycktes" % (name, 100 * rut, d.min(), d.max())); assert abs(d).max() < most and not any("AV" in t for _, t in said), (name, rut, said)
+
 def test_hollow():
     """vagen gar 4 % ner och sedan 12 % upp: linjen fortsatter ner i marken. I alfa 36 gravde hyveln fast sig 30 cm under hjulens plan"""
     for lag in (.05, .2):
