@@ -902,6 +902,7 @@ local function rearFollow(dt)
         gss.first = gss.first + 1
     end
     local turn, slide = gssTarget(gss.log[gss.first], j)
+    gss.want = turn
     toward("gss_swing", 8, j.rear_turn, turn, 0.12)
     toward("gss_travel", 0.17, j.rear_slide, slide, 0.003)
     -- Fram till dar mittbladet borjade skara vantar spridaren 10 cm over hjulens plan.
@@ -950,10 +951,10 @@ local function measureLog(dt)
     local ok, text = pcall(function()
         local up = machine.body("front"):up()
         local function cm(n) return finite(n) and 100 * n or 999 end
-        return string.format("MATT V%.1f H%.1f VIK%.1f/%.1f BL%.0f/%.0f VAG%.1f NICK%.1f ROLL%.1f",
+        return string.format("MATT V%.1f H%.1f VIK%.1f/%.1f BL%.0f/%.0f VAG%.1f NICK%.1f ROLL%.1f VINK%.0f/%.0f",
             cm(gss.port), cm(gss.right), machine.joint("left_fold"), machine.joint("right_fold"),
             cm(endGround("left")), cm(endGround("right")), 100 * roadGrade(), 100 * path.pitch,
-            100 * (up.x * path.hz - up.z * path.hx))
+            100 * (up.x * path.hz - up.z * path.hx), machine.joint("rear_turn"), gss.want or 99)
     end)
     if not ok then text = "MATT FEL" end
     if print then print(text) end

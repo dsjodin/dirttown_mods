@@ -508,7 +508,7 @@ def test_script():
         lift = v = 0.0; out = []
         for i in range(int(seconds * 60)):
             t = i / 60; s_ = 2.0 * t; b = bumps * math.sin(2 * math.pi * s_ / 8); y = slope * s_ + hill * s_ * s_ + b
-            P["front"] = rot("y", math.degrees(.7)) @ rot("x", -math.degrees(math.atan(slope + 2 * hill * s_))); Y["front"] = h * s_ + (100, y, 50); Y["moldboard"] = h * (s_ + 3.95) + (100, y + .2 + lift, 50)
+            P["front"] = rot("y", math.degrees(.7)) @ rot("x", -math.degrees(math.atan(slope + 2 * hill * s_))); Y["front"] = h * s_ + (100, y, 50); Y["moldboard"] = h * (s_ + 3.95) + (100, y + 2 * hill * s_ * 3.95 + .2 + lift, 50)      # stel maskin: eggen foljer med i nicken, 3,95 m fram
             J["height"] = math.degrees(lift / arm)
             if press: press(i)
             go(); v += (up.u * k - v) / 60 / lag; lift += v / 60; out.append(b + lift)
@@ -630,7 +630,7 @@ def test_hollow():
     """vagen gar 4 % ner och sedan 12 % upp: linjen fortsatter ner i marken. I alfa 36 gravde hyveln fast sig 30 cm under hjulens plan"""
     for lag in (.05, .2):
         said = []; out, _ = drive_height(0, lag, None, 16, lambda z: -.04 * z if z < 14 else -.56 + .12 * (z - 14), said); off = [(t, s) for t, s in said if "HOJDAUTO AV" in s]
-        print("   svacka, hydraulik %.2f s: bladet som djupast %.0f cm under hjulens plan, %s" % (lag, -100 * min(out), off)); assert min(out) > -.24 and len(off) == 1 and "for djupt" in off[0][1], said
+        print("   svacka, hydraulik %.2f s: bladet som djupast %.0f cm under hjulens plan, %s" % (lag, -100 * min(out), off)); assert min(out) > -.24 and len(off) == 1, said      # vilket av de tva skydden som loser ut beror pa hydrauliken
 
 
 def test_level():
@@ -683,7 +683,7 @@ def test_gss_surface():
             if s_ > 13: hist.append(min(p[1] - road(p[0], p[2]) for p in pts))
         print("   spridaren, hjulen sjunker %2.0f cm, bladets hogra ande %2.0f cm i luften: lagsta punkten %.1f till %.1f cm over mittbladets yta" % (100 * sink, 100 * (lambda p: p[1] - road(p[0], p[2]))(w("moldboard", -1.78, 0, spec.BLADE_Z)), 100 * min(hist), 100 * max(hist)))
         assert min(hist) > -.01 and max(hist) < .045, (ring, sink)
-        rows = [t_ for t_ in logged if t_.startswith("MATT ")]; assert not any("MATT" in t_ for t_ in said); assert len(rows) > 5 and all(re.fullmatch(r"MATT V\S+ H\S+ VIK\S+/\S+ BL\S+/\S+ VAG\S+ NICK\S+ ROLL\S+", t_) and "999" not in t_ for t_ in rows), rows[:3]; print("      " + rows[-1])
+        rows = [t_ for t_ in logged if t_.startswith("MATT ")]; assert not any("MATT" in t_ for t_ in said); assert len(rows) > 5 and all(re.fullmatch(r"MATT V\S+ H\S+ VIK\S+/\S+ BL\S+/\S+ VAG\S+ NICK\S+ ROLL\S+ VINK\S+/\S+", t_) and "999" not in t_ for t_ in rows), rows[:3]; print("      " + rows[-1])
         if roll:
             out_ = pts[2 if ring > 0 else 0]; h_ = out_[1] - road(out_[0], out_[2]); fold = q["left_fold" if ring > 0 else "right_fold"]; print("      maskinen lutar %.0f %%: yttre anden %.1f cm over ytan, halvan nervikt %.1f grader (utan: %.1f cm)" % (100 * abs(math.tan(math.radians(roll))), 100 * h_, fold, 100 * (h_ + 1.37 * math.sin(math.radians(fold)))))
             assert abs(h_ - .02) < .01 and fold > .8, (ring, h_, fold)

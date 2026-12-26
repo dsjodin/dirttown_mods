@@ -908,7 +908,7 @@ name = "gss_swing"
 joint = "rear_turn"
 pump = "implement"
 ask = "gss_angle.value"
-relief = 42200
+relief = 120000
 damping = 1.1
 rate_deg = 8
 
@@ -917,7 +917,7 @@ name = "gss_travel"
 joint = "rear_slide"
 pump = "implement"
 ask = "gss_shift.value"
-relief = 35500
+relief = 70000
 damping = 1.1
 rate = 0.17
 
