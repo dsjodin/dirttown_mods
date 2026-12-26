@@ -692,7 +692,10 @@ def test_gss_surface():
                 if "wing_" + f_ in rams: q["wing_" + {"r": "right", "l": "left"}[f_]] += 12 * rams["wing_" + f_].u * dt
             pts = [w(b, x, 0, spec.GZ) for b, x in (("gss_r", -1.37), ("gss_r", 0), ("gss_l", 1.37))]; assert not rams["gss_raise"].f
             if abs(roll) == 1.15 and 0 <= s_ - 25 < 1.8 * dt: q["left_fold" if ring > 0 else "right_fold"] = 5.0; continue      # en stot: sa langt hade halvan vikts pa banan gupp i beta 21
-            if s_ > 13 and not (abs(roll) == 1.15 and 25 <= s_ < 28): hist.append(min(p[1] - road(p[0], p[2]) for p in pts))
+            if roll == 2.3 and 25 <= s_ < 32:      # lyften orkar inte ner i gruset: halvorna far inte vikas ner bada tva (beta 26)
+                q["rear_lift"] = max(q["rear_lift"], 3.0)
+                if s_ > 31.9: assert abs(q["right_fold"] + q["left_fold"]) < .6, ("bada halvorna ner", q["right_fold"], q["left_fold"])
+            if s_ > 13 and not (abs(roll) == 1.15 and 25 <= s_ < 28 or roll == 2.3 and 25 <= s_ < 35): hist.append(min(p[1] - road(p[0], p[2]) for p in pts))
         print("   spridaren, hjulen sjunker %2.0f cm, bladets hogra ande %2.0f cm i luften: lagsta punkten %.1f till %.1f cm over mittbladets yta" % (100 * sink, 100 * (lambda p: p[1] - road(p[0], p[2]))(w("moldboard", -1.78, 0, spec.BLADE_Z)), 100 * min(hist), 100 * max(hist)))
         assert min(hist) > -.01 and max(hist) < .045, (ring, sink)
         rows = [t_ for t_ in logged if t_.startswith("MATT ")]; assert not any("MATT" in t_ for t_ in said); assert len(rows) > 5 and all(re.fullmatch(r"MATT V\S+ H\S+ VIK\S+/\S+ BL\S+/\S+ VAG\S+ NICK\S+ ROLL\S+ VINK\S+/\S+ VING\S+/\S+", t_) and "999" not in t_ for t_ in rows), rows[:3]; print("      " + rows[-1])

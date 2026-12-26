@@ -731,11 +731,11 @@ local function gssFold()
     end
     local ref, right, left = gss.log[gss.first], 0, 0
     if ref and gss.down and gss.right then
-        left = l + math.deg((gss.port - gss.gap) / 1.37)
-        right = r + math.deg((gss.right - gss.gap) / 1.37)
+        left = clamp((l - r) / 2 + math.deg((gss.port - gss.right) / 2.74), 5.8)
+        right = -left
     end
-    toward("fold_r", 3, r, math.max(-5.8, math.min(6.8, right)), 0.08)
-    toward("fold_l", 3, l, math.max(-5.8, math.min(6.8, left)), 0.08)
+    toward("fold_r", 3, r, right, 0.08)
+    toward("fold_l", 3, l, left, 0.08)
 end
 local function rearFollow(dt)
     if machine.pressed("gss_auto") and not tookL then
