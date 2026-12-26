@@ -11,7 +11,7 @@ Inte provat i spelet än:
 - **FG 2428:** djupgränsen på 20 cm i höjdautomatiken, bomberad väg, och om mittbladet tar i boggihjulen.
 - **EC300:** larvljudet från alfa 29 och flera djupa tag i rad. Tilt, rotor och redskapslås saknar knappar på handkontroll.
 - **FG 2428:** spridarens nya transportläge i beta 3, cirka 59 cm under skäret (34 cm tidigare). Lyften går från 6,6 till 10 grader i sekunden.
-- **FG 2428:** spridaren i beta 9: att den når över strängen, sprider den över hela bredden, inte hoppar och inte gräver.
+- **FG 2428:** spridaren i beta 10 (påbörjad, höjden är inte rättad än): att den når över strängen, sprider den över hela bredden, inte hoppar och inte gräver.
 - **FG 2428:** stödhjulen i beta 4: att rätt hjul står framför bladet, och att armarna läggs om när spridaren vinklas om.
 - **FG 2428:** körspaken kan vara omvänd på joystick (spaken framåt ger back). Prova sakta första gången.
 - **Båda:** multiplayer och riktiga joystickar, även layouten för SimTask FarmStick i beta 2.
@@ -39,7 +39,7 @@ Låt spaken stå i **Drive-läge** (orange lampa). I Work-läge blir vippor och 
 | Nedre raden, mitten | 23 | Räta upp tilt och rotor | | Spridarautomatik | |
 | Nedre raden, vänster | 24 | Välj redskap för mätningen | | Centrera ram | |
 
-## Veekmas FG 2428 6WD (beta 9)
+## Veekmas FG 2428 6WD (beta 10)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -89,6 +89,8 @@ Spelets skärkraft verkar räkna in alla redskap som skär. När spridaren eller
 Med spridaren i HAND och all automatik av visas en rad var femte sekund under körning, till exempel `KRAFT MITT: 3.10 TOPP 6.20 KN`. Den säger vilka redskap som är nere och hur stor kraft spelet lämnar.
 
 ### Tvärfallsautomatik
+
+**Rakt blad:** när bladet lyfts, sänks eller vrids hålls det parallellt med maskinen, eller på det fall som senast ställdes in med **Vänster/Höger**. Annars hänger ett vridet blad snett när det är uppe.
 
 **Vågrätt blad:** tryck **0** och sedan **L**. Bladet hålls på 0 % i sidled hur maskinen än lutar. Samma tryck stänger av, och **Vänster/Höger** ändrar målet som vanligt.
 

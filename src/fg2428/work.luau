@@ -281,7 +281,8 @@ local low_ = {}
 local function toolsNow()
     local front, rear = machine.joint("front_lift"), machine.joint("rear_lift")
     low_.front = finite(front) and front < (low_.front and 6 or 3)
-    low_.rear = finite(rear) and rear < (low_.rear and 8 or 5.5)
+    local _, down = gssAuto()                            -- sjunker bakhjulen star spridaren i stor vinkel fast den ar nere
+    low_.rear = down or finite(rear) and rear < (low_.rear and 8 or 5.5)
     return (low_.front and "+FRONT" or "") .. (low_.rear and "+GSS" or "")
 end
 -- Ger sant nar uppsattningen just har andrats, efter en halv sekund i nytt lage.
@@ -630,7 +631,7 @@ local G = {
     ratio = 0.59, turn = 26, slide = 0.33, over = 0.82, up = 30, gap = 7.7, reach = 0.98, most = 0.08,
 }
 local gss = { auto = true, gap = 0.02, road = 0, left = 0, trimX = 0, trimA = 0, trimS = 0, side = -1, first = 1, last = 0, log = {} }
-gssAuto = function() return gss.auto end
+gssAuto = function() return gss.auto, gss.auto and gss.down end
 local function clamp(v, lim) return math.max(-lim, math.min(lim, v)) end
 local function gssClear()
     gss.first, gss.last, gss.left, gss.log = 1, 0, 0, {}
@@ -785,7 +786,12 @@ local function rearFollow(dt)
     if angle > 2 then gss.side = 1 elseif angle < -2 then gss.side = -1 end
     bladeShift(j, angle)
     local low, held = math.min(yl, yr), busy.mid_raise or holding or machine.lever("blade_float") > 0.5
-    if low < (held and 0.12 or 0.07) then
+    -- Givarna i eggens andar ser marken dar. Hojden over hjulens plan duger bara som reserv,
+    -- eftersom hjulen kan sjunka i lost grus. Oprovat i spelet.
+    local air = airGap()
+    if air then
+        if air < 0.03 then gss.cut = true elseif air > 0.10 then gss.cut = false end
+    elseif low < (held and 0.12 or 0.07) then
         gss.cut = true
     elseif low > (held and 0.22 or 0.14) then
         gss.cut = false
@@ -1095,10 +1101,6 @@ local function passRun(dt)
     else
         pass.still = pass.still + dt
     end
-    if pass.level then                                  -- vagratt blad ger bada andarna plats
-        local b = machine.joint("crossfall")
-        if finite(b) then toward("bank_drive", 3.3, b, 0, 0.3) end
-    end
     if side < 0 and pass.phase == "up" and not pass.told and not pass.hand then
         pass.told = true
         say(passTell(side))
@@ -1122,6 +1124,28 @@ local function passRun(dt)
     auto = pass.mode
     if auto == "load" then load.preset = pass.target end
     say("DRAG IGANG" .. (auto == "height" and ": hojdauto" or auto == "load" and ": konstanttryck" or ""))
+end
+
+-- Vridet och upplyft blad hanger snett, eftersom dragbalken lyfts kring en led langt fram: 28 grader och startlaget ger
+-- 11 % (foraren, beta 9). Har halls bladets fall mot maskinen: noll, eller det foraren sist stallde med tvarfallet.
+local keep = { wait = 0 }
+local function bladeKeep(dt)
+    local now = jointSlope()
+    if not finite(now) then return end
+    local hold = machine.grade("survey")
+    local other = cross.on or hold ~= nil and hold:engaged() and hold:locked() or machine.lever("blade_float") > 0.5
+        or not extra and not blocked.slope and math.abs(lever("slope")) > 0.08
+    keep.wait = other and 0.25 or keep.wait - dt         -- cylindern rullar ut innan laget sparas
+    if other or keep.wait > 0 then
+        keep.want = now
+        return
+    end
+    if pass.level then keep.want = 0 end
+    if not keep.want then                                -- sparad maskin med bladet i marken: ror inte fallet
+        local low = bladeLow()
+        keep.want = low and low > 0.1 and 0 or now
+    end
+    toward("bank_drive", 3.3, math.deg(now), math.deg(keep.want), 0.1)
 end
 
 function step(dt)
@@ -1194,6 +1218,7 @@ function step(dt)
     -- I extralaget kor lyftreglaget skarvinkeln, da haller automatiken kvar hojden.
     gradeHold(not extra and not blocked.blade_height and math.abs(lever("blade_height")) > 0.08, dt)
     passRun(dt)
+    bladeKeep(dt)
     if not rearFollow(dt) then
         local u = lever("gss_height")
         if floating("gss_float", u) then

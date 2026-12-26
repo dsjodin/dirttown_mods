@@ -343,7 +343,7 @@ at = [0, 0.93, 3.85]
 axis = [0, 0, 1]
 min_deg = -20
 max_deg = 20
-start_deg = 0
+start_deg = 6.5
 
 [[joint]]
 name = "turntable"

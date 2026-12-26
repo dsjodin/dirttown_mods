@@ -73,7 +73,7 @@ JOINTS = [
     ("frame_pin", "hinge", "front", "rear", PIN, (0, 1, 0), -30, 30, 0),
     ("height", "hinge", "front", "lift", DRAW, (1, 0, 0), -7, 17, 12),
     ("swing", "hinge", "lift", "sway", DRAW, (0, -1, 0), -11, 11, 0),
-    ("crossfall", "hinge", "sway", "bank", (0, .93, RING_Z), (0, 0, 1), -20, 20, 0),
+    ("crossfall", "hinge", "sway", "bank", (0, .93, RING_Z), (0, 0, 1), -20, 20, 6.5),
     ("turntable", "hinge", "bank", "circle", (0, .80, RING_Z), (0, 1, 0), -55, 55, -28),
     ("traverse", "slider", "circle", "slide", (0, .40, 3.60), (1, 0, 0), -.55, .55, 0),
     ("pitch", "hinge", "slide", "moldboard", (0, .30, 3.70), (1, 0, 0), -20, 25, 0),

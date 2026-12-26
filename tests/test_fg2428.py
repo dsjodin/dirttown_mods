@@ -632,18 +632,18 @@ def test_gss_surface():
     from lupa import LuaRuntime
     src = open(os.path.join(D, "work.luau")).read().replace("local SAY_GAP = 1.1", "local SAY_GAP = 0"); dt = 1 / 60
     def rot(ax, a): c, s = math.cos(a), math.sin(a); M = np.eye(4); M[:3, :3] = [[c, -s, 0], [s, c, 0], [0, 0, 1.]] if ax == "z" else [[1, 0, 0], [0, c, -s], [0, s, c]]; return M
-    for ring, sink, grade, fall, crown in ((-28, 0, 0, 0, 0), (-28, .12, .06, .04, 0), (30, .15, -.05, -.03, 0), (0, .1, .03, 0, 3)):
+    for ring, sink, grade, fall, crown, front in ((-28, .20, 0, 0, 0, .8), (-28, 0, 0, 0, 0, 0), (-28, .12, .06, .04, 0, 0), (30, .15, -.05, -.03, 0, 0), (0, .1, .03, 0, 3, 0)):
         lua = LuaRuntime(attribute_filter=None); rams, lev, said = {}, {}, []; M = {}; way = [0.0]; hist = []
         q = {n: 0.0 for n, *_ in spec.JOINTS}; q.update(turntable=ring, height=3.0, rear_lift=30.0, rear_turn=16.0, right_fold=crown, left_fold=crown)
         road = lambda x, z: grade * z + fall * x + .03 * math.sin(z / 5)
         vec = lambda a: lua.table_from(dict(zip("xyz", map(float, a)))); w = lambda n, *p: (M[n] @ (*p, 1))[:3]
         def ram(n): r = rams.setdefault(n, Ram()); return lua.table_from({"ask": lambda _, u, p: r.ask(u, p), "float": lambda _: r.float(), "stroke": lambda _: 0.0, "rate": lambda _: .15})
-        def body(n): return lua.table_from({"height": lambda _: .5, "position": lambda _: vec(w("moldboard", 1.78 if n == "sense_l" else -1.78, 0, spec.BLADE_Z) if n.startswith("sense_") else w(n, 0, 0, 0)), "up": lambda _: vec(M[n][:3, 1]), "forward": lambda _: vec(M[n][:3, 2])})
+        def body(n): return lua.table_from({"height": lambda _: (lambda p: float(p[1] - road(p[0], p[2])))(w("moldboard", 1.78 if n == "sense_l" else -1.78, 0, spec.BLADE_Z)), "position": lambda _: vec(w("moldboard", 1.78 if n == "sense_l" else -1.78, 0, spec.BLADE_Z) if n.startswith("sense_") else w(n, 0, 0, 0)), "up": lambda _: vec(M[n][:3, 1]), "forward": lambda _: vec(M[n][:3, 2])})
         lua.globals().machine = lua.table_from({"ram": ram, "lever": lambda n: lev.get(n, 0.0), "forward_speed": lambda: 1.8, "cut_force": lambda: 0.0, "pressed": lambda n: False, "release": lambda n: None, "running": lambda: True, "occupied": lambda: True, "toast": lambda s_: said.append(s_), "body": body, "grade": lambda n: None, "joint": lambda n: q.get(n, 0.0)})
         lua.execute("math.clamp = function(x, a, b) return math.max(a, math.min(b, x)) end"); lua.execute(src); g = lua.globals()
         for i in range(int(40 / 1.8 / dt)):
-            way[0] += 1.8 * dt; s_ = way[0]; low = sink * min(1, max(0, s_ - 12) / 4) * (1 + .2 * math.sin(s_))      # bakhjulen sjunker, framhjulen inte
-            pitch = -math.atan(grade) - math.asin(low / 6.5); F = np.eye(4); F[:3, 3] = (0, road(0, s_) - low, s_); F = F @ rot("z", math.atan(fall)) @ rot("x", pitch)
+            way[0] += 1.8 * dt; s_ = way[0]; low = sink * min(1, max(0, s_ - 12) / max(4, 40 * sink)) * (1 + .2 * math.sin(s_))      # bakhjulen sjunker, framhjulen andelen front av det
+            pitch = -math.atan(grade) - math.asin(low * (1 - front) / 6.5); F = np.eye(4); F[:3, 3] = (0, road(0, s_) - low, s_); F = F @ rot("z", math.atan(fall)) @ rot("x", pitch)
             for _ in range(3):                    # mittbladet halls pa vagytan
                 T = spec_pose(q); M.clear(); M.update({k: F @ v for k, v in T.items()}); e = w("moldboard", 0, 0, spec.BLADE_Z); q["height"] += math.degrees((road(e[0], e[2]) - e[1]) / 2.05)
             g.step(dt); q["rear_lift"] += 10 * rams["gss_raise"].u * dt; q["rear_turn"] += 8 * rams["gss_swing"].u * dt; q["rear_slide"] += .17 * rams["gss_travel"].u * dt
@@ -651,6 +651,29 @@ def test_gss_surface():
             if s_ > 13: hist.append(min(p[1] - road(p[0], p[2]) for p in pts))
         print("   spridaren, hjulen sjunker %2.0f cm: lagsta punkten %.1f till %.1f cm over mittbladets yta" % (100 * sink, 100 * min(hist), 100 * max(hist)))
         assert min(hist) > -.01 and max(hist) < .045, (ring, sink)
+
+def test_keep():
+    """bladet ska vara rakt mot maskinen nar det lyfts, sanks och vrids, eller halla det fall foraren har stallt"""
+    from lupa import LuaRuntime
+    src = open(os.path.join(D, "work.luau")).read(); dt = 1 / 60; start = {j[0]: j[8] for j in spec.JOINTS}
+    lean = lambda q: (lambda a, b: 100 * (a[1] - b[1]) / abs(a[0] - b[0]))(*(spec_pose(q)["moldboard"] @ (s_ * 1.829, 0, spec.BLADE_Z, 1) for s_ in (1, -1)))
+    assert abs(lean(start)) < .5, ("levereras rakt", lean(start))
+    def machine(q):
+        lua = LuaRuntime(attribute_filter=None); rams, lev = {}, {}
+        def ram(n): r = rams.setdefault(n, Ram()); return lua.table_from({"ask": lambda _, u, p: r.ask(u, p), "float": lambda _: r.float(), "stroke": lambda _: 0.0, "rate": lambda _: .15})
+        lua.globals().machine = lua.table_from({"ram": ram, "lever": lambda n: lev.get(n, 0.0), "forward_speed": lambda: 0.0, "cut_force": lambda: 0.0, "pressed": lambda n: False, "release": lambda n: None, "running": lambda: True, "occupied": lambda: True, "toast": lambda t: None, "grade": lambda n: None, "joint": lambda n: q.get(n, 0.0)})
+        lua.execute("math.clamp = function(x, a, b) return math.max(a, math.min(b, x)) end"); lua.execute(src); g = lua.globals(); flow = [0.0]
+        def go(sec, **levers):
+            lev.clear(); lev.update(levers); worst = 0
+            for i in range(int(sec / dt)):
+                g.step(dt); flow[0] += (rams["bank_drive"].u - flow[0]) * min(1, dt / .1); q["crossfall"] += 3.3 * flow[0] * dt
+                q["height"] = min(17, max(-7, q["height"] + 4.4 * rams["mid_raise"].u * dt)); q["turntable"] = min(55, max(-55, q["turntable"] + 10 * rams["mid_swivel"].u * dt)); worst = max(worst, abs(lean(q)))
+            return worst
+        return go
+    q = dict(start); go = machine(q); w = max(go(2, blade_height=1.0), go(6, blade_height=-1.0), go(4, blade_height=1.0)); go(1); print("   rakt blad: hogst %.1f %% fall nar det lyfts och sanks, %.2f %% i vila" % (w, lean(q))); assert w < 2.5 and abs(lean(q)) < .4
+    go(4, blade_angle=1.0); go(2); assert abs(lean(q)) < .4, "aven nar ringen vrids"
+    go(1, slope=1.0); go(1); own = lean(q); assert abs(own) > 3; go(2, blade_height=-1.0); go(1); assert abs(lean(q) - own) < .5, ("eget fall ska behallas", own, lean(q))
+    q = {**start, "height": 0.0, "crossfall": 3.0}; own = lean(q); go = machine(q); go(2); assert abs(lean(q) - own) < .1, "en sparad maskin med bladet i marken ska inte rora sig"
 
 def test_bend():
     """ramautomatik: en forare foljer en 90 graders kurva, radie 15 m. Boggin ska ga i framhjulens spar"""
