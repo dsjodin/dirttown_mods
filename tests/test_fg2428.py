@@ -634,7 +634,7 @@ def test_gss_surface():
     from lupa import LuaRuntime
     src = open(os.path.join(D, "work.luau")).read().replace("local SAY_GAP = 1.1", "local SAY_GAP = 0"); dt = 1 / 60
     def rot(ax, a): c, s = math.cos(a), math.sin(a); M = np.eye(4); M[:3, :3] = [[c, -s, 0], [s, c, 0], [0, 0, 1.]] if ax == "z" else [[1, 0, 0], [0, c, -s], [0, s, c]]; return M
-    for ring, sink, grade, fall, crown, front, bank in ((-28, .20, 0, 0, 0, .8, 0), (-28, 0, 0, 0, 0, 0, -2), (-28, 0, 0, 0, 0, 0, 0), (-28, .12, .06, .04, 0, 0, 0), (30, .15, -.05, -.03, 0, 0, 0), (0, .1, .03, 0, 3, 0, 0)):
+    for ring, sink, grade, fall, crown, front, bank, roll in ((-28, .20, 0, 0, 0, .8, 0, 0), (-28, 0, 0, 0, 0, 0, 1.15, 1.15), (30, 0, 0, 0, 0, 0, -1.15, -1.15), (-28, 0, 0, 0, 0, 0, -2, 0), (-28, 0, 0, 0, 0, 0, 0, 0), (-28, .12, .06, .04, 0, 0, 0, 0), (30, .15, -.05, -.03, 0, 0, 0, 0), (0, .1, .03, 0, 3, 0, 0, 0)):
         lua = LuaRuntime(attribute_filter=None); rams, lev, said = {}, {}, []; M = {}; way = [0.0]; hist = []
         q = {n: 0.0 for n, *_ in spec.JOINTS}; q.update(turntable=ring, crossfall=bank, height=3.0, rear_lift=30.0, rear_turn=16.0, right_fold=crown, left_fold=crown)
         road = lambda x, z: grade * z + fall * x + .03 * math.sin(z / 5)
@@ -645,14 +645,19 @@ def test_gss_surface():
         lua.execute("math.clamp = function(x, a, b) return math.max(a, math.min(b, x)) end"); lua.execute(src); g = lua.globals()
         for i in range(int(40 / 1.8 / dt)):
             way[0] += 1.8 * dt; s_ = way[0]; low = sink * min(1, max(0, s_ - 12) / max(4, 40 * sink)) * (1 + .2 * math.sin(s_))      # bakhjulen sjunker, framhjulen andelen front av det
-            pitch = -math.atan(grade) - math.asin(low * (1 - front) / 6.5); F = np.eye(4); F[:3, 3] = (0, road(0, s_) - low, s_); F = F @ rot("z", math.atan(fall)) @ rot("x", pitch)
+            pitch = -math.atan(grade) - math.asin(low * (1 - front) / 6.5); F = np.eye(4); F[:3, 3] = (0, road(0, s_) - low, s_); F = F @ rot("z", math.atan(fall) - math.radians(roll)) @ rot("x", pitch)
             for _ in range(3):                    # mittbladets lagsta ande halls pa vagytan
                 T = spec_pose(q); M.clear(); M.update({k: F @ v for k, v in T.items()}); e = min((w("moldboard", x_, 0, spec.BLADE_Z) for x_ in (1.78, -1.78)), key=lambda p: p[1] - road(p[0], p[2])); q["height"] += math.degrees((road(e[0], e[2]) - e[1]) / 2.05)
             g.step(dt); q["rear_lift"] += 10 * rams["gss_raise"].u * dt; q["rear_turn"] += 8 * rams["gss_swing"].u * dt; q["rear_slide"] += .17 * rams["gss_travel"].u * dt; q["crossfall"] += 3.3 * rams["bank_drive"].u * dt
+            for f_ in "rl": q[{"r": "right", "l": "left"}[f_] + "_fold"] += 1.25 * rams["fold_" + f_].u * dt
             pts = [w(b, x, 0, spec.GZ) for b, x in (("gss_r", -1.37), ("gss_r", 0), ("gss_l", 1.37))]; assert not rams["gss_raise"].f
             if s_ > 13: hist.append(min(p[1] - road(p[0], p[2]) for p in pts))
         print("   spridaren, hjulen sjunker %2.0f cm, bladets hogra ande %2.0f cm i luften: lagsta punkten %.1f till %.1f cm over mittbladets yta" % (100 * sink, 100 * (lambda p: p[1] - road(p[0], p[2]))(w("moldboard", -1.78, 0, spec.BLADE_Z)), 100 * min(hist), 100 * max(hist)))
         assert min(hist) > -.01 and max(hist) < .045, (ring, sink)
+        if roll:
+            out_ = pts[2 if ring > 0 else 0]; h_ = out_[1] - road(out_[0], out_[2]); fold = q["left_fold" if ring > 0 else "right_fold"]; print("      maskinen lutar 2 %%: yttre anden %.1f cm over ytan, halvan nervikt %.1f grader (utan: %.1f cm)" % (100 * h_, fold, 100 * (h_ + 1.37 * math.sin(math.radians(fold)))))
+            assert abs(h_ - .02) < .01 and fold > .8, (ring, h_, fold)
+        if crown: assert q["right_fold"] == q["left_fold"] == 3, "bombering for hand ska fa vara"
 
 def test_keep():
     """bladet ska vara rakt mot maskinen nar det lyfts, sanks och vrids, eller halla det fall foraren har stallt"""

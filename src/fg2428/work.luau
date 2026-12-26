@@ -749,17 +749,44 @@ local function bladeShift(j, angle)
         toward("mid_slide", 0.235, j.traverse, clamp(-gss.side * (own + gss.trimS), 0.55), 0.004)
     end
 end
+-- Star maskinen snett gick den yttre anden 6 cm over ytan med malet 3, och strangen blev liggande dar som en as
+-- (foraren, beta 12). Halvan pa strangens sida viks darfor ner med bomberingsleden tills aven den gar pa ratt hojd.
+-- Har foraren bomberat for hand ror automatiken inte lederna forran de ar tillbaka pa noll.
+local function gssFold()
+    local r, l = machine.joint("right_fold"), machine.joint("left_fold")
+    if not (finite(r) and finite(l)) then return end
+    if gss.crowned == nil then gss.crowned = r > 0.05 and l > 0.05 end
+    if not extra and lever("crown") ~= 0 then
+        gss.crowned = true
+        return
+    end
+    if gss.crowned then
+        gss.crowned = r > 0.05 or l > 0.05
+        return
+    end
+    local ref, right, left = gss.log[gss.first], 0, 0
+    if ref and gss.down and gss.right then
+        if ref.side > 0 then
+            left = l + math.deg((gss.port - gss.gap) / 1.37)
+        else
+            right = r + math.deg((gss.right - gss.gap) / 1.37)
+        end
+    end
+    toward("fold_r", 1.25, r, math.max(0, math.min(3, right)), 0.08)
+    toward("fold_l", 1.25, l, math.max(0, math.min(3, left)), 0.08)
+end
 local function rearFollow(dt)
     if machine.pressed("gss_auto") and not tookL then
         if gss.auto then
             gssOff("GSS HAND")
         else
-            gss.auto, gss.trimA, gss.trimX, gss.trimS = true, 0, 0, 0
+            gss.auto, gss.trimA, gss.trimX, gss.trimS, gss.crowned = true, 0, 0, 0, false
             if machine.lever("gss_float") > 0.5 then machine.release("gss_float") end
             say("GSS AUTO: foljer mittbladet")
         end
     end
     if not gss.auto then return false end
+    gssFold()
     -- Nere halls spridaren pa en fast hojd over ytan mittbladet lamnat, och lyftreglaget finjusterar den. I flytlage
     -- tryckte den bara med sin egen vikt, cirka 4 kN, och hoppade over gruset (foraren, beta 5).
     local nudge = lever("gss_height")

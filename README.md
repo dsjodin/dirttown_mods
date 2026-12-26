@@ -11,7 +11,7 @@ Inte provat i spelet än:
 - **FG 2428:** djupgränsen på 20 cm i höjdautomatiken, bomberad väg, och om mittbladet tar i boggihjulen.
 - **EC300:** larvljudet från alfa 29 och flera djupa tag i rad. Tilt, rotor och redskapslås saknar knappar på handkontroll.
 - **FG 2428:** spridarens nya transportläge i beta 3, cirka 59 cm under skäret (34 cm tidigare). Lyften går från 6,6 till 10 grader i sekunden.
-- **FG 2428:** spridaren i beta 12: att den når över strängen, sprider den över hela bredden, inte hoppar och inte gräver.
+- **FG 2428:** spridaren i beta 13: att den når över strängen, sprider den över hela bredden, inte hoppar och inte gräver.
 - **FG 2428:** stödhjulen i beta 4: att rätt hjul står framför bladet, och att armarna läggs om när spridaren vinklas om.
 - **FG 2428:** körspaken kan vara omvänd på joystick (spaken framåt ger back). Prova sakta första gången.
 - **Båda:** multiplayer och riktiga joystickar, även layouten för SimTask FarmStick i beta 2.
@@ -39,7 +39,7 @@ Låt spaken stå i **Drive-läge** (orange lampa). I Work-läge blir vippor och 
 | Nedre raden, mitten | 23 | Räta upp tilt och rotor | | Spridarautomatik | |
 | Nedre raden, vänster | 24 | Välj redskap för mätningen | | Centrera ram | |
 
-## Veekmas FG 2428 6WD (beta 12)
+## Veekmas FG 2428 6WD (beta 13)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -132,7 +132,8 @@ Stödhjulen står på var sin sida om bladet: bakom det i den ände som går fö
 - I/K finjusterar höjden, från -1 till 8 cm. Håller man I förbi 8 cm tar föraren över.
 - U/O och Z/X finjusterar vinkel och sidoläge medan automatiken är på. Sidoläget räknas utåt från mitten och följer med till andra sidan när mittbladet vinklas om.
 - I/K eller M tar över för hand. L slår på eller av automatiken.
-- Bombering och vingar körs för hand.
+- Halvan på strängens sida viks ner upp till 3 grader när maskinen lutar, så att båda ändarna går på rätt höjd. Bomberar man för hand rör automatiken inte halvorna förrän de är tillbaka på noll.
+- Vingarna körs för hand.
 
 ### Betyg
 
