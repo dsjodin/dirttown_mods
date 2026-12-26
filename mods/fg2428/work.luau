@@ -1167,8 +1167,8 @@ function keep.stand(dt)
     keep.rest = quiet and keep.rest + dt or 0
     if keep.rest < 0.5 then return end
     local air = airGap()
-    if not air or air > 0.02 then return end
-    machine.ram("mid_raise"):ask(0, 1)
+    if not air or air > 0.06 then return end               -- givarna visar ofta 2 till 3 cm fast bladet skar
+    if auto then machine.ram("mid_raise"):float() else machine.ram("mid_raise"):ask(0, 1) end
     machine.ram("bank_drive"):ask(0, 1)
     forget(lift)
     forget(tilt)

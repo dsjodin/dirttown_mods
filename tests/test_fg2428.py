@@ -506,6 +506,8 @@ def test_script():
     for ground in (True, False):
         H[0] = .025 if ground else .5; roll(.01, .01); J["crossfall"] = keep_[1] + 2; roll(.001, .01); assert (R["bank_drive"].u == 0) == ground, ("stilla: mittbladet lases i marken men inte uppe", ground, R["bank_drive"].u)
         if ground: assert R["mid_raise"].u == 0
+    H[0], J["crossfall"] = .055, keep_[1]; lev["height_auto"] = 1; roll(.02, .01); assert R["mid_raise"].f and R["bank_drive"].u == 0, "stilla med hojdautomatiken: bladet vilar aven nar givarna visar 3 cm"
+    roll(.1, .5); assert not R["mid_raise"].f, "tar vid nar den rullar igen"; lev["height_auto"] = 0
     H[0], J["crossfall"] = keep_
     J["right_fold"] = 0.0; roll(3); assert down(), "tar vid nar den rullar igen"
     roll(4, -1.0); assert J["rear_lift"] > 29.5, "lyfts vid backning"

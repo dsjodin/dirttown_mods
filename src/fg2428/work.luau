@@ -1288,8 +1288,8 @@ end
 -- Vridet och upplyft blad hanger snett, eftersom dragbalken lyfts kring en led langt fram: 28 grader och startlaget ger
 -- 11 % (foraren, beta 9). Har halls bladets fall mot maskinen: noll, eller det foraren sist stallde med tvarfallet.
 local keep = { wait = 0, rest = 0 }
--- Star hyveln still med bladet i marken lases lyft och tvarfall. Automatiken tryckte annars mot marken, hyveln rullade pa
--- dacken och gav nya fel att ratta: 1,7 Hz utan att dampas, aven nar spridaren var last (dump, beta 28).
+-- Star hyveln still med bladet i marken far bladet vila med sin egen vikt. Hojdautomatiken tryckte annars med 50 till 60 kN,
+-- hyveln rullade pa dacken och gav nya fel att ratta: 1,7 Hz utan att dampas. Med flytlage dog det ut pa 2,5 s (dump, beta 29).
 function keep.stand(dt)
     local v = machine.forward_speed()
     local quiet = finite(v) and math.abs(v) < 0.05 and not pass.phase and machine.lever("blade_float") <= 0.5
@@ -1297,8 +1297,8 @@ function keep.stand(dt)
     keep.rest = quiet and keep.rest + dt or 0
     if keep.rest < 0.5 then return end
     local air = airGap()
-    if not air or air > 0.02 then return end
-    machine.ram("mid_raise"):ask(0, 1)
+    if not air or air > 0.06 then return end               -- givarna visar ofta 2 till 3 cm fast bladet skar
+    if auto then machine.ram("mid_raise"):float() else machine.ram("mid_raise"):ask(0, 1) end
     machine.ram("bank_drive"):ask(0, 1)
     forget(lift)
     forget(tilt)
