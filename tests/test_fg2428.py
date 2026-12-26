@@ -695,8 +695,8 @@ def test_gss_surface():
         rows = [t_ for t_ in logged if t_.startswith("MATT ")]; assert not any("MATT" in t_ for t_ in said); assert len(rows) > 5 and all(re.fullmatch(r"MATT V\S+ H\S+ VIK\S+/\S+ BL\S+/\S+ VAG\S+ NICK\S+ ROLL\S+ VINK\S+/\S+ VING\S+/\S+", t_) and "999" not in t_ for t_ in rows), rows[:3]; print("      " + rows[-1])
         if roll:
             out_ = pts[2 if ring > 0 else 0]; h_ = out_[1] - road(out_[0], out_[2]); fold = q["left_fold" if ring > 0 else "right_fold"]; print("      maskinen lutar %.0f %%: yttre anden %.1f cm over ytan, halvan nervikt %.1f grader (utan: %.1f cm)" % (100 * abs(math.tan(math.radians(roll))), 100 * h_, fold, 100 * (h_ + 1.37 * math.sin(math.radians(fold)))))
-            assert abs(h_ - .02) < .01 and fold > .8, (ring, h_, fold)
-            all_ = [100 * (p[1] - road(p[0], p[2])) for p in pts]; print("      hoger ande, mitten, vanster ande: %s cm over ytan" % " ".join("%.1f" % v for v in all_)); assert max(all_) < (4.8 if abs(roll) < 2 else 8), all_      # i spelet med beta 21: 1, 8 och 5 cm vid 2 %
+            assert abs(h_ - .02) < .01, (ring, h_, fold)
+            all_ = [100 * (p[1] - road(p[0], p[2])) for p in pts]; print("      hoger ande, mitten, vanster ande: %s cm over ytan" % " ".join("%.1f" % v for v in all_)); assert max(all_) < 3.2 and min(all_) > .8, all_      # i spelet med beta 21: 1, 8 och 5 cm vid 2 %. Beta 24: mitten 4,4
         assert abs(q["wing_left"] - (-30 if ring < 0 else 0)) < .5 and abs(q["wing_right"] - (-30 if ring > 0 else 0)) < .5, ("vingen dar gruset ska ut star rak", ring, q["wing_left"], q["wing_right"])
         if crown: assert q["right_fold"] == q["left_fold"] == 3, "bombering for hand ska fa vara"
 

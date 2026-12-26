@@ -755,16 +755,15 @@ local function overCut()
         end
     end
     if not gss.gx then return nil end
-    -- Den yttre halvan viks ner av gssFold. Lyften raknar den som ovikt, annars styr bada samma ande: i beta 21 vek sig
-    -- halvan ner, lyften lyfte lika mycket, och mitten gick 8 cm over ytan sa att gruset rann under (foraren).
-    local outer = not gss.crowned and (gss.log[gss.first].side > 0 and 3 or 1)
+    -- Lyften haller skarets mitt och gssFold var sin ande, sa att skaret blir rakt fast hyveln lutar. En ande raknas i
+    -- lyften forst nar halvan inte kan vikas upp mer. I beta 24 gick mitten 4 cm hogt och det mesta gruset rann under.
     local low, ends = nil, {}
     for i, at in ipairs({ { "gss_r", -1.37 }, { "gss_r", 0 }, { "gss_l", 1.37 } }) do
         local x, y, z = scarp(at[1], at[2])
         local e = y - k.y - gss.gx * (x - k.x) - gss.gz * (z - k.z)
         if not finite(e) then return nil end
         ends[i] = e
-        if i == outer then e = e + 1.37 * math.sin(math.rad(machine.joint(i == 1 and "right_fold" or "left_fold"))) end
+        if i ~= 2 and not gss.crowned then e = e + 1.37 * math.sin(math.rad(5.8 + machine.joint(i == 1 and "right_fold" or "left_fold"))) end
         low = low and math.min(low, e) or e
     end
     gss.right, gss.port = ends[1], ends[3]
@@ -821,14 +820,11 @@ local function gssFold()
     end
     local ref, right, left = gss.log[gss.first], 0, 0
     if ref and gss.down and gss.right then
-        if ref.side > 0 then
-            left = l + math.deg((gss.port - gss.gap) / 1.37)
-        else
-            right = r + math.deg((gss.right - gss.gap) / 1.37)
-        end
+        left = l + math.deg((gss.port - gss.gap) / 1.37)
+        right = r + math.deg((gss.right - gss.gap) / 1.37)
     end
-    toward("fold_r", 3, r, math.max(0, math.min(6.8, right)), 0.08)
-    toward("fold_l", 3, l, math.max(0, math.min(6.8, left)), 0.08)
+    toward("fold_r", 3, r, math.max(-5.8, math.min(6.8, right)), 0.08)
+    toward("fold_l", 3, l, math.max(-5.8, math.min(6.8, left)), 0.08)
 end
 local function rearFollow(dt)
     if machine.pressed("gss_auto") and not tookL then

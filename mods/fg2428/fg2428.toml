@@ -451,7 +451,7 @@ parent = "gss_rail"
 child = "gss_r"
 at = [0, 0.02, -3.72]
 axis = [0, 0, 1]
-min_deg = 0
+min_deg = -6
 max_deg = 7
 start_deg = 0
 
@@ -462,7 +462,7 @@ parent = "gss_rail"
 child = "gss_l"
 at = [0, 0.02, -3.72]
 axis = [0, 0, -1]
-min_deg = 0
+min_deg = -6
 max_deg = 7
 start_deg = 0
 

@@ -39,7 +39,7 @@ Låt spaken stå i **Drive-läge** (orange lampa). I Work-läge blir vippor och 
 | Nedre raden, mitten | 23 | Räta upp tilt och rotor | | Spridarautomatik | |
 | Nedre raden, vänster | 24 | Välj redskap för mätningen | | Centrera ram | |
 
-## Veekmas FG 2428 6WD (beta 24)
+## Veekmas FG 2428 6WD (beta 25)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -136,7 +136,7 @@ Stödhjulen står på var sin sida om bladet: bakom det i den ände som går fö
 - I/K finjusterar höjden, från -1 till 8 cm. Håller man I förbi 8 cm tar föraren över.
 - U/O och Z/X finjusterar vinkel och sidoläge medan automatiken är på. Sidoläget räknas utåt från mitten och följer med till andra sidan när mittbladet vinklas om.
 - I/K eller M tar över för hand. L slår på eller av automatiken.
-- Halvan på strängens sida viks ner upp till 7 grader när maskinen lutar, så att båda ändarna går på rätt höjd. Bomberar man för hand rör automatiken inte halvorna förrän de är tillbaka på noll.
+- Lyften håller skärets mitt på rätt höjd, och halvorna vinklas var för sig (6 grader upp, 7 ner) så att skäret blir rakt även när maskinen lutar. Bomberar man för hand rör automatiken inte halvorna förrän de är tillbaka på noll.
 - Vingen på strängens sida står framåt och samlar in gruset. Den andra ställs rak, så att gruset släpps ut där. De byter roll när mittbladet vinklas om. Kör man dem för hand i extraläget rör automatiken dem inte förrän L slås av och på.
 
 ### Betyg
