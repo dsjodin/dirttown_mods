@@ -660,9 +660,9 @@ end
 -- nuvarande, och lyfts forst nar den kommit fram till dar mittbladet slutade.
 local G = {
     ring = 3.85, lip = 0.10, half = 1.829, pin = 2.5, swivel = -2.52, edge = -3.72,
-    ratio = 0.85, turn = 26, slide = 0.33, over = 0.7, up = 30, gap = 7.7, reach = 0.98, most = 0.08,
+    ratio = 0.85, turn = 26, slide = 0.33, over = 0.6, up = 30, gap = 7.7, reach = 0.98, most = 0.08,
 }
-local gss = { auto = true, gap = 0.03, road = 0, left = 0, trimX = 0, trimA = 0, trimS = 0, side = -1, first = 1, last = 0, log = {} }
+local gss = { auto = true, gap = 0.01, road = 0, left = 0, trimX = 0, trimA = 0, trimS = 0, side = -1, first = 1, last = 0, log = {} }
 gssAuto = function() return gss.auto, gss.auto and gss.down end
 local function clamp(v, lim) return math.max(-lim, math.min(lim, v)) end
 local function gssClear()
@@ -766,10 +766,10 @@ local function gssOff(text)
 end
 local JOINTS = { "swing", "crossfall", "height", "turntable", "traverse", "frame_pin", "wing_left", "wing_right", "rear_lift", "rear_turn", "rear_slide" }
 -- Mittbladet stalls i sidled sa att strangen gar utanfor bakhjulen (utsida 1,28 m). Strangens innerkant hamnar cirka
--- 37 cm innanfor bladets bakre ande (matt i en debug dump), darfor ska den anden ga 1,70 m fran mitten. I beta 9 till 15
+-- 37 cm innanfor bladets bakre ande (matt i en debug dump), darfor ska den anden ga 1,80 m fran mitten. Med 1,70 (beta 17) tog hjulet anda i kanten. I beta 9 till 15
 -- skots bladet 25 cm at andra hallet, hjulet gick pa strangen och maskinen rollade. Y/P flyttar bladet direkt, och
 -- skillnaden mot automatiken sparas i trimS (utat fran strangen), sa att den speglas nar bladet vinklas om.
-local SHIFT_IN, SHIFT_OUT, CLEAR = 0.25, 0.15, 1.70
+local SHIFT_IN, SHIFT_OUT, CLEAR = 0.25, 0.20, 1.80
 local passing = function() return false end
 local function bladeShift(j, angle)
     local c = math.cos(math.rad(angle))

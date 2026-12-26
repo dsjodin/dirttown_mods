@@ -13,7 +13,7 @@ names = [p[0].split(b"\0")[0].decode() for p in parts]
 def work(measure=False):
     """work.luau. Matraden till loggen ar avstangd i testerna av meddelanden"""
     src = open(os.path.join(D, "work.luau")).read(); assert src.count("local MEASURE = true\n") == 1
-    assert src.count("gap = 0.03, road") == 1; src = src.replace("gap = 0.03, road", "gap = 0.02, road")      # testerna ar skrivna for 2 cm
+    assert src.count("gap = 0.01, road") == 1; src = src.replace("gap = 0.01, road", "gap = 0.02, road")      # testerna ar skrivna for 2 cm
     return src if measure else src.replace("local MEASURE = true\n", "local MEASURE = false\n")
 
 
@@ -479,14 +479,14 @@ def test_script():
     roll(5); assert J["rear_lift"] == 30 and R["gss_raise"].u == 0, "uppe under transport"
     a = math.radians(30); assert .72 - .72 * math.cos(a) + (-spec.GZ - 2.74) * math.sin(a) > .5, "minst 50 cm under skaret i transportlage"
     J["height"] = 0.0; roll(6); assert .08 < math.radians(J["rear_lift"]) * .98 < .12, "vantar 10 cm upp tills den nar strangen"; roll(3); assert down() and abs(J["rear_turn"] - 28 * .85) < .3, J
-    a, b = ends(-1); assert abs(a[1]) < .02 and .65 < a[0] - b[0] < 1.05 and -b[0] > 2.35 and J["rear_slide"] < -.3, ("spridaren ska na utanfor strangen", a, b)
-    assert 1.28 + .37 < -a[0] < 1.75 and 2 * 1.829 * math.cos(math.radians(28)) + a[0] > 1.4, ("strangen ska ga utanfor bakhjulen, och den framre anden tacka hjulet pa andra sidan", J["traverse"], a)
+    a, b = ends(-1); assert abs(a[1]) < .02 and .55 < a[0] - b[0] < 1.05 and -b[0] > 2.35 and J["rear_slide"] < -.3, ("spridaren ska na utanfor strangen", a, b)
+    assert 1.28 + .47 < -a[0] < 1.85 and 2 * 1.829 * math.cos(math.radians(28)) + a[0] > 1.3, ("strangen ska ga utanfor bakhjulen, och den framre anden tacka hjulet pa andra sidan", J["traverse"], a)
     J["turntable"] = 30.0; roll(4); assert abs(J["rear_turn"] - 23.8) < .4, "strangen fran forra vinkeln ligger kvar"
-    roll(16); a, b = ends(1); assert abs(J["rear_turn"] + 25.5) < .4 and .65 < b[0] - a[0] < 1.05 and b[0] > 2.35, (J, a, b)
+    roll(16); a, b = ends(1); assert abs(J["rear_turn"] + 25.5) < .4 and .55 < b[0] - a[0] < 1.05 and b[0] > 2.35, (J, a, b)
     # finjusteringen raknas utat och foljer med till andra sidan. I andlaget samlas inget pa hog
     full = J["rear_slide"]; assert full > .29; lev["gss_shift"] = 1; roll(12); lev.clear(); lev["gss_shift"] = -1; roll(4); lev.clear(); roll(1); own = J["rear_slide"]; assert own < full - .08, (full, own)
     J["turntable"] = -30.0; roll(20); assert abs(J["rear_slide"] + own) < .03, (own, J["rear_slide"]); J["turntable"] = 30.0; roll(20); lev["gss_shift"] = 1; roll(4); lev.clear(); roll(1)
-    out = J["traverse"]; a, b = ends(1); assert .05 < out < .15 and abs(a[0] - 1.70) < .02, (out, a); J["turntable"] = 45.0; roll(3); assert abs(J["traverse"] - .15) < .01, ("vid stor vinkel skjuts bladet ut sa langt det far", J["traverse"]); J["turntable"] = 30.0; roll(3)
+    out = J["traverse"]; a, b = ends(1); assert .10 < out < .20 and abs(a[0] - 1.80) < .02, (out, a); J["turntable"] = 45.0; roll(3); assert abs(J["traverse"] - .20) < .01, ("vid stor vinkel skjuts bladet ut sa langt det far", J["traverse"]); J["turntable"] = 30.0; roll(3)
     lev["sideshift"] = 1; go(3); J["traverse"] = -.05; go(); lev.clear(); roll(2); assert abs(J["traverse"] + .05) < .01, "Y/P haller"; J["turntable"] = -30.0; roll(3); assert abs(J["traverse"] - .05) < .01, "och speglas"
     J["turntable"] = 30.0; roll(12); pr.add("gss_auto"); go(); pr.clear(); go(3); pr.add("gss_auto"); go(); pr.clear(); roll(20); assert abs(J["traverse"] - out) < .01, "L aterstaller"
     J["frame_pin"] = 12.0; roll(10); a, b = ends(1); assert b[0] - a[0] > -.1 or abs(J["rear_slide"]) > .32, (a, b); J["frame_pin"] = 0.0
