@@ -112,7 +112,9 @@ end
 local lift = tracker("height", ARM, 0.02)
 -- Egen referens (tangent J): hojden och vagens lutning framat nar man slar pa,
 -- alltsa en tankt linje som laser eller GPS ger. Foljer korstrackan, aven i kurva.
-local GRADE_STEP, HEIGHT_STEP = 0.005, 0.01
+local GRADE_STEP, HEIGHT_STEP = 0.001, 0.01
+local GRADE_FLAT = 0.0025                   -- mindre lutning an sa raknas som plan vag
+local WHEEL, TRACK = 6, 24                  -- framaxeln 6 m framfor nollpunkten, 24 matpunkter med 0,5 m emellan
 local AWAY = 0.35                           -- m: sa langt far marken lamna referensen
 local auto                                  -- "height", "load" eller av
 local level = { age = 0, last = 0 }
@@ -139,10 +141,31 @@ local function travel()
     if math.abs(path.step) > 2 then path.x, path.step = nil, 0 end   -- flyttad maskin
     if not path.x then path.grade = g end
     path.grade = path.grade + (g - path.grade) * math.min(1, math.abs(path.step) / 8)
-    path.edge, path.x, path.y, path.z = e, x, y, z
+    path.edge, path.x, path.y, path.z, path.pitch = e, x, y, z, g
     path.hx, path.hz = hx, hz
 end
 
+-- Vagens lutning ur framhjulens spar de senaste 4 till 12 m. Nicket duger inte: nar bladet skar 3 cm gar bakhjulen i
+-- sparet och framhjulen pa orord yta, sa plan vag sag ut att stiga 0,5 % och bladet lyftes (foraren, beta 13).
+local track = { s = 0 }
+local function trackFront()
+    local last = track[#track]
+    if not path.edge or last and track.s + path.step < last.s - 1 then      -- ingen signal eller backning
+        track = { s = 0 }
+        return
+    end
+    track.s = track.s + path.step
+    if last and track.s - last.s < 0.5 then return end
+    track[#track + 1] = { s = track.s, y = path.y + path.pitch * WHEEL }
+    if #track > TRACK then table.remove(track, 1) end
+end
+local function roadGrade()
+    local n, s, y, ss, sy = #track, 0, 0, 0, 0
+    if n < 9 then return path.grade end
+    for _, p in ipairs(track) do s, y = s + p.s / n, y + p.y / n end
+    for _, p in ipairs(track) do ss, sy = ss + (p.s - s) ^ 2, sy + (p.s - s) * (p.y - y) end
+    return sy / ss
+end
 local function levelOff(text)
     if level.y then say(text) end
     level.y, level.deep = nil, nil
@@ -181,7 +204,8 @@ local function levelError(dt)
     if not level.y then
         if machine.lever("blade_float") > 0.5 then machine.release("blade_float") end
         level.y, level.moved, level.last, level.age = path.edge, 0, 0, 0
-        level.grade = math.floor(path.grade / GRADE_STEP + 0.5) * GRADE_STEP
+        local grade = roadGrade()
+        level.grade = math.abs(grade) < GRADE_FLAT and 0 or math.floor(grade / GRADE_STEP + 0.5) * GRADE_STEP
         level.gap = path.edge - path.y
         blocked.blade_height = lever("blade_height") ~= 0 or nil
         say(string.format("HOJDAUTO PA  LUTNING FRAMAT %+.1f %%", level.grade * 100))
@@ -755,13 +779,13 @@ end
 local function gssFold()
     local r, l = machine.joint("right_fold"), machine.joint("left_fold")
     if not (finite(r) and finite(l)) then return end
-    if gss.crowned == nil then gss.crowned = r > 0.05 and l > 0.05 end
+    if gss.crowned == nil then gss.crowned = r > 0.5 and l > 0.5 end       -- lederna hanger nagot av sin egen vikt
     if not extra and lever("crown") ~= 0 then
         gss.crowned = true
         return
     end
     if gss.crowned then
-        gss.crowned = r > 0.05 or l > 0.05
+        gss.crowned = r > 0.5 or l > 0.5
         return
     end
     local ref, right, left = gss.log[gss.first], 0, 0
@@ -794,7 +818,7 @@ local function rearFollow(dt)
         local before = math.floor(gss.gap * 100 + 0.5)
         gss.gap = math.max(-0.01, gss.gap + nudge * 0.02 * dt)
         local now = math.floor(gss.gap * 100 + 0.5)
-        if now ~= before then say(string.format("GSS HOJD %d CM", now) .. (gss.right and string.format(" (V %.0f H %.0f)", 100 * gss.port, 100 * gss.right) or "")) end
+        if now ~= before then say(string.format("GSS HOJD %d CM", now) .. (gss.right and string.format(" (V %.0f H %.0f VIK %.1f)", 100 * gss.port, 100 * gss.right, math.max(machine.joint("right_fold") or 0, machine.joint("left_fold") or 0)) or "")) end
         nudge = 0
     end
     if math.abs(nudge) > 0.08 or machine.lever("gss_float") > 0.5 then
@@ -1217,6 +1241,7 @@ function step(dt)
     chooseCross()
     levelKey()
     travel()
+    trackFront()
     passKey()
     bendKey()
     local ring = extra and machine.pressed("frame_centre")

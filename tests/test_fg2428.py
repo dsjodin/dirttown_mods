@@ -570,23 +570,26 @@ def test_pass():
         if g.state()[3] < -.02: break
     lev.clear(); go(5); tap("blade_home"); go(300); S["yaw"] = 180.0; go(700); assert abs(q["turntable"] - 45) < 1, (q, said[-3:]); assert any("VANT, ringen till 45" in t for t in said), said[-4:]
 
-def drive_height(bumps, lag=.1, during=None, seconds=16, road=None, said=None):
+def drive_height(bumps, lag=.1, during=None, seconds=16, road=None, said=None, rut=0.0, press=60):
     """hojdautomatiken pa vagig vag i 2 m/s med hela ledkedjan. Ger eggens avstand till skriptets linje i m, och storsta antal anrop per steg"""
     from lupa import LuaRuntime
     src = open(os.path.join(D, "work.luau")).read().replace("local SAY_GAP = 1.1", "local SAY_GAP = 0"); lua = LuaRuntime(attribute_filter=None); pins = {m + "_pin": a for m, at, a in spec.SENSE}
     q = {"height": 1.0, "turntable": -30.0}; T, ask, pr, out = {}, {}, set(), []; way = v = 0.0; vec = lambda a: lua.table_from(dict(zip("xyz", map(float, a))))
     road = road or (lambda z: bumps * math.sin(2 * math.pi * z / 11))
     def place():
-        a, b = (road(way + z) for z in (0, spec.FRONT_Z)); t = math.atan((b - a) / spec.FRONT_Z); c, s = math.cos(t), math.sin(t)
+        a, b = (road(way + z) for z in (0, spec.FRONT_Z)); a -= rut * min(1, way / 3); t = math.atan((b - a) / spec.FRONT_Z); c, s = math.cos(t), math.sin(t)
         W = np.array([[1, 0, 0, 0], [0, c, s, a], [0, -s, c, way], [0, 0, 0, 1.]]); T.clear(); T.update({n: W @ M for n, M in spec_pose({**pins, **q}).items()})
     def body(n): M = T[n]; return lua.table_from({"height": lambda _: float(M[1, 3]), "position": lambda _: vec(M[:3, 3]), "up": lambda _: vec(M[:3, 1]), "forward": lambda _: vec(M[:3, 2])})
     def ram(n): return lua.table_from({"ask": lambda _, u, p: ask.__setitem__(n, u), "float": lambda _: None, "stroke": lambda _: 0.0, "rate": lambda _: .15})
     lua.globals().machine = lua.table_from({"ram": ram, "lever": lambda n: 0.0, "forward_speed": lambda: 2.0, "cut_force": lambda: 3000.0, "pressed": lambda n: n in pr, "release": lambda n: None, "running": lambda: True, "occupied": lambda: True, "toast": lambda t: said.append((i / 60, t)) if said is not None else None, "body": body, "grade": lambda n: None, "joint": lambda n: q.get(n, 0.0)})
     lua.execute("math.clamp = function(x, a, b) return math.max(a, math.min(b, x)) end"); place(); lua.execute(src + "\nfunction line() return level.y end\nmost = 0; function run(dt) local n = 0; debug.sethook(function() n = n + 1 end, 'cr'); step(dt); debug.sethook(); most = math.max(most, n) end"); g = lua.globals()
     for i in range(int(seconds * 60)):
-        way += 2 / 60; pr.clear(); pr.update({"height_auto"} if i == 60 else ()); during and q.update(during(i / 60)); place(); g.run(1 / 60)
+        way += 2 / 60; pr.clear(); pr.update({"height_auto"} if i == press else ()); during and q.update(during(i / 60)); place(); g.run(1 / 60)
         v += (ask.get("mid_raise", 0) * 4.4 - v) / 60 / lag; q["height"] = min(17, max(-7, q["height"] + v / 60)); place(); y = (T["moldboard"] @ (0, 0, spec.BLADE_Z, 1.))[1]
-        if i == 60: gap = y - g.line()
+        if i == press: gap = y - g.line()
+        if rut:
+            if i >= press: out.append(y - road(way + spec.BLADE_Z))
+            continue
         if said is not None: out.append((T["front"][:3, :3].T @ ((T["moldboard"] @ (0, 0, spec.BLADE_Z, 1.)) - T["front"] @ (0, 0, 0, 1.))[:3])[1])      # eggen over hjulens plan
         elif i > 180: out.append(y - g.line() - gap)
     return out, g.most
@@ -596,6 +599,12 @@ def test_height():
     ramp = lambda n, to: lambda t: {n: to * min(1, max(0, (t - 5) / 2))}
     for name, bumps, during in (("vagig vag", .03, None), ("tvarfall till 5 %", 0, ramp("crossfall", 2.86)), ("skarvinkel 5 grader", 0, ramp("pitch", 5.0))):
         out, most = drive_height(bumps, .2, during, 9); worst = 100 * max(map(abs, out)); print("   %s: eggen hogst %.1f cm fran linjen, %d anrop och returer per steg" % (name, worst, most)); assert worst < 1.5 and most < 2000
+
+def test_rut():
+    """bakhjulen gar i sparet som bladet skar, framhjulen pa orord yta. I beta 13 lastes da 0,5 % lutning pa plan vag och bladet lyftes 7 cm pa 15 m"""
+    for grade in (0.0, .02, -.03):
+        said = []; out, _ = drive_height(0, .1, None, 20, lambda z: grade * z, said, rut=.03, press=360); on = [t for _, t in said if "HOJDAUTO PA" in t][0]; drift = 100 * (out[-1] - out[0])
+        print("   3 cm spar, vagen lutar %.0f %%: %s, bladet flyttat %.1f cm pa 28 m" % (100 * grade, on, drift)); assert abs(drift) < 3 and "HOJDAUTO AV" not in " ".join(t for _, t in said), said
 
 def test_hollow():
     """vagen gar 4 % ner och sedan 12 % upp: linjen fortsatter ner i marken. I alfa 36 gravde hyveln fast sig 30 cm under hjulens plan"""
@@ -636,7 +645,7 @@ def test_gss_surface():
     def rot(ax, a): c, s = math.cos(a), math.sin(a); M = np.eye(4); M[:3, :3] = [[c, -s, 0], [s, c, 0], [0, 0, 1.]] if ax == "z" else [[1, 0, 0], [0, c, -s], [0, s, c]]; return M
     for ring, sink, grade, fall, crown, front, bank, roll in ((-28, .20, 0, 0, 0, .8, 0, 0), (-28, 0, 0, 0, 0, 0, 1.15, 1.15), (30, 0, 0, 0, 0, 0, -1.15, -1.15), (-28, 0, 0, 0, 0, 0, -2, 0), (-28, 0, 0, 0, 0, 0, 0, 0), (-28, .12, .06, .04, 0, 0, 0, 0), (30, .15, -.05, -.03, 0, 0, 0, 0), (0, .1, .03, 0, 3, 0, 0, 0)):
         lua = LuaRuntime(attribute_filter=None); rams, lev, said = {}, {}, []; M = {}; way = [0.0]; hist = []
-        q = {n: 0.0 for n, *_ in spec.JOINTS}; q.update(turntable=ring, crossfall=bank, height=3.0, rear_lift=30.0, rear_turn=16.0, right_fold=crown, left_fold=crown)
+        q = {n: 0.0 for n, *_ in spec.JOINTS}; q.update(turntable=ring, crossfall=bank, height=3.0, rear_lift=30.0, rear_turn=16.0, right_fold=crown or .2, left_fold=crown or .2)
         road = lambda x, z: grade * z + fall * x + .03 * math.sin(z / 5)
         vec = lambda a: lua.table_from(dict(zip("xyz", map(float, a)))); w = lambda n, *p: (M[n] @ (*p, 1))[:3]
         def ram(n): r = rams.setdefault(n, Ram()); return lua.table_from({"ask": lambda _, u, p: r.ask(u, p), "float": lambda _: r.float(), "stroke": lambda _: 0.0, "rate": lambda _: .15})
