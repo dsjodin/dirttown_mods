@@ -668,7 +668,7 @@ kind = "axis"
 ends = ["Right end back", "Left end back"]
 key = "Q / E"
 pad = "LB + d-pad left / LB + d-pad right"
-stick = ["right hat left / right hat right", "left button 11 / left button 12", "right button 27 / right button 28"]
+stick = ["right hat left / right hat right", "right button 27 / right button 28"]
 
 [[control]]
 name = "sideshift"

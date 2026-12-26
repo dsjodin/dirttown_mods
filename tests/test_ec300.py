@@ -398,7 +398,7 @@ def test_sticks():
     """varje spakknapp styr en sak, vipporna har en knapp at varje hall, och FarmStick racker for att kora utan tangentbord"""
     use = {}
     for c in doc["control"]:
-        s = c.get("stick", [])
+        s = c.get("stick", []); assert isinstance(s, str) or len(s) in (0, 2), (c["name"], "spelet nekar fler an tva alternativ")
         for row in [s] if isinstance(s, str) else s:
             assert (" / " in row) == (c["kind"] == "axis" and ("button" in row or "hat" in row)), (c["name"], row)
             for k in row.split(" / "): assert k not in use, (k, c["name"], use[k]); use[k] = c["name"]

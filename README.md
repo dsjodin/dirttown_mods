@@ -38,7 +38,7 @@ Låt spaken stå i **Drive-läge** (orange lampa). I Work-läge blir vippor och 
 | Nedre raden, mitten | 23 | Räta upp tilt och rotor | | Spridarautomatik | |
 | Nedre raden, vänster | 24 | Välj redskap för mätningen | | Centrera ram | |
 
-## Veekmas FG 2428 6WD (beta 4)
+## Veekmas FG 2428 6WD (beta 5)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 

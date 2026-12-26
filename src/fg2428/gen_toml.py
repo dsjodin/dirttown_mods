@@ -63,7 +63,7 @@ C("pedal", "Travel", "axis", "W / S", ("Reverse", "Forward"), "-LS y", "-left y"
 C("front_steer", "Front wheel steering", "axis", "A / D", ("Right", "Left"), "-LS x", "-left x")
 C("blade_height", "Moldboard lift (extra: blade tilt)", "axis", "Up / Down", ("Lower", "Raise"), "LB + -RS y", "-right y")
 C("slope", "Cross slope (extra: circle side swing)", "axis", "Left / Right", ("Right end up", "Left end up"), "LB + -RS x", "-right x")
-C("blade_angle", "Circle rotation (extra: front blade turn)", "axis", "Q / E", ("Right end back", "Left end back"), "LB + d-pad left / LB + d-pad right", ("right hat left / right hat right", "left button 11 / left button 12", "right button 27 / right button 28"))
+C("blade_angle", "Circle rotation (extra: front blade turn)", "axis", "Q / E", ("Right end back", "Left end back"), "LB + d-pad left / LB + d-pad right", ("right hat left / right hat right", "right button 27 / right button 28"))
 C("sideshift", "Moldboard sideshift", "axis", "Y / P", ("Right", "Left"), "d-pad left + -RS x", ("right button 1 / right button 2", "right button 29 / right button 30"))
 C("front_height", "Front blade lift (extra: front blade lean)", "axis", "PageUp / PageDown", ("Lower", "Raise"), None, ("right hat up / right hat down", "right button 32 / right button 33"))
 C("extra", "Extra functions", "toggle", "0", None, None, ("right button 5", "right button 31"))
@@ -138,5 +138,5 @@ for p, s, a in (("tandem_l", 1, 1), ("tandem_r", -1, 0)): table("[beam]", part=q
 FRAMES = {"front": 0, "rear": 1}            # samma ordning som [model] frames: rear skrivs som nr 1
 for c in CYLS: table("[cylinder]", base=q(c[0] + "_base"), end=q(c[0] + "_end"), barrel=q(c[0] + "_barrel"), shaft=q(c[0] + "_rod"), barrel_length_m=float(c[5]), pin_axis=c[10])
 open(os.path.join(OUT, "fg2428_rig.toml"), "w").write("\n".join(o).replace("frame = @", "frame = %d" % FRAMES["rear"]) + "\n")
-open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Beta 4"\nversion = 44\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
+open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Beta 5"\nversion = 45\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
 for x in ("work.luau", "render.luau", "cab.luau"): shutil.copy(os.path.join(ROOT, "src", "fg2428", x), OUT)

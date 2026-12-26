@@ -259,6 +259,10 @@ Det kan ändå finnas, så skriv in det här om någon hittar det.
 - **[Spelet]** Alfa 19 är körd i spelet och föraren tyckte att den såg ok ut. Stopptid och gungning efter stopp är inte uppmätta. En F8-dump utan körning visade cirka 1,7 grader när stickan kördes i korta tryck med skopan högt och långt ut, och maskinen var nästan stilla cirka 2,7 s efter sista spakrörelsen.
 - **[Oprövat]** Alfa 19 höjer `stroke_s` från 0,6 till 0,85, samma värde som Workshop-grävaren Cat 6015B. Stoppet från full fart väntas ta cirka 0,85 s och sträckan öka från cirka 0,45 till 0,65 m. Det är osäkert om ändringen behövs. För att backa: sätt `stroke_s=.6` i `src/ec300/gen_toml.py`, höj `VERSION` och bygg om. `brake_rise_s` (0,4) är orört och är nästa värde att prova.
 
+## Spakar
+
+- **[Bekräftat]** `stick` i `[[control]]` är en text eller en lista med exakt två. Med tre nekas modden: `stick must be a string or an array of two strings`.
+
 ## Ljud och slangar
 
 - **[Tolkning]** Raderna nedan är lästa ur spelets egna felmeddelanden och andra moddar (version 8bc760ee0dcf). De är inte provade i våra moddar än, om inget annat står.
