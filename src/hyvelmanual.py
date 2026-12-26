@@ -68,7 +68,7 @@ P2 = """<h1>Flera drag och vanliga jobb</h1>
 <h2>Justera under körning</h2>
 <table><tr><th>Man vill</th><th>Tryck</th><th>Bra att veta</th></tr>
 <tr><td>Skära djupare eller grundare</td><td>{blade_height.1} eller {blade_height.0}</td><td>1 cm per tryck när höjdautomatiken är på</td></tr>
-<tr><td>Sprida tunnare eller tjockare</td><td>{gss_height.1} eller {gss_height.0}</td><td>Håll in, höjden visas som GSS HOJD. Normalt 1 cm. Går att ställa in även innan spridaren har gått ner</td></tr>
+<tr><td>Sprida tunnare eller tjockare</td><td>{gss_height.1} eller {gss_height.0}</td><td>Håll in, höjden visas som GSS HOJD. Normalt 2 cm. Går att ställa in även innan spridaren har gått ner</td></tr>
 <tr><td>Flytta strängen i sidled</td><td>{sideshift}</td><td>Flyttar mittbladet åt vänster eller höger, spridaren följer med</td></tr>
 <tr><td>Flytta spridaren i sidled</td><td>{gss_shift}</td><td>Behövs sällan, den lägger sig själv över strängen</td></tr>
 <tr><td>Ändra bladets vinkel</td><td>{blade_angle}</td><td>Större vinkel flyttar gruset mer i sidled</td></tr></table>"""
@@ -92,7 +92,7 @@ P3 = """<h1>Automatiker, display och felsökning</h1>
 <tr><td>Texten HOJDAUTO AV visas mitt i draget</td><td>Automatiken har släppt, oftast för att marken avviker för mycket från linjen. Ställ in höjden igen och tryck {height_auto}</td></tr>
 <tr><td>Bladet skär djupare på ena sidan</td><td>Titta på FALL. Är vågrätt blad inte på trycker man {0+gss_auto}, samma tryck stänger av det igen. På lutande väg ställer man in lutningen med {slope}</td></tr>
 <tr><td>En ås ligger kvar i ytterkanten</td><td>Skär grundare, eller kör ett drag till över kanten</td></tr>
-<tr><td>Gruset ligger kvar under spridaren</td><td>Håll {gss_height.1} tills GSS HOJD visar 0 CM</td></tr>
+<tr><td>Gruset ligger kvar under spridaren</td><td>Håll {gss_height.1} tills GSS HOJD visar 1 CM</td></tr>
 <tr><td>Spridaren gräver eller drar med sig för mycket</td><td>Håll {gss_height.0} en kort stund i taget tills det slutar. Över 8 cm tar föraren över spridaren</td></tr>
 <tr><td>Spridaren går inte ner</td><td>Den väntar tills den når platsen där bladet började skära. Står det HAND trycker man {gss_auto}</td></tr>
 <tr><td>Bakhjulet kör på strängen</td><td>Skär grundare, eller skjut bladet ut mot strängens sida med {sideshift}</td></tr>

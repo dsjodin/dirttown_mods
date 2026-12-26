@@ -669,7 +669,7 @@ local G = {
     ring = 3.85, lip = 0.10, half = 1.829, pin = 2.5, swivel = -2.52, edge = -3.72,
     ratio = 0.85, turn = 26, slide = 0.33, over = 0.66, up = 30, gap = 7.7, reach = 0.98, most = 0.08,
 }
-local gss = { auto = true, gap = 0.01, road = 0, left = 0, trimX = 0, trimA = 0, trimS = 0, side = -1, first = 1, last = 0, log = {} }
+local gss = { auto = true, gap = 0.02, road = 0, left = 0, trimX = 0, trimA = 0, trimS = 0, side = -1, first = 1, last = 0, log = {} }
 gssAuto = function() return gss.auto, gss.auto and gss.down end
 local function clamp(v, lim) return math.max(-lim, math.min(lim, v)) end
 local function gssClear()
@@ -934,7 +934,7 @@ local function rearFollow(dt)
         if ok and over then goal = math.max(-5, math.min(G.up, j.rear_lift - math.deg((over - gss.gap) / G.reach))) end
         if j.rear_lift <= goal + 1 then gss.down = true end
     end
-    toward("gss_raise", 10, j.rear_lift, goal, 0.1, gss.down and 0.25 or 0.16)
+    toward("gss_raise", 10, j.rear_lift, goal, 0.05)
     return true
 end
 
@@ -1287,7 +1287,22 @@ end
 
 -- Vridet och upplyft blad hanger snett, eftersom dragbalken lyfts kring en led langt fram: 28 grader och startlaget ger
 -- 11 % (foraren, beta 9). Har halls bladets fall mot maskinen: noll, eller det foraren sist stallde med tvarfallet.
-local keep = { wait = 0 }
+local keep = { wait = 0, rest = 0 }
+-- Star hyveln still med bladet i marken lases lyft och tvarfall. Automatiken tryckte annars mot marken, hyveln rullade pa
+-- dacken och gav nya fel att ratta: 1,7 Hz utan att dampas, aven nar spridaren var last (dump, beta 28).
+function keep.stand(dt)
+    local v = machine.forward_speed()
+    local quiet = finite(v) and math.abs(v) < 0.05 and not pass.phase and machine.lever("blade_float") <= 0.5
+        and lever("blade_height") == 0 and lever("slope") == 0
+    keep.rest = quiet and keep.rest + dt or 0
+    if keep.rest < 0.5 then return end
+    local air = airGap()
+    if not air or air > 0.02 then return end
+    machine.ram("mid_raise"):ask(0, 1)
+    machine.ram("bank_drive"):ask(0, 1)
+    forget(lift)
+    forget(tilt)
+end
 local function bladeKeep(dt)
     local now = jointSlope()
     if not finite(now) then return end
@@ -1381,6 +1396,7 @@ function step(dt)
     gradeHold(not extra and not blocked.blade_height and math.abs(lever("blade_height")) > 0.08, dt)
     passRun(dt)
     bladeKeep(dt)
+    keep.stand(dt)
     if not rearFollow(dt) then
         local u = lever("gss_height")
         if floating("gss_float", u) then
