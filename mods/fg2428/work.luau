@@ -627,7 +627,7 @@ end
 -- nuvarande, och lyfts forst nar den kommit fram till dar mittbladet slutade.
 local G = {
     ring = 3.85, lip = 0.10, half = 1.829, pin = 2.5, swivel = -2.52, edge = -3.72,
-    ratio = 0.59, turn = 26, slide = 0.33, over = 0.18, up = 30, gap = 7.7, reach = 0.98, most = 0.08,
+    ratio = 0.59, turn = 26, slide = 0.33, over = 0.60, up = 30, gap = 7.7, reach = 0.98, most = 0.08,
 }
 local gss = { auto = true, gap = 0.02, road = 0, left = 0, trimX = 0, trimA = 0, side = -1, first = 1, last = 0, log = {} }
 gssAuto = function() return gss.auto end

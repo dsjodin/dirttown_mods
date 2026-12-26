@@ -102,7 +102,8 @@ Från FG 2428, som är körd i spelet genom alla versioner. Mätvärden från ma
 - **[Spelet]** Flytläge på lyftcylindern (`float()`) låter spridaren följa marken utan egen höjdreglering. Lyft den vid backning.
 - **[Föraren]** I flytläge var spridaren för lätt: den hoppade och fångade inte upp det lösa gruset (beta 5). Den trycker då bara med sin egen vikt, cirka 4 kN.
 - **[Föraren]** Att hålla den på fast höjd över hjulens plan (beta 6) gick inte heller: i lös jord sjönk bakhjulen och den grävde djupare än mittbladet. Spridaren sitter 3,7 m bakom boggin, så 15 cm sjunkning blir cirka 23 cm vid skäret.
-- **[Simulering]** Beta 7 sparar eggens två ändar i världen längs körsträckan och styr spridarens lägsta punkt mot den ytan, plus 2 cm. När bakhjulen sjunker 15 cm hamnar den 0 till 4 cm över. Cylinderns `relief` är sänkt från 49 600 till 20 000 Nm så att den ger efter. Inte provat i spelet.
+- **[Simulering]** Beta 7 sparar eggens två ändar i världen längs körsträckan och styr spridarens lägsta punkt mot den ytan, plus 2 cm. När bakhjulen sjunker 15 cm hamnar den 0 till 4 cm över. Cylinderns `relief` är sänkt från 49 600 till 20 000 Nm så att den ger efter. I spelet slutade den gräva, men fick knappt något grus.
+- **[Föraren]** Strängen hamnar utanför mittbladets bakre ände. Spridaren siktade bara 18 cm utanför den, så gruset nådde bara yttersta kanten (beta 7). **[Oprövat]** Beta 8 siktar 60 cm utanför.
 - **[Tolkning]** Foton av Mählers GSS-B visar ett stödhjul bakom bladet i den ände som går först och ett framför bladet i den andra. Strängen ligger alltså aldrig i vägen för hjulen.
 
 ### Vändning och ramstyrning

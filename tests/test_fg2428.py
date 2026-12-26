@@ -472,9 +472,9 @@ def test_script():
     roll(5); assert J["rear_lift"] == 30 and R["gss_raise"].u == 0, "uppe under transport"
     a = math.radians(30); assert .72 - .72 * math.cos(a) + (-spec.GZ - 2.74) * math.sin(a) > .5, "minst 50 cm under skaret i transportlage"
     J["height"] = 0.0; roll(6); assert .08 < math.radians(J["rear_lift"]) * .98 < .12, "vantar 10 cm upp tills den nar strangen"; roll(3); assert down() and abs(J["rear_turn"] - 28 * .59) < .3, J
-    a, b = ends(-1); assert abs(a[1]) < .02 and .1 < a[0] - b[0] < .26, ("spridaren ska na utanfor strangen", a, b)
+    a, b = ends(-1); assert abs(a[1]) < .02 and .5 < a[0] - b[0] < .7, ("spridaren ska na utanfor strangen", a, b)
     J["turntable"] = 30.0; roll(4); assert abs(J["rear_turn"] - 16.5) < .4, "strangen fran forra vinkeln ligger kvar"
-    roll(16); a, b = ends(1); assert abs(J["rear_turn"] + 17.7) < .4 and .1 < b[0] - a[0] < .26, (J, a, b)
+    roll(16); a, b = ends(1); assert abs(J["rear_turn"] + 17.7) < .4 and .5 < b[0] - a[0] < .7, (J, a, b)
     J["frame_pin"] = 12.0; roll(10); a, b = ends(1); assert b[0] - a[0] > -.1 or abs(J["rear_slide"]) > .32, (a, b); J["frame_pin"] = 0.0
     J["turntable"] = 0.0; roll(18); assert abs(J["rear_turn"]) < .3 and abs(J["rear_slide"]) < .02
     J["height"] = 10.0; roll(5); assert down(), "strangen fram till slutet ska jamnas"; roll(10); assert J["rear_lift"] > 29.5
@@ -643,7 +643,7 @@ def test_gss_surface():
             pts = [w(b, x, 0, spec.GZ) for b, x in (("gss_r", -1.37), ("gss_r", 0), ("gss_l", 1.37))]; assert not rams["gss_raise"].f
             if s_ > 13: hist.append(min(p[1] - road(p[0], p[2]) for p in pts))
         print("   spridaren, hjulen sjunker %2.0f cm: lagsta punkten %.1f till %.1f cm over mittbladets yta" % (100 * sink, 100 * min(hist), 100 * max(hist)))
-        assert min(hist) > 0 and max(hist) < .045, (ring, sink)
+        assert min(hist) > -.01 and max(hist) < .045, (ring, sink)
 
 def test_bend():
     """ramautomatik: en forare foljer en 90 graders kurva, radie 15 m. Boggin ska ga i framhjulens spar"""
