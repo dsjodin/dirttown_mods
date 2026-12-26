@@ -452,7 +452,7 @@ child = "gss_r"
 at = [0, 0.02, -3.72]
 axis = [0, 0, 1]
 min_deg = 0
-max_deg = 3
+max_deg = 7
 start_deg = 0
 
 [[joint]]
@@ -463,7 +463,7 @@ child = "gss_l"
 at = [0, 0.02, -3.72]
 axis = [0, 0, -1]
 min_deg = 0
-max_deg = 3
+max_deg = 7
 start_deg = 0
 
 [[joint]]
@@ -898,7 +898,7 @@ name = "gss_raise"
 joint = "rear_lift"
 pump = "implement"
 ask = "gss_height.value"
-relief = 40000
+relief = 70000
 damping = 1.1
 rate_deg = 10
 float_relief = 1150
@@ -925,17 +925,17 @@ rate = 0.17
 name = "fold_r"
 joint = "right_fold"
 pump = "implement"
-relief = 24500
+relief = 60000
 damping = 1.1
-rate_deg = 1.25
+rate_deg = 3
 
 [[ram]]
 name = "fold_l"
 joint = "left_fold"
 pump = "implement"
-relief = 24500
+relief = 60000
 damping = 1.1
-rate_deg = 1.25
+rate_deg = 3
 
 [[ram]]
 name = "wing_r"

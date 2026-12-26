@@ -83,8 +83,8 @@ JOINTS = [
     ("rear_turn", "hinge", "rear", "gss_swivel", GS, (0, 1, 0), -26, 26, 16),
     ("rear_lift", "hinge", "gss_swivel", "gss_arm", GA, (1, 0, 0), -6, 34, 30),
     ("rear_slide", "slider", "gss_arm", "gss_rail", (0, .42, GZ - .1), (1, 0, 0), -.33, .33, 0),
-    ("right_fold", "hinge", "gss_rail", "gss_r", (0, .02, GZ), (0, 0, 1), 0, 3, 0),
-    ("left_fold", "hinge", "gss_rail", "gss_l", (0, .02, GZ), (0, 0, -1), 0, 3, 0),
+    ("right_fold", "hinge", "gss_rail", "gss_r", (0, .02, GZ), (0, 0, 1), 0, 7, 0),
+    ("left_fold", "hinge", "gss_rail", "gss_l", (0, .02, GZ), (0, 0, -1), 0, 7, 0),
     ("wing_right", "hinge", "gss_r", "gss_wing_r", (-G_HALF, .20, GZ), (0, 1, 0), 0, G_A1 - G_A0, 0),
     ("wing_left", "hinge", "gss_l", "gss_wing_l", (G_HALF, .20, GZ), (0, -1, 0), 0, G_A1 - G_A0, 0),
 ] + [("show_" + n, "hinge", "rear", "sig_" + n, (x, 1.12, 1.90), (0, 0, 1), -100, 100, 0) for n, x in SIGNALS] + [(n + "_pin", "hinge", "moldboard", n, at, (0, 1, 0), a - .5, a + .5, a) for n, at, a in SENSE]
@@ -109,7 +109,7 @@ CYLS = [
     ("glink", "gss_swivel", (0, 1.13, -2.74), "gss_arm", (0, 1.06, -3.66), .62, .62, 0, .048, .036, (1, 0, 0)),
     ("gswing", "rear", (.40, .66, -2.37), "gss_swivel", (.12, .66, -2.74), .34, .34, 0, .036, .022, (0, 1, 0)),
     ("gshift", "gss_arm", (-.42, .56, -4.00), "gss_rail", (.62, .56, -4.00), .68, .74, .05, .035, .022, (0, 1, 0)),
-    ("gcrown", "gss_r", (-.45, .62, -3.95), "gss_l", (.45, .62, -3.95), .52, .54, 0, .04, .025, (0, 0, 1)),
+    ("gcrown", "gss_r", (-.45, .62, -3.95), "gss_l", (.45, .62, -3.95), .52, .58, 0, .04, .025, (0, 0, 1)),
     ("gwing_r", "gss_r", (-.80, .34, -4.00), "gss_wing_r", wing(-1, .16, .34, -.26), .50, .50, 0, .035, .022, (0, 1, 0)),
     ("gwing_l", "gss_l", (.80, .34, -4.00), "gss_wing_l", wing(1, .16, .34, -.26), .50, .50, 0, .035, .022, (0, 1, 0)),
 ]
