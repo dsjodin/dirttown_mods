@@ -839,12 +839,15 @@ local function rearFollow(dt)
         end
     end
     if not gss.auto then return false end
-    -- Star hyveln still lases spridaren. Rattningen vagde annars hyveln pa dacken, som i sin tur gav nya fel att ratta:
-    -- den gungade utan slut (foraren, beta 27, 0,7 till 1,8 Hz).
+    -- Star hyveln still vilar aven spridaren med sin egen vikt. Last bar den upp hoger sida, bakhjulen dar hade 13 och 2 kN
+    -- och hyveln gungade utan slut (dump, beta 30). Med bade spridare och mittblad i flytlage stod den still.
     if gss.down and math.abs(machine.forward_speed() or 0) < 0.05 and lever("gss_height") == 0 and machine.lever("gss_float") <= 0.5 then
+        gss.rest = (gss.rest or 0) + dt
         for _, id in ipairs({ "gss_raise", "gss_swing", "gss_travel", "fold_r", "fold_l" }) do machine.ram(id):ask(0, 1) end
+        if gss.rest > 0.5 then machine.ram("gss_raise"):float() end
         return true
     end
+    gss.rest = 0
     gssFold()
     -- Nere halls spridaren pa en fast hojd over ytan mittbladet lamnat, och lyftreglaget finjusterar den. I flytlage
     -- tryckte den bara med sin egen vikt, cirka 4 kN, och hoppade over gruset (foraren, beta 5).

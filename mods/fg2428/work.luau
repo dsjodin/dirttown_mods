@@ -749,9 +749,12 @@ local function rearFollow(dt)
     end
     if not gss.auto then return false end
     if gss.down and math.abs(machine.forward_speed() or 0) < 0.05 and lever("gss_height") == 0 and machine.lever("gss_float") <= 0.5 then
+        gss.rest = (gss.rest or 0) + dt
         for _, id in ipairs({ "gss_raise", "gss_swing", "gss_travel", "fold_r", "fold_l" }) do machine.ram(id):ask(0, 1) end
+        if gss.rest > 0.5 then machine.ram("gss_raise"):float() end
         return true
     end
+    gss.rest = 0
     gssFold()
     local nudge = lever("gss_height")
     if math.abs(nudge) > 0.08 and gss.gap + nudge * 0.02 * dt <= G.most then

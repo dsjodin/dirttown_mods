@@ -502,7 +502,7 @@ def test_script():
     J["turntable"] = 0.0; roll(18); assert abs(J["rear_turn"]) < .3 and abs(J["rear_slide"]) < .06
     J["height"] = 10.0; roll(5); assert down(), "strangen fram till slutet ska jamnas"; roll(10); assert J["rear_lift"] > 29.5
     J["height"] = 0.0; roll(9); assert down(), "nere innan strangen nar spridaren, 7,7 m bakom"
-    was = J["rear_lift"]; J["rear_lift"] = was + 2; J["right_fold"] = 1.0; roll(.03, .01); assert J["rear_lift"] == was + 2 and all(R[n_].u == 0 for n_ in ("gss_raise", "gss_swing", "gss_travel", "fold_r", "fold_l")), "stilla: spridaren ska inte gunga"; keep_ = H[0], J["crossfall"]
+    was = J["rear_lift"]; J["rear_lift"] = was + 2; J["right_fold"] = 1.0; roll(.03, .01); assert R["gss_raise"].f and all(R[n_].u == 0 for n_ in ("gss_swing", "gss_travel", "fold_r", "fold_l")), "stilla: spridaren ska vila, inte trycka"; keep_ = H[0], J["crossfall"]
     for ground in (True, False):
         H[0] = .025 if ground else .5; roll(.01, .01); J["crossfall"] = keep_[1] + 2; roll(.001, .01); assert (R["bank_drive"].u == 0) == ground, ("stilla: mittbladet lases i marken men inte uppe", ground, R["bank_drive"].u)
         if ground: assert R["mid_raise"].u == 0
