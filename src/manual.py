@@ -112,10 +112,12 @@ def page():
         h += f'<section><h1>{title}<span>{ver}, alla reglage</span></h1><div class="cols"><div>{table(T, doc)}</div><div><h3 style="margin-top:0">Kom igång</h3><ol><li>Anslut spakarna med handtagen i mittläge.</li><li>Välj vänster- och högerläge i Windows kontrollpanel för spelkontroller.</li><li>Tryck MODE på baksidan tills lampan lyser orange.</li><li>Välj vilken spak som är vänster och höger i spelet.</li></ol><h3>Prova första gången</h3><p>Layouten är inte provad i spelet än. Knappnumren är från Thrustmasters manual. Prova på plan mark med gott om plats:</p><ul>{"".join("<li>%s</li>" % s for s in COMMON + prov)}</ul></div></div></section>'
     return h + "</html>"
 
-if __name__ == "__main__":
+def pdf(html, out):
+    """skriver ut en sida till pdf med Chrome"""
     chrome = next((c for c in sys.argv[1:] + ["/opt/pw-browsers/chromium", r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"] + [shutil.which(n) or "" for n in ("chromium", "google-chrome")] if c and os.path.exists(c)), None); assert chrome, "hittar ingen Chrome"
-    out = os.path.join(ROOT, "docs", "spakmanual.pdf")
     with tempfile.TemporaryDirectory() as d:
-        f = os.path.join(d, "m.html"); open(f, "w", encoding="utf8").write(page())
+        f = os.path.join(d, "m.html"); open(f, "w", encoding="utf8").write(html)
         subprocess.run([chrome, "--headless", "--no-sandbox", "--disable-gpu", "--no-pdf-header-footer", "--user-data-dir=" + os.path.join(d, "p"), "--print-to-pdf=" + out, "file:///" + f.replace("\\", "/").lstrip("/")], check=True, timeout=60, stderr=subprocess.DEVNULL)
     print(out)
+
+if __name__ == "__main__": pdf(page(), os.path.join(ROOT, "docs", "spakmanual.pdf"))

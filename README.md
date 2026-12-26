@@ -11,7 +11,7 @@ Inte provat i spelet än:
 - **FG 2428:** djupgränsen på 20 cm i höjdautomatiken, bomberad väg, och om mittbladet tar i boggihjulen.
 - **EC300:** larvljudet från alfa 29 och flera djupa tag i rad. Tilt, rotor och redskapslås saknar knappar på handkontroll.
 - **FG 2428:** spridarens nya transportläge i beta 3, cirka 59 cm under skäret (34 cm tidigare). Lyften går från 6,6 till 10 grader i sekunden.
-- **FG 2428:** spridaren i beta 20: att den når över strängen, sprider den över hela bredden, inte hoppar och inte gräver.
+- **FG 2428:** ojämn mark, kurvor och dragautomatik i båda riktningarna med höjdautomatiken på. Rak körning på slät mark är provad i beta 20: vid 2 cm skär blev högst 1,7 cm ås kvar.
 - **FG 2428:** stödhjulen i beta 4: att rätt hjul står framför bladet, och att armarna läggs om när spridaren vinklas om.
 - **FG 2428:** körspaken kan vara omvänd på joystick (spaken framåt ger back). Prova sakta första gången.
 - **Båda:** multiplayer och riktiga joystickar, även layouten för SimTask FarmStick i beta 2.
@@ -44,6 +44,8 @@ Låt spaken stå i **Drive-läge** (orange lampa). I Work-läge blir vippor och 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
 **Installera:** kopiera mappen `mods/fg2428` till mappen som visas på spelets MODS-sida och tryck Reload.
+
+**Enkel manual:** [docs/hyvelmanual.pdf](docs/hyvelmanual.pdf), fyra sidor med första draget, vanliga jobb, felsökning och tangentkort. Den skapas med `python src/hyvelmanual.py` och hämtar tangenter och version ur spelfilen. Kör om den när versionen ändras.
 
 ### Reglage
 
