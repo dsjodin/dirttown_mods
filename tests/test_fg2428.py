@@ -181,6 +181,12 @@ def test_lamps():
     for r in [*doc["lamp"], doc["warning_light"], doc["exhaust"]]:
         p = home[r["part"]] + np.array(r["at"]); gap = np.linalg.norm(pts - p, axis=1).min(); assert gap < .16, (r["part"], r["at"], round(float(gap), 2))
 
+def test_size():
+    """spelet nekar modden nar ett skript ar over 64 KB. Beta 23 var 65 972 byte och gick inte att ladda"""
+    for mod_ in ("fg2428", "ec300"):
+        for n in sorted(os.listdir(os.path.join(ROOT, "mods", mod_))):
+            if n.endswith(".luau"): size = os.path.getsize(os.path.join(ROOT, "mods", mod_, n)); print("   %s/%s: %.1f KB" % (mod_, n, size / 1024)); assert size < 63 * 1024, (mod_, n, size)
+
 def test_budget():
     """spelet stoppar hyttskriptet vid 2000 avbrott per bildruta. Alfa 28 hade 2180 anrop och returer och stoppades"""
     from lupa import LuaRuntime

@@ -36,6 +36,7 @@ Varje punkt är märkt:
 
 - **[Spelet]** En maskin får högst **32 tillståndsplatser**. Spelet räknar en per led (två för en av typen `articulation`), två per `[[bogie]]`, en per pendlande `[[axle]]` och en var för `[[road_drive]]` och `[[value]]`. Dolda signalleder räknas också. FG 2428 ligger på exakt 32.
 - **[Spelet]** `cab.luau` får använda **2000 avbrott per bildruta**, annars stoppas hela skriptet. Loggen säger `ran past its budget of 2000 interrupts a cab tick`. Vårt test räknar funktionsanrop och returer, inte loopvarv, så det är bara ett jämförelsetal: 1647 fungerade och 2183 stoppades. Vi ligger på cirka 1060.
+- **[Spelet]** Ett skript får vara högst **64 KB**, annars nekas hela modden: `work.luau is over 64 KB`. FG 2428 beta 23 var 65 972 byte. `gen_toml.py` tar bort kommentarsraderna när den skriver till `mods/`, och `test_size` stoppar vid 63 KB.
 - **[Spelet]** `step` får använda **10 000 avbrott per steg**, annars stoppas hela skriptet: `ran past its budget of 10000 interrupts a step`. Luau räknar loopvarv, anrop och returer. EC300 alfa 17 stoppades så.
 - **[Tolkning]** Räknat i riktig Luau (Rust-paketet `mlua`) tog djupstoppet i alfa 16 upp till 12 400 avbrott, men skriptet stoppades i spelet i ett läge som bara tog cirka 1 700. Kanske räknas flera steg ihop när spelet hackar till och kör ikapp. Ha därför stor marginal: alfa 18 tar som mest cirka 1 100. Loopar inuti loopar över skopans punkter kostar mest.
 - **[Spelet]** `damping.angular` får vara **högst 2** (`is outside 0..2`).

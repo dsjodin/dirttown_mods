@@ -1,7 +1,4 @@
--- FG 2428: manuell hydraulik, flytlage, hojd-, tryck- och tvarfallsautomatik pa mittbladet,
--- och en spridare som foljer mittbladet.
--- Extralaget (tangent 0) later samma reglage kora fler cylindrar.
---                 vanligt lage     extralage
+-- Skapad av src/fg2428/gen_toml.py. Kommentarerna finns i src/fg2428/work.luau.
 local shared = {
     { "blade_height", { "mid_raise" }, { "mid_tilt" } },
     { "slope", { "bank_drive" }, { "mid_swing" } },
@@ -22,8 +19,6 @@ local function lever(name)
     return math.max(-1, math.min(1, v))
 end
 
--- Spelet kastar meddelanden som kommer inom 1 s fran forra. De som ryms sparas i ko,
--- och ett nytt av samma slag ersatter det gamla.
 local SAY_GAP = 1.1
 local queue = { wait = 0 }
 local function talk(dt)
@@ -45,7 +40,6 @@ local function say(text)
     talk(0)
 end
 
--- Ett reglage som halls nar laget byts gor inget forran det har slappts.
 local function layer()
     local now = machine.lever("extra") > 0.5
     if now ~= extra then
@@ -62,7 +56,6 @@ local function drive(rams, u)
     end
 end
 
--- Flytlage slapps sa fort foraren ror lyftreglaget.
 local function floating(toggle, u)
     if machine.lever(toggle) <= 0.5 then return false end
     if math.abs(u) > 0.08 then
@@ -72,16 +65,10 @@ local function floating(toggle, u)
     return true
 end
 
--- Hojdautomatik. Felet ar i meter, plus = bladet ar for lagt. Referensen ar egen (J)
--- eller spelets markpinnar.
--- 12 per meter ger lugn reglering: hela felet tas ut pa drygt en halv sekund.
--- Maskinens gungning mats som felets andring minus bladets egen rorelse, och
--- korrigeras innan den har blivit ett hojdfel.
 local GAIN, BAND = 12, 0.004
 local ARM = 2.05                            -- m fran dragbalkens kula till eggen
 local FULL = math.rad(4.4) * ARM            -- m/s vid fullt utslag (rate_deg i mid_raise)
 local holding = false
--- scale: hur mycket matvardet andras per radian i leden. jump: storre sprang per tick ar en ny referens.
 local function tracker(joint, scale, jump)
     return { joint = joint, scale = scale, jump = jump, rate = 0 }
 end
@@ -103,15 +90,12 @@ local function swayRate(t, e, dt)
     t.e, t.a = e, a
     return t.rate
 end
--- Ventillage: felet ganger gain plus kompensation for maskinens gungning.
 local function valve(t, e, gain, band, full, dt)
     local lead = 0.8 * swayRate(t, e, dt) / full
     if math.abs(lead) < 0.03 then lead = 0 end
     return math.max(-1, math.min(1, (math.abs(e) < band and 0 or gain * e) + lead))
 end
 local lift = tracker("height", ARM, 0.02)
--- Egen referens (tangent J): hojden och vagens lutning framat nar man slar pa,
--- alltsa en tankt linje som laser eller GPS ger. Foljer korstrackan, aven i kurva.
 local HEIGHT_STEP = 0.01
 local GRADE_FLAT = 0.01                     -- mindre nick an sa raknas som plan vag tills framhjulens spar ar langt nog
 local EDGE_AHEAD = 3.95                      -- m: eggen framfor nollpunkten
@@ -121,8 +105,6 @@ local auto                                  -- "height", "load" eller av
 local level = { age = 0, last = 0 }
 local path = {}
 
--- position() ger maskinens nollpunkt sa som den foljer med kroppen. For bladet ligger den 4 m bakom eggen, men for
--- markgivarna ligger den i eggens ander (se SENSE i spec.py). Mitt emellan dem ar mitten av eggen.
 local function place()
     local edge = (machine.body("sense_l"):position().y + machine.body("sense_r"):position().y) / 2
     local front = machine.body("front")
@@ -130,7 +112,6 @@ local function place()
     local n = math.sqrt(f.x * f.x + f.z * f.z)
     return edge, p.x, p.y, p.z, f.x / n, f.z / n, f.y / n
 end
--- Medellutning over de senaste cirka 8 m, sa att en grop vid start inte blir referens.
 local function travel()
     local ok, e, x, y, z, hx, hz, g
     if pcall then ok, e, x, y, z, hx, hz, g = pcall(place) end
@@ -147,8 +128,6 @@ local function travel()
     path.hx, path.hz = hx, hz
 end
 
--- Vagens lutning ur framhjulens spar de senaste 4 till 10 m. Nicket duger inte: nar bladet skar 3 cm gar bakhjulen i
--- sparet och framhjulen pa orord yta, sa plan vag sag ut att stiga 0,5 % och bladet lyftes (foraren, beta 13).
 local track = { s = 0 }
 local function fitTrack()
     local n, s, y, ss, sy = #track, 0, 0, 0, 0
@@ -168,8 +147,6 @@ local function trackFront()
     if last and track.s - last.s < 0.5 then return end
     track[#track + 1] = { s = track.s, y = path.y + path.pitch * WHEEL }
     if #track > TRACK then table.remove(track, 1) end
-    -- Medellutningen galler sparets mitt, som ligger upp till 3 m bakom eggen. I beta 20 grovde bladet darfor 9 cm uppfor
-    -- backen och hangde i luften efter kronet (foraren, banan gupp). Hojden far med det vagen har andrat sig dar emellan.
     local old = track.fit
     track.fit = fitTrack()
     if old then track.lead = (track.lead or 0) + (track.fit - old) * math.max(0, track.s - WHEEL + EDGE_AHEAD - track.mid) end
@@ -182,7 +159,6 @@ local function levelOff(text)
     level.y, level.deep = nil, nil
     auto = nil
 end
--- Ett steg per tryck, upprepas nar reglaget halls kvar.
 local function tap(t, u, dt)
     local dir = u > 0.3 and 1 or u < -0.3 and -1 or 0
     t.age = dir == t.last and t.age + dt or 0
@@ -191,7 +167,6 @@ local function tap(t, u, dt)
     t.last = dir
     return hit and dir or 0
 end
--- Upp/Ner flyttar referensen 1 cm per tryck.
 local function levelStep(u, dt)
     local dir = tap(level, u, dt)
     if dir == 0 then return end
@@ -200,7 +175,6 @@ local function levelStep(u, dt)
 end
 local LOAD_HOLLOW = -0.20                               -- m under hjulens plan: ga aldrig djupare
 local bladeLow
--- Ger hojdfelet mot den egna referensen, eller nil nar automatiken ar av.
 local function levelError(dt)
     if auto ~= "height" then
         if level.y then say("HOJDAUTO AV") end
@@ -223,8 +197,6 @@ local function levelError(dt)
         levelOff("HOJDAUTO AV: flytlage")
         return nil
     end
-    -- Linjen foljer vagen framfor bladet hela tiden. Till och med beta 16 lastes lutningen vid trycket, och ett fel pa
-    -- 0,5 % lyfte bladet 12 cm pa 24 m (foraren). Medelvardet over 10 m jamnar fortfarande ut gropar och vagor.
     level.grade = roadGrade()
     level.y = level.y + path.step * level.grade + (track.lead or 0)
     track.lead = 0
@@ -233,8 +205,6 @@ local function levelError(dt)
         levelOff("HOJDAUTO AV: marken lamnar referensen, tryck J igen")
         return nil
     end
-    -- Vander marken uppat fortsatter linjen ner i den, och AWAY marks forst nar boggin kommer dit 4 m senare.
-    -- Bladet gar darfor aldrig djupare an LOAD_HOLLOW, och efter en halv sekund dar slapper automatiken.
     local e, low = level.y - path.edge, bladeLow()
     if low and low < LOAD_HOLLOW and e < 0 then
         level.deep = (level.deep or 0) + dt
@@ -248,11 +218,6 @@ local function levelError(dt)
     return e
 end
 
--- Konstanttryck (0 och J). Spelet ger skarkraften i newton: tyngre an malet lyfter
--- bladet, lattare sanker det. Forhallandet mellan kraft och djup varierar med marken,
--- darfor regleras pa felet i procent av malet och med lag fart i cylindern.
--- I spelet kommer kraften i stotar (topparna ar ungefar dubbla medelvardet) och ligger
--- pa 3-5 kN nar hela eggen skar. Hogre forstarkning ger bara mer pumpande.
 local LOAD_GAIN, LOAD_BAND = 0.18, 0.15
 local LOAD_DROP = -0.25                                 -- sankning nar bladet tappat marken
 local LOAD_MIN, LOAD_MAX = 1, 99                        -- kN, under 1 slapar bara ett horn
@@ -270,7 +235,6 @@ local function loadOff(text)
     auto = nil
 end
 local function readLoad(v, dt)
-    -- Stillastaende blad ger inget anvandbart varde.
     if v < 0.1 then return true end
     local ok, f
     if pcall then ok, f = pcall(function() return machine.cut_force() end) end
@@ -281,16 +245,11 @@ local function readLoad(v, dt)
     load.shown = load.shown and load.shown + (f - load.shown) * math.min(1, dt / 0.6) or f
     return true
 end
--- Luften under bladet: den ande som ligger narmast marken. Givarna sitter i eggens andar och ser ytan bladet nyss har
--- skurit, sa de duger till att veta om bladet hanger i luften men inte som djupreferens. Da kryper bladet nerat.
 local function airGap()
     local a, b = endGround("left"), endGround("right")
     if not (a or b) then return nil end
     return math.min(a or b, b or a) - EDGE, a ~= nil and b ~= nil
 end
--- Djupet raknas darfor fran hjulens plan. Har bladet hangt fritt en halv meter flyttas referensen till marken under det
--- (svackor). Det sager inget om ifall marken ar hyvlad forut. Darfor far bladet skara LOAD_BITE dar bara en gang, och
--- sedan forst nar kraften har kommit tillbaka. Annars laggs det bara mot ytan. Bada givarna maste svara.
 local function readGround(v, dt)
     local low, air, both = bladeLow(), airGap()
     load.above = low and (load.above and load.above + (low - load.above) * math.min(1, dt / 0.25) or low)
@@ -307,14 +266,11 @@ local function readGround(v, dt)
         load.moved, load.proved = false, false
     end
 end
--- Sant nar bladet inte far sankas mer.
 local function tooDeep()
     local low = bladeLow()
     if not low or low < LOAD_HOLLOW then return true end
     return load.ground ~= nil and low < load.ground - LOAD_DIG
 end
--- Vilka andra redskap ar nere? cut_force ser ut att rakna in alla skarande redskap pa maskinen.
--- Olika granser ner och upp, sa att ett gupp inte raknas som att redskapet lyfts.
 local low_ = {}
 local function toolsNow()
     local front, rear = machine.joint("front_lift"), machine.joint("rear_lift")
@@ -323,7 +279,6 @@ local function toolsNow()
     low_.rear = down or finite(rear) and rear < (low_.rear and 8 or 5.5)
     return (low_.front and "+FRONT" or "") .. (low_.rear and "+GSS" or "")
 end
--- Ger sant nar uppsattningen just har andrats, efter en halv sekund i nytt lage.
 local function toolsChanged(dt)
     local now = toolsNow()
     if load.tools == nil or now == load.tools then
@@ -335,11 +290,8 @@ local function toolsChanged(dt)
     load.tools, load.settle = now, 0
     return true
 end
--- J valjer hojdautomatik, J i extralaget konstanttryck. De delar cylindrar, sa bara en ar pa.
--- Trycket haller aven tvarfallet: hanger bladet pa ett horn blir kraften nastan noll.
 local function chooseCross()
     if machine.pressed("slope_auto") and not extra then cross.on, cross.mine = not cross.on, nil end
-    -- Aven hojdautomatiken: annars skar bladet djupare pa ena sidan, hjulen foljde efter och felet vaxte (foraren, beta 11).
     if auto and not load.paired then
         load.paired = true
         if not cross.on then cross.on, cross.mine = true, true end
@@ -357,7 +309,6 @@ local function chooseLift()
         auto = not auto and "height" or nil
     end
 end
--- Matrad for skarkraften (prov med ett redskap nere at gangen). Visas bara med spridaren i HAND och all annan automatik av.
 local probe = { time = 0, sum = 0, top = 0 }
 local function probeForce(v, dt)
     if gssAuto() or auto or cross.on or v < 0.15 then
@@ -373,7 +324,6 @@ local function probeForce(v, dt)
         probe.time, probe.sum, probe.top = 0, 0, 0
     end
 end
--- Sant sa lange konstanttrycket styr lyften.
 local function loadHold(dt)
     local v = machine.forward_speed()
     if not finite(v) then v = 0 end
@@ -406,10 +356,8 @@ local function loadHold(dt)
     end
     readGround(v, dt)
     if toolsChanged(dt) and load.target then load.renew, load.sum = 0, 0 end
-    -- Malet ar alltid en uppmatt kraft. Tills bladet skar kors lyften for hand.
     local by = not extra and not blocked.blade_height and lever("blade_height") or 0
     if load.wait then
-        -- Medelkraften over 2,5 s: kraften kommer och gar aven nar bladet skar.
         if v < 0.15 or by ~= 0 or not load.time then load.time, load.sum = 0, 0 end
         load.time, load.sum = load.time + dt, load.sum + (load.raw or 0) * dt
         if load.preset and v >= 0.15 then               -- dragautomatiken: samma mal som forra draget
@@ -429,7 +377,6 @@ local function loadHold(dt)
         if load.keep and load.keep ~= load.tools then load.renew, load.sum = 0, 0 else load.keep = nil end
         say("KONSTANTTRYCK " .. kn(load.target))
     end
-    -- Kort tryck andrar malet. Halls lyften inne tar foraren over bladet.
     load.held = by ~= 0 and (load.held or 0) + dt or 0
     if load.held > 0.5 then
         load.held = 0
@@ -437,7 +384,6 @@ local function loadHold(dt)
         machine.ram("mid_raise"):ask(by, 1)
         return true
     end
-    -- Ner = hardare mot marken, som nar man kor bladet for hand.
     local dir = tap(load, by, dt)
     if dir ~= 0 then
         load.renew, load.keep = nil, nil
@@ -447,7 +393,6 @@ local function loadHold(dt)
     end
     load.moving = v >= 0.15
     local u = 0
-    -- Haller djupet: anvands i lost grus, och medan malet mats om for att spridaren eller frontbladet gatt ner eller upp.
     local function keepDepth()
         if not (load.ground and load.above) then return 0 end
         local off = load.ground - load.above
@@ -471,10 +416,8 @@ local function loadHold(dt)
     elseif load.moving and load.force then
         local e = load.force / load.target - 1
         if math.abs(e) > LOAD_BAND then u = load.shown < 0.3 * load.target and LOAD_DROP or math.min(0.35, LOAD_GAIN * e) end
-        -- Lost grus ger ingen kraft: hall da djupet fran nar malet lastes i stallet for att grava.
         load.loose = load.shown < 0.3 * load.target and load.ground ~= nil and load.above ~= nil
         if load.loose then u = keepDepth() end
-        -- Den snabba signalen: den utjamnade drojer sig kvar fran fore kanten.
         if not load.air and load.force >= 0.3 * load.target then load.proved = true end
         load.deep = u < 0 and tooDeep()
         if load.deep then u = 0 end
@@ -520,10 +463,6 @@ local function gradeHold(manual, dt)
     machine.ram("mid_raise"):ask(valve(lift, e, GAIN, BAND, FULL, dt), 1)
 end
 
--- Tvarfallsautomatik (tangent 9): haller vagens lutning i sidled, inte bladets.
--- Med snedstallt blad och uppforsbacke ar det inte samma sak: ytan spanns upp av
--- eggen och fardriktningen, och lutningen tas vinkelratt mot fardriktningen.
--- Plus = vanster sida hogst.
 local CROSS_FULL = math.rad(3.3)            -- rate_deg i bank_drive
 local CROSS_STEP, CROSS_MAX = 0.005, 0.08
 local tilt = tracker("crossfall", 1, 0.004)
@@ -540,7 +479,6 @@ local function bodySlope()
     local left = { x = u.y * f.z - u.z * f.y, y = u.z * f.x - u.x * f.z, z = u.x * f.y - u.y * f.x }
     return across(left, machine.body("front"):forward())
 end
--- Reserv om spelet inte ger kropparnas lage: tvarfall mot ramen, ur ledvinklarna.
 local function jointSlope()
     local a, b = machine.joint("turntable"), machine.joint("crossfall")
     local c, h = machine.joint("swing"), machine.joint("height")
@@ -560,7 +498,6 @@ local function slopeNow()
     if finite(v) and math.abs(v) < 0.5 then return v, true end
     return nil
 end
--- Vagratt blad (0 och sedan L): tvarfallsautomatiken med malet noll, hur maskinen an lutar.
 local tookL = false                                      -- extralaget hinner slappas innan spridaren laser samma tangent
 local function levelKey()
     tookL = extra and machine.pressed("gss_auto")
@@ -587,7 +524,6 @@ local function crossOff(text)
     end
     forget(tilt)
 end
--- Vanster/Hoger andrar det onskade tvarfallet i steg i stallet for att kora cylindern.
 local function crossStep(u, dt)
     local dir = u > 0.3 and 1 or u < -0.3 and -1 or 0
     cross.age = dir == cross.last and cross.age + dt or 0
@@ -621,7 +557,6 @@ local function crossHold(dt)
         return
     end
     crossOff("TVARFALLSAUTO AV")
-    -- Spelets egen lasning (H): folj aven referensens tvarfall.
     local hold = machine.grade("survey")
     if hold == nil or not hold:engaged() or not hold:locked() then return end
     if not extra and not blocked.slope and math.abs(lever("slope")) > 0.08 then
@@ -633,7 +568,6 @@ local function crossHold(dt)
     machine.ram("bank_drive"):ask(math.abs(c) < 0.002 and 0 or math.max(-1, math.min(1, -36 * c)), 1)
 end
 
--- Home och End: kor en led till noll. Nytt tryck eller handpaverkan avbryter.
 local homing = {
     bend = { band = 0.003, by = { "frame_bend" } },
     mid_swivel = { band = 0.003, by = { "blade_angle" } },
@@ -661,10 +595,6 @@ local function home(id, dt)
     return true
 end
 
--- Spridarautomatik (pa fran start, tangent L). Nar mittbladet skar och maskinen rullar
--- framat gar spridaren ner i flytlage, vinklas at motsatt hall och laggs over strangen
--- som mittbladet lamnat. Den foljer det blad som passerade samma stalle, inte det
--- nuvarande, och lyfts forst nar den kommit fram till dar mittbladet slutade.
 local G = {
     ring = 3.85, lip = 0.10, half = 1.829, pin = 2.5, swivel = -2.52, edge = -3.72,
     ratio = 0.85, turn = 26, slide = 0.33, over = 0.66, up = 30, gap = 7.7, reach = 0.98, most = 0.08,
@@ -680,7 +610,6 @@ local function toward(id, rate, actual, target, band)
     local e = target - actual
     machine.ram(id):ask(math.abs(e) <= band and 0 or clamp(e / (rate * 0.16), 1), 1)
 end
--- Mittbladets ena ande: lage i sidled och hojd over hjulens plan.
 local function bladeEnd(j, sign)
     local s, b, h = math.rad(j.swing), math.rad(j.crossfall), math.rad(j.height)
     local a = math.rad(j.turntable) - s
@@ -716,16 +645,12 @@ local function gssTarget(ref, j)
     local mid = (ref.middle - base) / math.cos(a)
     return turn, clamp(outer * w + mid * (1 - w) + ref.side * gss.trimX, G.slide)
 end
--- Ytan som mittbladet lamnade: eggens tva andar i varlden sparas langs korstrackan. Spridaren styrs mot den och inte
--- mot hjulens plan. I beta 6 sjonk bakhjulen i los jord, hyveln lutade bakat och spridaren gravde ner sig (foraren).
 local function edgeEnds()
     local a, b = machine.body("sense_l"):position(), machine.body("sense_r"):position()
     local e = { lx = a.x, ly = a.y, lz = a.z, rx = b.x, ry = b.y, rz = b.z }
     for _, v in pairs(e) do
         if not finite(v) then return nil end
     end
-    -- En ande i luften lamnar marken under sig, inte eggens linje. Med lutande blad raknade spridaren annars med
-    -- 20 cm for hog yta pa strangens sida och gick over den (foraren, beta 9). Jamnas ut over cirka 30 cm vag.
     for key, name in pairs({ ly = "left", ry = "right" }) do
         local air = math.max(0, endGround(name) or 0)
         gss[key] = gss[key] and gss[key] + 0.3 * (air - gss[key]) or air
@@ -739,12 +664,9 @@ local function scarp(name, x)                             -- punkt pa spridarens
     local p, u, f = body:position(), body:up(), body:forward()
     return p.x + (u.y * f.z - u.z * f.y) * x + f.x * G.edge, p.y + (u.z * f.x - u.x * f.z) * x + f.y * G.edge, p.z + (u.x * f.y - u.y * f.x) * x + f.z * G.edge
 end
--- Hur hogt spridaren gar over ytan, eller nil nar laget inte gar att lasa. Spridaren kan inte luta i sidled,
--- sa star maskinen snett gar ena anden hogre. Andarnas hojd visas nar foraren andrar hojden.
 local function overCut()
     local k = gss.log[gss.first].cut
     if not k then return nil end
-    -- Ytans lutning: tvars ur eggens andar, langs ur ett lage langre fram.
     for i = math.min(gss.first + 20, gss.last), gss.first + 8, -1 do
         local far = gss.log[i].cut
         if far then
@@ -755,8 +677,6 @@ local function overCut()
         end
     end
     if not gss.gx then return nil end
-    -- Den yttre halvan viks ner av gssFold. Lyften raknar den som ovikt, annars styr bada samma ande: i beta 21 vek sig
-    -- halvan ner, lyften lyfte lika mycket, och mitten gick 8 cm over ytan sa att gruset rann under (foraren).
     local outer = not gss.crowned and (gss.log[gss.first].side > 0 and 3 or 1)
     local low, ends = nil, {}
     for i, at in ipairs({ { "gss_r", -1.37 }, { "gss_r", 0 }, { "gss_l", 1.37 } }) do
@@ -776,10 +696,6 @@ local function gssOff(text)
     say(text)
 end
 local JOINTS = { "swing", "crossfall", "height", "turntable", "traverse", "frame_pin", "wing_left", "wing_right", "rear_lift", "rear_turn", "rear_slide" }
--- Mittbladet stalls i sidled sa att strangen gar utanfor bakhjulen (utsida 1,28 m). Strangens innerkant hamnar cirka
--- 37 cm innanfor bladets bakre ande (matt i en debug dump), darfor ska den anden ga 1,74 m fran mitten. Med 1,70 (beta 17) tog hjulet i kanten, med 1,80 (beta 19) kom strangen utanfor spridaren. I beta 9 till 15
--- skots bladet 25 cm at andra hallet, hjulet gick pa strangen och maskinen rollade. Y/P flyttar bladet direkt, och
--- skillnaden mot automatiken sparas i trimS (utat fran strangen), sa att den speglas nar bladet vinklas om.
 local SHIFT_IN, SHIFT_OUT, CLEAR = 0.25, 0.20, 1.74
 local passing = function() return false end
 local function bladeShift(j, angle)
@@ -792,11 +708,6 @@ local function bladeShift(j, angle)
         toward("mid_slide", 0.235, j.traverse, clamp(-gss.side * (own + gss.trimS), 0.55), 0.004)
     end
 end
--- Star maskinen snett gick den yttre anden 6 cm over ytan med malet 3, och strangen blev liggande dar som en as
--- (foraren, beta 12). Halvan pa strangens sida viks darfor ner med bomberingsleden tills aven den gar pa ratt hojd.
--- Har foraren bomberat for hand ror automatiken inte lederna forran de ar tillbaka pa noll.
--- Vingen pa strangens sida star framat och samlar in gruset. Den andra stalls rak, annars blir den en ficka som haller
--- kvar det som ska ut (foraren, beta 22). Kor foraren vingarna sjalv ror automatiken dem inte forran L slas av och pa.
 function gss.wings(ref)
     if extra and lever("crown") ~= 0 then gss.winged = true end
     if gss.winged or not (ref and gss.down) then return end
@@ -842,8 +753,6 @@ local function rearFollow(dt)
     end
     if not gss.auto then return false end
     gssFold()
-    -- Nere halls spridaren pa en fast hojd over ytan mittbladet lamnat, och lyftreglaget finjusterar den. I flytlage
-    -- tryckte den bara med sin egen vikt, cirka 4 kN, och hoppade over gruset (foraren, beta 5).
     local nudge = lever("gss_height")
     if gss.down and math.abs(nudge) > 0.08 and gss.gap + nudge * 0.02 * dt <= G.most then
         local before = math.floor(gss.gap * 100 + 0.5)
@@ -865,9 +774,6 @@ local function rearFollow(dt)
         end
     end
     if not finite(v) then return false end
-    -- Reglagen finjusterar i auto i stallet for att kora cylindern direkt.
-    -- trimX raknas utat, mot strangen, sa att den foljer med nar bladet vinklas om. Star skenan i sitt andlage
-    -- vaxer den inte, annars maste foraren kora tillbaka lika lange innan nagot hander.
     local ref, shift = gss.log[gss.first], lever("gss_shift")
     if shift * j.rear_slide < 0 or math.abs(j.rear_slide) < G.slide - 0.01 then
         gss.trimX = clamp(gss.trimX + shift * (ref and ref.side or gss.side) * 0.08 * dt, 2 * G.slide)
@@ -880,8 +786,6 @@ local function rearFollow(dt)
     if angle > 2 then gss.side = 1 elseif angle < -2 then gss.side = -1 end
     bladeShift(j, angle)
     local low, held = math.min(yl, yr), busy.mid_raise or holding or machine.lever("blade_float") > 0.5
-    -- Givarna i eggens andar ser marken dar. Hojden over hjulens plan duger bara som reserv,
-    -- eftersom hjulen kan sjunka i lost grus. Oprovat i spelet.
     local air = airGap()
     if air then
         if air < 0.03 then gss.cut = true elseif air > 0.10 then gss.cut = false end
@@ -911,7 +815,6 @@ local function rearFollow(dt)
         machine.ram("gss_travel"):ask(0, 1)
         return true
     end
-    -- Lite forvarning, sa att cylindrarna hinner fram i tid.
     local at = gss.road + math.min(0.5, v * 0.25) - G.gap
     while gss.first < gss.last and gss.log[gss.first + 1].road <= at do
         gss.log[gss.first] = nil
@@ -921,7 +824,6 @@ local function rearFollow(dt)
     gss.want = turn
     toward("gss_swing", 8, j.rear_turn, turn, 0.12)
     toward("gss_travel", 0.17, j.rear_slide, slide, 0.003)
-    -- Fram till dar mittbladet borjade skara vantar spridaren 10 cm over hjulens plan.
     local goal = math.deg(0.10 / G.reach)
     if at >= gss.log[gss.first].road - 0.2 then
         local ok, over = pcall(overCut)
@@ -933,8 +835,6 @@ local function rearFollow(dt)
     return true
 end
 
--- Forardisplayen. Skripten delar inga variabler, sa vardena skickas som vinklar
--- pa sma dolda leder som render.luau laser av. Avrundas har, en gang.
 local function send(name, target)
     local value = machine.joint("show_" .. name)
     if not finite(value) then return end
@@ -942,13 +842,10 @@ local function send(name, target)
     machine.ram("send_" .. name):ask(math.abs(e) < 0.05 and 0 or math.max(-1, math.min(1, e / 4)), 1)
 end
 local function round(v) return math.floor(v + 0.5) end
--- Kraft som en grad per steg: 0,0-9,9 kN i tiondelar, sedan 10-99 i hela.
 local function scale(f)
     f = neat(math.min(99, f))
     return (f < 10 and round(f * 10) or 90 + f) - 95
 end
--- Eggens hojd over marken under varje ande. Givarnas matpunkt ligger i eggen, se SENSE i spec.py.
--- Saknas vardet galler marken vid hjulen.
 local gap = {}
 local SENSOR = { left = "sense_l", right = "sense_r" }
 endGround = function(name)
@@ -956,7 +853,6 @@ endGround = function(name)
     local ok, h = pcall(function() return machine.body(SENSOR[name]):height() end)
     return ok and finite(h) and math.abs(h) < 3 and h or nil
 end
--- Matrad till dirttown.log varannan sekund under korning med spridaren nere, for felsokning. false stanger av.
 local MEASURE = true
 local measure = { wait = 0 }
 local function measureLog(dt)
@@ -1001,8 +897,6 @@ local function display(live, dt)
     end
 end
 
--- Betyg var femtonde meter och nar en automatik stangs av: hur stor del av tiden lag
--- vardet nara malet? De forsta tva sekunderna efter start eller nytt mal raknas inte.
 local scores = { load = {}, height = {}, cross = {} }
 local SCORE_EVERY, SCORE_LENGTH = 15, 5                 -- m mellan raderna, m som kravs for ett betyg
 local function clean(s, key, age)
@@ -1060,8 +954,6 @@ local function judge(dt)
     report("height", "HOJD", function(r) return string.format("FEL %d MM", round(r.wrong)) end)
     report("cross", "FALL", function(r) return string.format("FEL %.1f", r.wrong) end)
 end
--- Automatisk ramstyrning (0 och 9). Midjan bojs sa att boggin gar i framhjulens spar. Mitten av
--- svangen ligger lika langt fran bada axlarna nar sin(hjulvinkel) = (F^2 - B^2) / (2 F R).
 local bend = { steer = 0 }
 local BEND_F, BEND_B = 4.0, 2.5             -- m fran midjeleden till framaxel och boggi
 local BEND_MAX = 25                         -- grader av 30
@@ -1080,7 +972,6 @@ local function bendKey()
     homing.bend.live = false
     say("RAMAUTO PA: bakvagnen foljer framhjulen")
 end
--- Hjulens vinkel mot framramen i grader, plus ar vanster.
 local function wheelAngle()
     local w, f = machine.body("guide_carrier"):forward(), machine.body("front"):forward()
     local n = math.sqrt((f.x * f.x + f.z * f.z) * (w.x * w.x + w.z * w.z))
@@ -1108,13 +999,9 @@ local function bendRun(dt)
     if not (ok and finite(steer) and finite(now) and finite(v)) then return bendOff("RAMAUTO AV: ingen signal") end
     bend.steer = bend.steer + (steer - bend.steer) * math.min(1, dt / 0.25)
     local target = bendFor(bend.steer) * clamp(math.max(0, (BEND_FAST - math.abs(v)) / (BEND_FAST - BEND_SLOW)), 1)
-    -- Star hyveln stilla ror sig midjan inte, da skulle hjulen skrapa i sidled.
     toward("bend", 8.5, now, math.abs(v) > 0.2 and -target or now, 0.4)
 end
 
--- Rak gang nar hojd- eller tryckautomatiken ar pa. Spridarens yttre vinge bromsar snett, och beta 18 drog 2 grader at
--- hoger pa 21 m med raka hjul (foraren styrde inte, dumpen). Midjan bojs hogst 3 grader for att halla riktningen fran
--- nar automatiken slogs pa. Styr foraren slapper den, och tar den nya riktningen nar hjulen star rakt igen.
 local straight = { sum = 0, wait = 0, most = 3, gain = 1, creep = 0.06 }
 function straight.run(dt)
     local s, pin, v = straight, machine.joint("frame_pin"), machine.forward_speed()
@@ -1152,10 +1039,6 @@ function straight.run(dt)
     toward("bend", 8.5, pin, clamp(s.off * s.gain + s.sum, s.most), 0.05)
 end
 
--- Dragautomatik (End). Vid dragets slut sparas skardjup, bladvinkel, sidolage, tvarfall och vilken
--- automatik som var pa, och bladet lyfts. Nasta tryck stallar allt som forra draget. Har hyveln
--- vant speglas vinkel och fall, sa att materialet flyttas at samma hall pa vagen. Pa en bomberad
--- vag (0 och End) ar det i stallet samma vinkel och fall i bada riktningarna.
 local pass = { crown = false }
 passing = function() return pass.phase ~= nil end
 local PASS_LIFT = 0.35                      -- m under lagsta anden nar bladet ar uppe
@@ -1164,7 +1047,6 @@ local function passStop(text)
     if pass.phase then say(text) end
     pass.phase, pass.time = nil, nil
 end
--- Speglat nar maskinen star at andra hallet an i det sparade draget.
 local function passSide()
     if path.hx and pass.hx then
         local d = path.hx * pass.hx + path.hz * pass.hz
@@ -1173,7 +1055,6 @@ local function passSide()
     end
     return pass.back and not pass.crown and -1 or 1
 end
--- Sager vad som hander med ringen, sa att det syns varfor den vrids eller star kvar.
 local function passTell(side)
     local to = string.format("%.0f GRADER", side * pass.angle)
     if pass.hand then return "DRAG: ringen stalld for hand, sanker bladet" end
@@ -1224,7 +1105,6 @@ local function passKey()
         say(passTell(side))
     end
 end
--- Satts fore reglagen, sa att de inte kor samma cylindrar.
 local function passBusy()
     local on = pass.phase ~= nil
     if on and not extra and not blocked.blade_height and lever("blade_height") ~= 0 then
@@ -1249,7 +1129,6 @@ local function passRun(dt)
     if not (low and path.edge and finite(a) and finite(x) and finite(s)) then return passStop("DRAG AV: ingen signal") end
     local side = passSide()
     local there = pass.hand or math.abs(side * pass.angle - a) < 1.5 and math.abs(side * pass.slide - x) < 0.02 and math.abs(side * pass.swing - s) < 0.5
-    -- Ringen vrids bara nar bladet ar fritt fran marken: tillrackligt hogt, eller sa hogt det gar.
     if not pass.top or low > pass.top + 0.005 then
         pass.top, pass.still = low, 0
     else
@@ -1280,8 +1159,6 @@ local function passRun(dt)
     say("DRAG IGANG" .. (auto == "height" and ": hojdauto" or auto == "load" and ": konstanttryck" or ""))
 end
 
--- Vridet och upplyft blad hanger snett, eftersom dragbalken lyfts kring en led langt fram: 28 grader och startlaget ger
--- 11 % (foraren, beta 9). Har halls bladets fall mot maskinen: noll, eller det foraren sist stallde med tvarfallet.
 local keep = { wait = 0 }
 local function bladeKeep(dt)
     local now = jointSlope()
@@ -1372,7 +1249,6 @@ function step(dt)
         end
     end
     crossHold(dt)
-    -- I extralaget kor lyftreglaget skarvinkeln, da haller automatiken kvar hojden.
     gradeHold(not extra and not blocked.blade_height and math.abs(lever("blade_height")) > 0.08, dt)
     passRun(dt)
     bladeKeep(dt)
