@@ -1088,6 +1088,46 @@ local function bendRun(dt)
     toward("bend", 8.5, now, math.abs(v) > 0.2 and -target or now, 0.4)
 end
 
+-- Rak gang nar hojd- eller tryckautomatiken ar pa. Spridarens yttre vinge bromsar snett, och beta 18 drog 2 grader at
+-- hoger pa 21 m med raka hjul (foraren styrde inte, dumpen). Midjan bojs hogst 3 grader for att halla riktningen fran
+-- nar automatiken slogs pa. Styr foraren slapper den, och tar den nya riktningen nar hjulen star rakt igen.
+local straight = { sum = 0, wait = 0, most = 3, gain = 1, creep = 0.06 }
+function straight.run(dt)
+    local s, pin, v = straight, machine.joint("frame_pin"), machine.forward_speed()
+    if not finite(pin) or not finite(v) then return end
+    if lever("frame_bend") ~= 0 or bend.on or homing.bend.live then
+        if s.mine then machine.ram("bend"):ask(0, 1) end
+        s.mine, s.head, s.sum = nil, nil, 0              -- foraren eller en annan automatik har midjan
+        return
+    end
+    if not auto then                                      -- slapp: rata ut det vi sjalva bojt
+        s.head, s.sum = nil, 0
+        if s.mine then
+            local done = math.abs(pin) < 0.1 or math.abs(pin) > s.most + 1
+            if done or math.abs(v) < 0.2 then machine.ram("bend"):ask(0, 1) else toward("bend", 8.5, pin, 0, 0.05) end
+            if done then s.mine = nil end
+        end
+        return
+    end
+    local ok, wheel = pcall(wheelAngle)
+    if not ok or not finite(wheel) or v < 0.2 or math.abs(pin) > s.most + 1
+        or lever("front_steer") ~= 0 or math.abs(wheel) > 1 then
+        if s.mine then machine.ram("bend"):ask(0, 1) end
+        s.head, s.wait = nil, 0.5
+        return
+    end
+    s.wait = s.wait - dt
+    if s.wait > 0 then return end
+    local f = machine.body("front"):forward()
+    local n = math.sqrt(f.x * f.x + f.z * f.z)
+    if not finite(n) or n < 0.1 then return end
+    s.head = s.head or { x = f.x / n, z = f.z / n }
+    s.off = math.deg(math.asin(clamp((f.x * s.head.z - f.z * s.head.x) / n, 1)))      -- plus: for langt at vanster
+    s.sum = clamp(s.sum + s.off * s.creep * v * dt, s.most)
+    s.mine = true
+    toward("bend", 8.5, pin, clamp(s.off * s.gain + s.sum, s.most), 0.05)
+end
+
 -- Dragautomatik (End). Vid dragets slut sparas skardjup, bladvinkel, sidolage, tvarfall och vilken
 -- automatik som var pa, och bladet lyfts. Nasta tryck stallar allt som forra draget. Har hyveln
 -- vant speglas vinkel och fall, sa att materialet flyttas at samma hall pa vagen. Pa en bomberad
@@ -1251,7 +1291,8 @@ function step(dt)
         level.y, level.error, path.x = nil, nil, nil
         cross.on, cross.mine, cross.target, load.paired = nil, nil, nil, nil
         pass.phase, load.preset, busy.mid_swing = nil, nil, false
-        if bend.on then machine.ram("bend"):ask(0, 1) end
+        if bend.on or straight.mine then machine.ram("bend"):ask(0, 1) end
+        straight.mine, straight.head, straight.sum = nil, nil, 0
         gssClear()
         for _, id in ipairs({ "gss_raise", "gss_swing", "gss_travel" }) do machine.ram(id):ask(0, 1) end
         forget(lift)
@@ -1287,6 +1328,7 @@ function step(dt)
     end
     home("bend", dt)
     bendRun(dt)
+    straight.run(dt)
     home("mid_slide", dt)
     busy.mid_swivel = home("mid_swivel", dt)
     busy.bank_drive = cross.on == true

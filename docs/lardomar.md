@@ -124,6 +124,7 @@ Från FG 2428, som är körd i spelet genom alla versioner. Mätvärden från ma
 ### Vändning och ramstyrning
 
 - **[Tolkning]** Vrid inte ringen automatiskt förrän bladet är fritt från marken. Spelet hindrar det inte, det är en spärr i vår dragautomatik. Den första versionen väntade på en höjd som inte nåddes, så ringen stod still. Nu rätas bladet upp först, och ringen vrids när lägsta änden är 20 cm uppe eller när lyften har stannat och bladet går fritt. Skriv ut varför ringen väntar. Värdet 20 cm är valt, inte kontrollerat i alla lägen.
+- **[Spelet]** I beta 18 drog hyveln 2 grader åt höger på 21 m utan att föraren styrde. Framhjul och midja stod rakt i dumpen. Spridarens högra vinge trycktes mot marken med 11 till 22 kN mot 3 till 9 kN till vänster. **[Tolkning]** Det sneda motståndet vrider maskinen. **[Simulering]** Beta 19 håller riktningen med en liten böjning i midjan, högst 3 grader, medan J är på. Oprövat i spelet.
 - **[Tolkning]** När hyveln har vänt ska både bladvinkel och tvärfall speglas för att materialet ska hamna på samma sida av vägen. På en bomberad väg ska de i stället behållas.
 - **[Tolkning]** Boggin går i framhjulens spår om midjan böjs efter hjulvinkeln. Med F och B som avstånd från midjan till framaxel och boggi, och R som svängradie, gäller sin(hjulvinkel) = (F² - B²) / (2 F R). Minska verkan med farten, annars blir hyveln orolig. Formeln är kontrollerad i simulering, i spelet bara med ögat.
 

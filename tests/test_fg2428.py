@@ -739,6 +739,32 @@ def test_bend():
     lev, pr, rams, S, go = b[4]; S.update(d=.1, v=0.0); go(40); assert rams["bend"].u == 0, "stillastaende"; S["v"] = 1.0; go(30); assert rams["bend"].u < 0
     lev["frame_bend"] = 1.0; go(3); assert "handkorning" in b[3][-1]; lev.clear(); go(2)
 
+def test_straight():
+    """J haller riktningen: maskinen dras 0,095 grader/m at hoger, som i dumpen fran beta 18"""
+    from lupa import LuaRuntime
+    src = work(); a = "    if not auto then                                      -- slapp"; assert src.count(a) == 1; src = src.replace(a, a.replace("not auto", "not J_ON")); F, B, dt = 4.0, 2.5, 1 / 60
+    lua = LuaRuntime(attribute_filter=None); rams, lev = {}, {}; S = dict(h=.4, g=0.0, d=0.0, v=1.3)
+    def body(n): a_ = S["h"] + (S["d"] if n == "guide_carrier" else 0.0); return lua.table_from({"height": lambda _: .5, "position": lambda _: lua.table_from({"x": 0.0, "y": .5, "z": 0.0}), "up": lambda _: lua.table_from({"x": 0.0, "y": 1.0, "z": 0.0}), "forward": lambda _: lua.table_from({"x": math.sin(a_), "y": 0.0, "z": math.cos(a_)})})
+    def ram(n): r = rams.setdefault(n, Ram()); return lua.table_from({"ask": lambda _, u, p: r.ask(u, p), "float": lambda _: r.float(), "stroke": lambda _: 0.0, "rate": lambda _: .15})
+    lua.globals().machine = lua.table_from({"ram": ram, "lever": lambda n: lev.get(n, 0.0), "forward_speed": lambda: S["v"], "cut_force": lambda: 0.0, "pressed": lambda n: False, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: True, "toast": lambda t: None, "body": body, "grade": lambda n: None, "joint": lambda n: math.degrees(S["g"]) if n == "frame_pin" else 0.0})
+    lua.execute(src); g = lua.globals(); flow = [0.0]; pull = [-.095]
+    def drive(m, lag=.1):
+        out = []
+        for _ in range(int(m / S["v"] / dt)):
+            g.step(dt); u = rams["bend"].u if "bend" in rams else 0.0; flow[0] += (u - flow[0]) * min(1, dt / lag); gd = math.radians(8.5) * flow[0]; t = S["g"]
+            S["h"] += ((S["v"] * math.sin(S["d"] - t) - B * gd) / (F * math.cos(t) + B) + math.radians(pull[0]) * S["v"]) * dt; S["g"] += gd * dt; out.append(math.degrees(S["h"]))
+        return out
+    g.J_ON = False; h0 = math.degrees(S["h"]); free = drive(21)[-1] - h0; assert free < -1.9 and S["g"] == 0, "utan J rors inte midjan"
+    for lag in (.05, .1, .2):
+        for p in (-.095, .095, -.25):
+            S.update(h=.4, g=0.0, d=0.0); flow[0] = 0.0; pull[0] = p; g.J_ON = False; drive(1); g.J_ON = True; h0 = math.degrees(S["h"]); o = np.array(drive(60, lag)) - h0
+            assert abs(o).max() < (1.0 if abs(p) < .1 else 2.6) and abs(o[-600:]).max() < (.15 if abs(p) < .1 else .3) and abs(math.degrees(S["g"])) < 3.1, (lag, p, abs(o).max(), o[-1], S)
+            if lag == .1: print("   drag %+.3f grader/m: riktningen hogst %.1f grader fel, %.2f efter 60 m, midja %.1f" % (p, abs(o).max(), abs(o[-1]), math.degrees(S["g"])))
+    pull[0] = -.095; drive(60); lev["front_steer"] = 1.0; S["d"] = .2; drive(5); lev.clear(); S["d"] = 0.0; drive(1); h1 = math.degrees(S["h"]); o = np.array(drive(40)) - h1; assert abs(o).max() < 1.2 and abs(o[-1]) < .2, "den nya riktningen halls efter att foraren styrt"
+    S["v"] = 1e-9; g.step(dt); assert rams["bend"].u == 0, "stillastaende"; S["v"] = 1.3
+    g.J_ON = False; drive(6); assert abs(math.degrees(S["g"])) < .2 and rams["bend"].u == 0, ("midjan ratas ut nar J slas av", S)
+    g.J_ON = True; drive(5); lev["frame_bend"] = 1.0; g.step(dt); rams["bend"].u = .77; g.step(dt); assert rams["bend"].u == .77, "forarens ramstyrning far vara i fred"
+
 def test_messages():
     """spelet kastar meddelanden inom 1 s fran det forra: inget viktigt far ga forlorat"""
     src = work(); a = src.index("local SAY_GAP"); b = src.index("\nend\n", src.index("local function say(")) + 5
