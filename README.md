@@ -11,7 +11,7 @@ Inte provat i spelet än:
 - **FG 2428:** djupgränsen på 20 cm i höjdautomatiken, bomberad väg, och om mittbladet tar i boggihjulen.
 - **EC300:** larvljudet från alfa 29 och flera djupa tag i rad. Tilt, rotor och redskapslås saknar knappar på handkontroll.
 - **FG 2428:** spridarens nya transportläge i beta 3, cirka 59 cm under skäret (34 cm tidigare). Lyften går från 6,6 till 10 grader i sekunden.
-- **FG 2428:** spridaren i beta 10 (påbörjad, höjden är inte rättad än): att den når över strängen, sprider den över hela bredden, inte hoppar och inte gräver.
+- **FG 2428:** spridaren i beta 10: att den når över strängen, sprider den över hela bredden, inte hoppar och inte gräver.
 - **FG 2428:** stödhjulen i beta 4: att rätt hjul står framför bladet, och att armarna läggs om när spridaren vinklas om.
 - **FG 2428:** körspaken kan vara omvänd på joystick (spaken framåt ger back). Prova sakta första gången.
 - **Båda:** multiplayer och riktiga joystickar, även layouten för SimTask FarmStick i beta 2.

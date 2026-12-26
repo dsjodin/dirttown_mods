@@ -635,7 +635,7 @@ gssAuto = function() return gss.auto, gss.auto and gss.down end
 local function clamp(v, lim) return math.max(-lim, math.min(lim, v)) end
 local function gssClear()
     gss.first, gss.last, gss.left, gss.log = 1, 0, 0, {}
-    gss.down, gss.gx = false, nil
+    gss.down, gss.gx, gss.ly, gss.ry = false, nil, nil, nil
 end
 local function toward(id, rate, actual, target, band)
     local e = target - actual
@@ -684,7 +684,14 @@ local function edgeEnds()
     for _, v in pairs(e) do
         if not finite(v) then return nil end
     end
-    e.x, e.y, e.z = (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2
+    -- En ande i luften lamnar marken under sig, inte eggens linje. Med lutande blad raknade spridaren annars med
+    -- 20 cm for hog yta pa strangens sida och gick over den (foraren, beta 9). Jamnas ut over cirka 30 cm vag.
+    for key, name in pairs({ ly = "left", ry = "right" }) do
+        local air = math.max(0, endGround(name) or 0)
+        gss[key] = gss[key] and gss[key] + 0.3 * (air - gss[key]) or air
+        e[key] = e[key] - gss[key]
+    end
+    e.x, e.y, e.z = (a.x + b.x) / 2, (e.ly + e.ry) / 2, (a.z + b.z) / 2
     return e
 end
 local function scarp(name, x)                             -- punkt pa spridarens skar, i varlden
