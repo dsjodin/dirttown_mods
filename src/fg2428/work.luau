@@ -669,16 +669,16 @@ local G = {
     ring = 3.85, lip = 0.10, half = 1.829, pin = 2.5, swivel = -2.52, edge = -3.72,
     ratio = 0.85, turn = 26, slide = 0.33, over = 0.66, up = 30, gap = 7.7, reach = 0.98, most = 0.08,
 }
-local gss = { auto = true, gap = 0.00, road = 0, left = 0, trimX = 0, trimA = 0, trimS = 0, side = -1, first = 1, last = 0, log = {} }
+local gss = { auto = true, gap = 0.01, road = 0, left = 0, trimX = 0, trimA = 0, trimS = 0, side = -1, first = 1, last = 0, log = {} }
 gssAuto = function() return gss.auto, gss.auto and gss.down end
 local function clamp(v, lim) return math.max(-lim, math.min(lim, v)) end
 local function gssClear()
     gss.first, gss.last, gss.left, gss.log = 1, 0, 0, {}
     gss.down, gss.gx, gss.ly, gss.ry, gss.right = false, nil, nil, nil, nil
 end
-local function toward(id, rate, actual, target, band)
+local function toward(id, rate, actual, target, band, ease)     -- ease: sekunder att ratta ett litet fel
     local e = target - actual
-    machine.ram(id):ask(math.abs(e) <= band and 0 or clamp(e / (rate * 0.16), 1), 1)
+    machine.ram(id):ask(math.abs(e) <= band and 0 or clamp(e / (rate * (ease or 0.16)), 1), 1)
 end
 -- Mittbladets ena ande: lage i sidled och hojd over hjulens plan.
 local function bladeEnd(j, sign)
@@ -825,8 +825,8 @@ local function gssFold()
         left = clamp((l - r) / 2 + math.deg((gss.port - gss.right) / 2.74), 5.8)
         right = -left
     end
-    toward("fold_r", 3, r, right, 0.08)
-    toward("fold_l", 3, l, left, 0.08)
+    toward("fold_r", 3, r, right, 0.15, 0.5)
+    toward("fold_l", 3, l, left, 0.15, 0.5)
 end
 local function rearFollow(dt)
     if machine.pressed("gss_auto") and not tookL then
@@ -839,6 +839,12 @@ local function rearFollow(dt)
         end
     end
     if not gss.auto then return false end
+    -- Star hyveln still lases spridaren. Rattningen vagde annars hyveln pa dacken, som i sin tur gav nya fel att ratta:
+    -- den gungade utan slut (foraren, beta 27, 0,7 till 1,8 Hz).
+    if gss.down and math.abs(machine.forward_speed() or 0) < 0.05 and lever("gss_height") == 0 and machine.lever("gss_float") <= 0.5 then
+        for _, id in ipairs({ "gss_raise", "gss_swing", "gss_travel", "fold_r", "fold_l" }) do machine.ram(id):ask(0, 1) end
+        return true
+    end
     gssFold()
     -- Nere halls spridaren pa en fast hojd over ytan mittbladet lamnat, och lyftreglaget finjusterar den. I flytlage
     -- tryckte den bara med sin egen vikt, cirka 4 kN, och hoppade over gruset (foraren, beta 5).
@@ -928,7 +934,7 @@ local function rearFollow(dt)
         if ok and over then goal = math.max(-5, math.min(G.up, j.rear_lift - math.deg((over - gss.gap) / G.reach))) end
         if j.rear_lift <= goal + 1 then gss.down = true end
     end
-    toward("gss_raise", 10, j.rear_lift, goal, 0.05)
+    toward("gss_raise", 10, j.rear_lift, goal, 0.1, gss.down and 0.25 or 0.16)
     return true
 end
 

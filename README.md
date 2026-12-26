@@ -39,7 +39,7 @@ Låt spaken stå i **Drive-läge** (orange lampa). I Work-läge blir vippor och 
 | Nedre raden, mitten | 23 | Räta upp tilt och rotor | | Spridarautomatik | |
 | Nedre raden, vänster | 24 | Välj redskap för mätningen | | Centrera ram | |
 
-## Veekmas FG 2428 6WD (beta 27)
+## Veekmas FG 2428 6WD (beta 28)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -128,11 +128,12 @@ Tryck **0** och sedan **9** för att slå på eller av. Midjan böjs efter framh
 
 ### Spridarautomatik
 
-Spridaren följer mittbladet från start. Den sänks när mittbladet når marken och maskinen rullar framåt, vinklas åt motsatt håll (cirka 85 % av mittbladets vinkel, högst 26 grader) och lägger sig över strängen, cirka 65 cm utanför mittbladets bakre ände, eller så långt skenan räcker. Cylindern håller skäret i nivå med ytan (0 cm) som mittbladet lämnade på samma ställe, även när bakhjulen sjunker eller hyveln lutar, så att gruset lämnas som ett jämnt lager. Den lyfts vid backning och när den passerat stället där mittbladet lyftes.
+Spridaren följer mittbladet från start. Den sänks när mittbladet når marken och maskinen rullar framåt, vinklas åt motsatt håll (cirka 85 % av mittbladets vinkel, högst 26 grader) och lägger sig över strängen, cirka 65 cm utanför mittbladets bakre ände, eller så långt skenan räcker. Cylindern håller skäret 1 cm över ytan som mittbladet lämnade på samma ställe, även när bakhjulen sjunker eller hyveln lutar, så att gruset lämnas som ett jämnt lager. Den lyfts vid backning och när den passerat stället där mittbladet lyftes.
 
 Stödhjulen står på var sin sida om bladet: bakom det i den ände som går först, framför det i den andra. När spridaren vinklas om läggs armarna om över bladet på två sekunder. Det gäller bara det som syns. Stödet i fysiken sitter kvar bakom bladet på båda sidor, eftersom maskinens 32 rörelser är slut.
 
 - Mittbladet ställs samtidigt i sidled så att strängen går utanför bakhjulen: den bakre änden 1,74 m från mitten, högst 25 cm inåt och 20 cm utåt. **Y/P** flyttar bladet för hand och läget behålls, även speglat när bladet vinklas om. L av och på återställer.
+- När hyveln står still låses spridaren.
 - I/K finjusterar höjden, från -1 till 8 cm, även innan spridaren har gått ner. Håller man I förbi 8 cm tar föraren över.
 - U/O och Z/X finjusterar vinkel och sidoläge medan automatiken är på. Sidoläget räknas utåt från mitten och följer med till andra sidan när mittbladet vinklas om.
 - M tar över för hand. L slår på eller av automatiken.

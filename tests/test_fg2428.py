@@ -14,7 +14,7 @@ GAP = "0.02"
 def work(measure=False):
     """work.luau. Matraden till loggen ar avstangd i testerna av meddelanden"""
     src = open(os.path.join(D, "work.luau")).read(); assert src.count("local MEASURE = true\n") == 1
-    assert src.count("gap = 0.00, road") == 1; src = src.replace("gap = 0.00, road", "gap = %s, road" % GAP)      # testerna ar skrivna for 2 cm, spelet har 0
+    assert src.count("gap = 0.01, road") == 1; src = src.replace("gap = 0.01, road", "gap = %s, road" % GAP)      # testerna ar skrivna for 2 cm, spelet har 1
     return src if measure else src.replace("local MEASURE = true\n", "local MEASURE = false\n")
 
 
@@ -501,7 +501,9 @@ def test_script():
     J["frame_pin"] = 12.0; roll(10); a, b = ends(1); assert b[0] - a[0] > -.1 or abs(J["rear_slide"]) > .32, (a, b); J["frame_pin"] = 0.0
     J["turntable"] = 0.0; roll(18); assert abs(J["rear_turn"]) < .3 and abs(J["rear_slide"]) < .06
     J["height"] = 10.0; roll(5); assert down(), "strangen fram till slutet ska jamnas"; roll(10); assert J["rear_lift"] > 29.5
-    J["height"] = 0.0; roll(9); assert down(), "nere innan strangen nar spridaren, 7,7 m bakom"; roll(4, -1.0); assert J["rear_lift"] > 29.5, "lyfts vid backning"
+    J["height"] = 0.0; roll(9); assert down(), "nere innan strangen nar spridaren, 7,7 m bakom"
+    was = J["rear_lift"]; J["rear_lift"] = was + 2; J["right_fold"] = 1.0; roll(.03, .01); assert J["rear_lift"] == was + 2 and all(R[n_].u == 0 for n_ in ("gss_raise", "gss_swing", "gss_travel", "fold_r", "fold_l")), "stilla: spridaren ska inte gunga"; J["right_fold"] = 0.0; roll(3); assert down(), "tar vid nar den rullar igen"
+    roll(4, -1.0); assert J["rear_lift"] > 29.5, "lyfts vid backning"
     roll(9); lev["gss_shift"] = 1; roll(4); lev.clear(); assert J["rear_slide"] > .1; said.clear()
     lev["gss_height"] = 1; roll(4); lev.clear(); roll(2); assert down(.06), ("lyftreglaget hojer medan automatiken ar pa", J["rear_lift"]); assert any("GSS HOJD 6 CM" in t_ for t_ in said) and lua.globals().gss_auto()
     lev["gss_height"] = -1; roll(6); lev.clear(); roll(2); assert down(.0) or down(.01) or down(-.01), J["rear_lift"]
