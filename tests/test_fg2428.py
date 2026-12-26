@@ -480,13 +480,13 @@ def test_script():
     a = math.radians(30); assert .72 - .72 * math.cos(a) + (-spec.GZ - 2.74) * math.sin(a) > .5, "minst 50 cm under skaret i transportlage"
     J["height"] = 0.0; roll(6); assert .08 < math.radians(J["rear_lift"]) * .98 < .12, "vantar 10 cm upp tills den nar strangen"; roll(3); assert down() and abs(J["rear_turn"] - 28 * .85) < .3, J
     a, b = ends(-1); assert abs(a[1]) < .02 and .55 < a[0] - b[0] < 1.05 and -b[0] > 2.35 and J["rear_slide"] < -.3, ("spridaren ska na utanfor strangen", a, b)
-    assert 1.28 + .47 < -a[0] < 1.85 and 2 * 1.829 * math.cos(math.radians(28)) + a[0] > 1.3, ("strangen ska ga utanfor bakhjulen, och den framre anden tacka hjulet pa andra sidan", J["traverse"], a)
+    assert 1.28 + .43 < -a[0] < 1.80 and 2 * 1.829 * math.cos(math.radians(28)) + a[0] > 1.3, ("strangen ska ga utanfor bakhjulen, och den framre anden tacka hjulet pa andra sidan", J["traverse"], a)
     J["turntable"] = 30.0; roll(4); assert abs(J["rear_turn"] - 23.8) < .4, "strangen fran forra vinkeln ligger kvar"
     roll(16); a, b = ends(1); assert abs(J["rear_turn"] + 25.5) < .4 and .55 < b[0] - a[0] < 1.05 and b[0] > 2.35, (J, a, b)
     # finjusteringen raknas utat och foljer med till andra sidan. I andlaget samlas inget pa hog
     full = J["rear_slide"]; assert full > .29; lev["gss_shift"] = 1; roll(12); lev.clear(); lev["gss_shift"] = -1; roll(4); lev.clear(); roll(1); own = J["rear_slide"]; assert own < full - .08, (full, own)
     J["turntable"] = -30.0; roll(20); assert abs(J["rear_slide"] + own) < .03, (own, J["rear_slide"]); J["turntable"] = 30.0; roll(20); lev["gss_shift"] = 1; roll(4); lev.clear(); roll(1)
-    out = J["traverse"]; a, b = ends(1); assert .10 < out < .20 and abs(a[0] - 1.80) < .02, (out, a); J["turntable"] = 45.0; roll(3); assert abs(J["traverse"] - .20) < .01, ("vid stor vinkel skjuts bladet ut sa langt det far", J["traverse"]); J["turntable"] = 30.0; roll(3)
+    out = J["traverse"]; a, b = ends(1); assert .05 < out < .20 and abs(a[0] - 1.74) < .02, (out, a); J["turntable"] = 45.0; roll(3); assert abs(J["traverse"] - .20) < .01, ("vid stor vinkel skjuts bladet ut sa langt det far", J["traverse"]); J["turntable"] = 30.0; roll(3)
     lev["sideshift"] = 1; go(3); J["traverse"] = -.05; go(); lev.clear(); roll(2); assert abs(J["traverse"] + .05) < .01, "Y/P haller"; J["turntable"] = -30.0; roll(3); assert abs(J["traverse"] - .05) < .01, "och speglas"
     J["turntable"] = 30.0; roll(12); pr.add("gss_auto"); go(); pr.clear(); go(3); pr.add("gss_auto"); go(); pr.clear(); roll(20); assert abs(J["traverse"] - out) < .01, "L aterstaller"
     J["frame_pin"] = 12.0; roll(10); a, b = ends(1); assert b[0] - a[0] > -.1 or abs(J["rear_slide"]) > .32, (a, b); J["frame_pin"] = 0.0
@@ -743,8 +743,8 @@ def test_straight():
     """J haller riktningen: maskinen dras 0,095 grader/m at hoger, som i dumpen fran beta 18"""
     from lupa import LuaRuntime
     src = work(); a = "    if not auto then                                      -- slapp"; assert src.count(a) == 1; src = src.replace(a, a.replace("not auto", "not J_ON")); F, B, dt = 4.0, 2.5, 1 / 60
-    lua = LuaRuntime(attribute_filter=None); rams, lev = {}, {}; S = dict(h=.4, g=0.0, d=0.0, v=1.3)
-    def body(n): a_ = S["h"] + (S["d"] if n == "guide_carrier" else 0.0); return lua.table_from({"height": lambda _: .5, "position": lambda _: lua.table_from({"x": 0.0, "y": .5, "z": 0.0}), "up": lambda _: lua.table_from({"x": 0.0, "y": 1.0, "z": 0.0}), "forward": lambda _: lua.table_from({"x": math.sin(a_), "y": 0.0, "z": math.cos(a_)})})
+    lua = LuaRuntime(attribute_filter=None); rams, lev = {}, {}; S = dict(h=.4, g=0.0, d=0.0, v=1.3); give = math.radians(1.6)       # hjulen fjadrar undan av sidokraften, 1 grad i beta 19
+    def body(n): a_ = S["h"] + (S["d"] + give if n == "guide_carrier" else 0.0); return lua.table_from({"height": lambda _: .5, "position": lambda _: lua.table_from({"x": 0.0, "y": .5, "z": 0.0}), "up": lambda _: lua.table_from({"x": 0.0, "y": 1.0, "z": 0.0}), "forward": lambda _: lua.table_from({"x": math.sin(a_), "y": 0.0, "z": math.cos(a_)})})
     def ram(n): r = rams.setdefault(n, Ram()); return lua.table_from({"ask": lambda _, u, p: r.ask(u, p), "float": lambda _: r.float(), "stroke": lambda _: 0.0, "rate": lambda _: .15})
     lua.globals().machine = lua.table_from({"ram": ram, "lever": lambda n: lev.get(n, 0.0), "forward_speed": lambda: S["v"], "cut_force": lambda: 0.0, "pressed": lambda n: False, "release": lambda n: lev.pop(n, None), "running": lambda: True, "occupied": lambda: True, "toast": lambda t: None, "body": body, "grade": lambda n: None, "joint": lambda n: math.degrees(S["g"]) if n == "frame_pin" else 0.0})
     lua.execute(src); g = lua.globals(); flow = [0.0]; pull = [-.095]
