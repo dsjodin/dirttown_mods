@@ -174,11 +174,11 @@ Alla mått, massor, leder och cylindrar finns i `src/fg2428/spec.py`. Filerna i 
 |---|---|
 | Backe | 1 m hög, som mest cirka 6 % lutning, plant krön |
 | Gupp | Elva gupp, 5 till 8 cm höga, under vänster hjul, höger hjul eller båda |
-| Tvärfall | Cirka 3 % åt öster |
+| Tvärfall | 3 till 4 % åt öster |
 | Vågor | 15 cm upp och ner, 40 m mellan topparna |
 | Bomberad | 30 cm högre i mitten, cirka 3 % åt båda hållen |
 
-De södra 15 metrarna av varje väg är plana, där ställer man in bladet.
+De södra 10 metrarna av varje väg är plana, där ställer man in bladet.
 
 ## Volvo EC300 med engcon EC333 (beta 2)
 
