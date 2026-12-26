@@ -301,10 +301,11 @@ end
 -- Trycket haller aven tvarfallet: hanger bladet pa ett horn blir kraften nastan noll.
 local function chooseCross()
     if machine.pressed("slope_auto") and not extra then cross.on, cross.mine = not cross.on, nil end
-    if auto == "load" and not load.paired then
+    -- Aven hojdautomatiken: annars skar bladet djupare pa ena sidan, hjulen foljde efter och felet vaxte (foraren, beta 11).
+    if auto and not load.paired then
         load.paired = true
         if not cross.on then cross.on, cross.mine = true, true end
-    elseif auto ~= "load" then
+    elseif not auto then
         load.paired = nil
         if cross.mine then cross.on, cross.mine = nil, nil end
     end
@@ -635,7 +636,7 @@ gssAuto = function() return gss.auto, gss.auto and gss.down end
 local function clamp(v, lim) return math.max(-lim, math.min(lim, v)) end
 local function gssClear()
     gss.first, gss.last, gss.left, gss.log = 1, 0, 0, {}
-    gss.down, gss.gx, gss.ly, gss.ry = false, nil, nil, nil
+    gss.down, gss.gx, gss.ly, gss.ry, gss.right = false, nil, nil, nil, nil
 end
 local function toward(id, rate, actual, target, band)
     local e = target - actual
@@ -700,7 +701,8 @@ local function scarp(name, x)                             -- punkt pa spridarens
     local p, u, f = body:position(), body:up(), body:forward()
     return p.x + (u.y * f.z - u.z * f.y) * x + f.x * G.edge, p.y + (u.z * f.x - u.x * f.z) * x + f.y * G.edge, p.z + (u.x * f.y - u.y * f.x) * x + f.z * G.edge
 end
--- Hur hogt spridarens lagsta punkt gar over ytan, eller nil nar laget inte gar att lasa.
+-- Hur hogt spridaren gar over ytan, eller nil nar laget inte gar att lasa. Spridaren kan inte luta i sidled,
+-- sa star maskinen snett gar ena anden hogre. Andarnas hojd visas nar foraren andrar hojden.
 local function overCut()
     local k = gss.log[gss.first].cut
     if not k then return nil end
@@ -715,13 +717,15 @@ local function overCut()
         end
     end
     if not gss.gx then return nil end
-    local low
+    local low, ends = nil, {}
     for _, at in ipairs({ { "gss_r", -1.37 }, { "gss_r", 0 }, { "gss_l", 1.37 } }) do
         local x, y, z = scarp(at[1], at[2])
         local e = y - k.y - gss.gx * (x - k.x) - gss.gz * (z - k.z)
         if not finite(e) then return nil end
         low = low and math.min(low, e) or e
+        ends[#ends + 1] = e
     end
+    gss.right, gss.port = ends[1], ends[3]
     return low
 end
 local function gssOff(text)
@@ -763,7 +767,7 @@ local function rearFollow(dt)
         local before = math.floor(gss.gap * 100 + 0.5)
         gss.gap = math.max(-0.01, gss.gap + nudge * 0.02 * dt)
         local now = math.floor(gss.gap * 100 + 0.5)
-        if now ~= before then say(string.format("GSS HOJD %d CM", now)) end
+        if now ~= before then say(string.format("GSS HOJD %d CM", now) .. (gss.right and string.format(" (V %.0f H %.0f)", 100 * gss.port, 100 * gss.right) or "")) end
         nudge = 0
     end
     if math.abs(nudge) > 0.08 or machine.lever("gss_float") > 0.5 then

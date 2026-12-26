@@ -431,7 +431,7 @@ def test_script():
     assert max(map(len, g)) <= 45, "hall raderna korta"
     F[0] = 3000.0; speed[0] = 1.5; go(240); lev["load_auto"] = 1; go(170); F[0] = 1500.0; go(900); assert any("BETYG TRYCK: OJAMNT" in t for t in reports), ("betyget ska komma medan automatiken ar pa", reports); grades()
     F[0] = 3000.0; go(240); lev["load_auto"] = 1; go(300); g = grades(); assert "TRYCK: FOR KORT" in g[0], g
-    lev["height_auto"] = 1; go(900); assert reports and all(t.startswith("BETYG HOJD: ") for t in reports), reports; grades()
+    lev["height_auto"] = 1; go(900); assert reports and all(t.startswith(("BETYG HOJD: ", "BETYG FALL: ")) for t in reports), reports; grades()
     F[0] = 0.0; go(240); said.clear(); lev["load_auto"] = 1; go(60); lev["load_auto"] = 0; go(2); assert any("LASTES ALDRIG" in t for t in said), said; grades()
     # redan hyvlad vag utan motstand, tva nivaskillnader pa 6 cm: hogst ett skar pa 2 cm, sedan bara mot ytan
     said.clear(); o = press(.02, .1, wave=0, ground=lambda s_: (s_ > 8) * .06 + (s_ > 16) * .06, hard=lambda s_: float(s_ < 8)); print("   redan hyvlad vag: %.1f cm under ytan efter forsta kanten, %.1f efter andra" % (100 * o[620, 1] - 6, 100 * o[-1, 1] - 12)); assert .06 < o[620, 1] < .09 and .11 < o[-1, 1] < .13, o[-1]; assert not any("GIVARFEL" in t for t in said), said
@@ -508,14 +508,16 @@ def test_script():
         return out
     for lag in (.05, .1, .2):
         lev.clear(); go(2); lev["height_auto"] = 1; said.clear(); out = drive(lag, 20, .03)
-        assert "+2.0 %" in said[0], said; print("   egen hojdautomatik (J), hydraulik %.2f s: storsta fel %.0f mm pa 30 mm guppor" % (lag, 1000 * max(map(abs, out[240:])))); assert max(map(abs, out[240:])) < .015
+        assert any("+2.0 %" in t_ for t_ in said), said; print("   egen hojdautomatik (J), hydraulik %.2f s: storsta fel %.0f mm pa 30 mm guppor" % (lag, 1000 * max(map(abs, out[240:])))); assert max(map(abs, out[240:])) < .015
     lev.clear(); go(2); lev["height_auto"] = 1; said.clear()
     out = drive(.1, 6, 0, lambda i: lev.update(blade_height=1.0 if i in range(60, 66) or i in range(90, 96) else 0.0)); assert abs(out[-1] - .02) < .006 and "+2 CM" in said[-1], (out[-1], said)
     lev["extra"] = 1; go(); lev["blade_height"] = 1; go(); assert R["mid_tilt"].u == 1 and lev["height_auto"] == 1; lev.clear(); go(2)
+    get = lua.globals().cross_get; assert not get(); lev["height_auto"] = 1; go(); assert get(), "J haller aven tvarfallet"; lev["height_auto"] = 0; go(); assert not get(), "och slapper det igen"
+    lev["slope_auto"] = 1; go(); lev["height_auto"] = 1; go(); lev["height_auto"] = 0; go(); assert get(), "ett tvarfall som foraren slagit pa sjalv ska vara kvar"; lev["slope_auto"] = 0; go(); assert not get()
     lev["height_auto"] = 1; go(); assert lev["height_auto"] == 1; lev["blade_float"] = 1; go(); assert "height_auto" not in lev and up.f; lev["height_auto"] = 1; go(); assert "blade_float" not in lev and not up.f
     for hill, word in ((.001, "for djupt"), (-.001, "lamnar")):        # stigande mark: djupgransen, fallande: linjen lamnas med 35 cm
-        lev.clear(); go(2); J["height"] = 0.0; go(2); lev["height_auto"] = 1; said.clear(); drive(.1, 20, 0, None, 0.0, hill); assert "height_auto" not in lev and word in said[-1], said
-    lev.clear(); go(2); Y["moldboard"] = (0, float("nan"), 0); lev["height_auto"] = 1; said.clear(); go(); assert "height_auto" not in lev and "ingen signal" in said[-1], said
+        lev.clear(); go(2); J["height"] = 0.0; go(2); lev["height_auto"] = 1; said.clear(); drive(.1, 20, 0, None, 0.0, hill); assert "height_auto" not in lev and any(word in t_ for t_ in said), said
+    lev.clear(); go(2); Y["moldboard"] = (0, float("nan"), 0); lev["height_auto"] = 1; said.clear(); go(); assert "height_auto" not in lev and any("HOJDAUTO" in t_ and "ingen signal" in t_ for t_ in said), said
     lev.clear(); go(2); Y["moldboard"] = (0, 1, 0); Y["front"] = (0, 1, 0); lev["blade_height"] = 1; go(); assert up.u == 1; lev.clear(); go(2)
     lev["slope"] = 1; go(); occ[0] = False; go(); assert R["bank_drive"].u == 0
 
@@ -598,7 +600,7 @@ def test_height():
 def test_hollow():
     """vagen gar 4 % ner och sedan 12 % upp: linjen fortsatter ner i marken. I alfa 36 gravde hyveln fast sig 30 cm under hjulens plan"""
     for lag in (.05, .2):
-        said = []; out, _ = drive_height(0, lag, None, 16, lambda z: -.04 * z if z < 14 else -.56 + .12 * (z - 14), said); off = [(t, s) for t, s in said if "AV" in s]
+        said = []; out, _ = drive_height(0, lag, None, 16, lambda z: -.04 * z if z < 14 else -.56 + .12 * (z - 14), said); off = [(t, s) for t, s in said if "HOJDAUTO AV" in s]
         print("   svacka, hydraulik %.2f s: bladet som djupast %.0f cm under hjulens plan, %s" % (lag, -100 * min(out), off)); assert min(out) > -.24 and len(off) == 1 and "for djupt" in off[0][1], said
 
 
