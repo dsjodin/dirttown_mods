@@ -92,7 +92,7 @@ def ram(n, joint, relief, rate, ask=None, slider=False, fl=None):
 w("\n# Cylindrar utan ask styrs av work.luau (extralaget delar reglage)")
 ram("mid_raise", "height", 165000, 4.4, fl=6000); ram("mid_swing", "swing", 95000, 3.5); ram("bank_drive", "crossfall", 103000, 3.3); ram("mid_swivel", "turntable", 103000, 10)
 ram("mid_slide", "traverse", 83000, .235, "sideshift", True); ram("mid_tilt", "pitch", 60000, 6); ram("front_raise", "front_lift", 75000, 11); ram("front_bank", "front_lean", 45000, 5); ram("front_swivel", "front_turn", 60000, 11)
-ram("gss_raise", "rear_lift", 20000, 10, "gss_height", fl=1150); ram("gss_swing", "rear_turn", 42200, 8, "gss_angle"); ram("gss_travel", "rear_slide", 35500, .17, "gss_shift", True)
+ram("gss_raise", "rear_lift", 40000, 10, "gss_height", fl=1150); ram("gss_swing", "rear_turn", 42200, 8, "gss_angle"); ram("gss_travel", "rear_slide", 35500, .17, "gss_shift", True)
 ram("fold_r", "right_fold", 24500, 1.25); ram("fold_l", "left_fold", 24500, 1.25); ram("wing_r", "wing_right", 14000, 12); ram("wing_l", "wing_left", 14000, 12)
 ram("bend", "frame_pin", 650000, 8.5, "frame_bend")
 for n, x in SIGNALS: table("[ram]", name=q("send_" + n), joint=q("show_" + n), pump=q("implement"), rate_deg=120, relief=100, damping=1.1)
@@ -138,5 +138,5 @@ for p, s, a in (("tandem_l", 1, 1), ("tandem_r", -1, 0)): table("[beam]", part=q
 FRAMES = {"front": 0, "rear": 1}            # samma ordning som [model] frames: rear skrivs som nr 1
 for c in CYLS: table("[cylinder]", base=q(c[0] + "_base"), end=q(c[0] + "_end"), barrel=q(c[0] + "_barrel"), shaft=q(c[0] + "_rod"), barrel_length_m=float(c[5]), pin_axis=c[10])
 open(os.path.join(OUT, "fg2428_rig.toml"), "w").write("\n".join(o).replace("frame = @", "frame = %d" % FRAMES["rear"]) + "\n")
-open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Beta 10"\nversion = 50\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
+open(os.path.join(OUT, "mod.toml"), "w").write('format = 2\nid = "fg2428_mod"\nname = "Veekmas FG 2428 - Beta 11"\nversion = 51\n\n[[item]]\nid = "fg2428"\nfile = "fg2428.toml"\n')
 for x in ("work.luau", "render.luau", "cab.luau"): shutil.copy(os.path.join(ROOT, "src", "fg2428", x), OUT)

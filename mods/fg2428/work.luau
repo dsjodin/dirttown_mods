@@ -628,7 +628,7 @@ end
 -- nuvarande, och lyfts forst nar den kommit fram till dar mittbladet slutade.
 local G = {
     ring = 3.85, lip = 0.10, half = 1.829, pin = 2.5, swivel = -2.52, edge = -3.72,
-    ratio = 0.59, turn = 26, slide = 0.33, over = 0.82, up = 30, gap = 7.7, reach = 0.98, most = 0.08,
+    ratio = 0.85, turn = 26, slide = 0.33, over = 1.0, up = 30, gap = 7.7, reach = 0.98, most = 0.08,
 }
 local gss = { auto = true, gap = 0.02, road = 0, left = 0, trimX = 0, trimA = 0, trimS = 0, side = -1, first = 1, last = 0, log = {} }
 gssAuto = function() return gss.auto, gss.auto and gss.down end
@@ -669,10 +669,11 @@ local function gssTarget(ref, j)
     local turn = clamp(-ref.angle * G.ratio + gss.trimA, G.turn)
     local b, a = math.rad(j.frame_pin), math.rad(turn + j.frame_pin)
     local wing = ref.side > 0 and j.wing_left or j.wing_right
-    local half = 1.3725 + 0.61 * math.cos(math.rad(68 - wing))
+    local bent = math.rad(30 + wing)                     -- leden 0 = utfalld (30 grader framat), 38 = infalld
+    local half, ahead = 1.3725 + 0.61 * math.cos(bent), 0.61 * math.sin(bent)
     local base = math.sin(b) * (G.swivel - G.pin) + math.sin(a) * (G.edge - G.swivel)
     local w = math.min(1, math.abs(ref.angle) / 10)      -- rakt blad: mitt over mitt
-    local outer = (ref.x + ref.side * G.over - base) / math.cos(a) - ref.side * half
+    local outer = (ref.x + ref.side * G.over - base - math.sin(a) * ahead) / math.cos(a) - ref.side * half
     local mid = (ref.middle - base) / math.cos(a)
     return turn, clamp(outer * w + mid * (1 - w) + ref.side * gss.trimX, G.slide)
 end

@@ -468,14 +468,14 @@ def test_script():
     def ends(side):
         """bladandens och spridarandens lage i sidled, raknat med hela ledkedjan i spec.py"""
         q = {n: J[n] for n in ("swing", "crossfall", "height", "turntable", "traverse", "frame_pin", "rear_turn", "rear_slide")}; T = spec_pose(q)
-        a = T["moldboard"] @ (side * 1.829, 0, spec.BLADE_Z, 1); b = T["gss_rail"] @ (side * 1.6, .02, spec.GZ, 1); return a, b
+        a = T["moldboard"] @ (side * 1.829, 0, spec.BLADE_Z, 1); b = T["gss_rail"] @ (*spec.wing(side, spec.G_WING, .02, 0), 1); return a, b
     roll(5); assert J["rear_lift"] == 30 and R["gss_raise"].u == 0, "uppe under transport"
     a = math.radians(30); assert .72 - .72 * math.cos(a) + (-spec.GZ - 2.74) * math.sin(a) > .5, "minst 50 cm under skaret i transportlage"
-    J["height"] = 0.0; roll(6); assert .08 < math.radians(J["rear_lift"]) * .98 < .12, "vantar 10 cm upp tills den nar strangen"; roll(3); assert down() and abs(J["rear_turn"] - 28 * .59) < .3, J
-    a, b = ends(-1); assert abs(a[1]) < .02 and .7 < a[0] - b[0] < .9 and J["rear_slide"] < -.3, ("spridaren ska na utanfor strangen", a, b)
+    J["height"] = 0.0; roll(6); assert .08 < math.radians(J["rear_lift"]) * .98 < .12, "vantar 10 cm upp tills den nar strangen"; roll(3); assert down() and abs(J["rear_turn"] - 28 * .85) < .3, J
+    a, b = ends(-1); assert abs(a[1]) < .02 and .85 < a[0] - b[0] < 1.05 and J["rear_slide"] < -.3, ("spridaren ska na utanfor strangen", a, b)
     assert abs(J["traverse"] - .25) < .01 and 1.36 < -a[0] < 1.5, ("mittbladet skjuts ut at den framre anden, strangen utanfor bakhjulen", J["traverse"], a)
-    J["turntable"] = 30.0; roll(4); assert abs(J["rear_turn"] - 16.5) < .4, "strangen fran forra vinkeln ligger kvar"
-    roll(16); a, b = ends(1); assert abs(J["rear_turn"] + 17.7) < .4 and .7 < b[0] - a[0] < .9, (J, a, b)
+    J["turntable"] = 30.0; roll(4); assert abs(J["rear_turn"] - 23.8) < .4, "strangen fran forra vinkeln ligger kvar"
+    roll(16); a, b = ends(1); assert abs(J["rear_turn"] + 25.5) < .4 and .85 < b[0] - a[0] < 1.05, (J, a, b)
     # finjusteringen raknas utat och foljer med till andra sidan. I andlaget samlas inget pa hog
     full = J["rear_slide"]; assert full > .29; lev["gss_shift"] = 1; roll(12); lev.clear(); lev["gss_shift"] = -1; roll(4); lev.clear(); roll(1); own = J["rear_slide"]; assert own < full - .08, (full, own)
     J["turntable"] = -30.0; roll(20); assert abs(J["rear_slide"] + own) < .03, (own, J["rear_slide"]); J["turntable"] = 30.0; roll(20); lev["gss_shift"] = 1; roll(4); lev.clear(); roll(1)
