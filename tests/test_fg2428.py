@@ -51,6 +51,30 @@ def test_keys():
     assert len(own) == len(set(own)), "tva reglage pa samma tangent"
     assert not set(own) & {"B", "H", "F", "C", "V", "Tab", "-", ",", ".", "Backspace", "F1", *"123456"}, own
 
+def test_gss_wheels():
+    """ett stodhjul bakom bladet i den ande som gar forst, ett framfor i den andra. Armen ska ga over bladet nar de byter"""
+    from lupa import LuaRuntime
+    L = LuaRuntime(unpack_returned_tuples=True); L.execute("math.clamp = function(x, a, b) return math.max(a, math.min(b, x)) end"); turn = {}; J = {"rear_turn": 16.0, "rear_lift": 30.0}
+    none = L.table_from({k: (lambda *a: None) for k in ("load", "play")})
+    L.globals().machine = L.table_from({"voice": lambda n: none, "running": lambda: True, "joint": lambda n: J.get(n, 0.0), "part": lambda n: L.table_from({"turn": lambda self, a, b=0: turn.__setitem__(n, a)}),
+        **{k: (lambda: 0.0) for k in ("forward_speed", "cut_force", "drive_load", "pump_load")}})
+    L.execute(open(os.path.join(D, "render.luau")).read())
+    for s in "rl": assert {n + s + a for n in ("leg_", "screw_", "fork_") for a in ("", "_axis")} <= set(names)
+    y0, z0 = spec.LEG_PIN
+    def hub(s): a = math.radians(turn["leg_" + s]); assert turn["fork_" + s] == -turn["leg_" + s] and turn["screw_" + s] == turn["leg_" + s]; return y0 + spec.LEG_L * math.sin(a), z0 - spec.LEG_L * math.cos(a)
+    def go(n=1): [L.globals().render(1 / 60) for _ in range(n)]
+    go(); assert hub("r")[1] < spec.GZ - .5 and hub("l")[1] > spec.GZ + .3, "hoger ande gar forst: hogra hjulet bak, vanstra fram"
+    for t_ in (2.0, -2.0): J["rear_turn"] = t_; go(200); assert turn["leg_r"] == 0, "rakt blad byter inte"
+    J["rear_turn"] = -16.0
+    for _ in range(150):
+        go()
+        for s in "rl":
+            y, z = hub(s)
+            if abs(z - spec.GZ) < .25: assert y - y0 > .36, ("hjulet gar genom bladet", y, z)
+    assert abs(turn["leg_r"] - 180) < 1e-6 and abs(turn["leg_l"]) < 1e-6
+    J["rear_turn"] = 0.0; go(100); assert abs(turn["leg_r"] - 180) < 1e-6
+
+
 def test_sticks():
     """varje spakknapp styr en sak, vipporna har en knapp at varje hall, och FarmStick racker for att kora utan tangentbord"""
     use = {}

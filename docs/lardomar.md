@@ -100,6 +100,7 @@ Från FG 2428, som är körd i spelet genom alla versioner. Mätvärden från ma
 - **[Spelet]** Föraren väntar sig att spridaren sköter sig själv. Den ska vara på från start och gå ner när mittbladet skär och hyveln rullar framåt.
 - **[Tolkning]** Spridaren ska följa det mittbladet gjorde när det passerade samma ställe, inte det bladet gör nu. Avståndet mellan dem är flera meter, så läget sparas längs körsträckan.
 - **[Spelet]** Flytläge på lyftcylindern (`float()`) låter spridaren följa marken utan egen höjdreglering. Lyft den vid backning.
+- **[Tolkning]** Foton av Mählers GSS-B visar ett stödhjul bakom bladet i den ände som går först och ett framför bladet i den andra. Strängen ligger alltså aldrig i vägen för hjulen.
 
 ### Vändning och ramstyrning
 

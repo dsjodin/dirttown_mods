@@ -644,20 +644,28 @@ for s, nm in ((-1, "gss_r"), (1, "gss_l")):
     for i in range(5): m.side(nm, MR, [(GZ - .03, .41), (GZ - .20, .36), (GZ - .20, .22), (GZ - .06, .10), (GZ - .10, .24)], s * (.06 + i * .325) - .006, s * (.06 + i * .325) + .006, .002)
     m.box(nm, MR, (s * .45, .48, GZ - .20), (.04, .16, .035)); m.box(nm, MR, (s * .45, .60, -3.95), (.045, .05, .03)); m.box(nm, MR, (s * .80, .32, -3.96), (.04, .05, .05))
     warn(nm, (s * .28, .30, GZ - .2215), (-1, 0, 0), (0, 1, 0), .034)
-    # pivothjul: konsol, hojdjustering med pinnar, gaffel och massivt gummihjul
-    gx, gz = s * 1.08, -4.32
+    # pivothjul: bojda konsolplatar pa bladet, arm, vantskruv ovanpa, gaffel och massivt gummihjul. Arm och vantskruv ar ett
+    # parallellogram som laggs om over bladet: render.luau vander bada ett halvt varv och gaffeln lika mycket tillbaka.
+    gx, (gy, gz) = s * 1.08, LEG_PIN; gt = gz - LEG_L; up = .19; k_ = "rl"[s > 0]
     for e in S:
-        m.side(nm, MR, [(GZ - .04, .34), (GZ + .00, .56), (GZ - .02, .72), (GZ - .06, .83), (GZ - .12, .85), (GZ - .16, .80), (GZ - .14, .66), (GZ - .17, .50), (GZ - .22, .30)], gx + e * .056, gx + e * .070, .003)
-        m.side(nm, MR, [(gz + .03, .64), (gz + .06, .80), (gz + .10, .83), (gz + .14, .80), (gz + .18, .64)], gx + e * .040, gx + e * .052, .003)
-    m.box(nm, MR, (gx, .60, (GZ - .02 + gz) / 2), (.045, .048, (GZ - .02 - gz) / 2), bevel=.006); m.cyl(nm, "steel", (gx - .09, .60, GZ - .10), (gx + .09, .60, GZ - .10), .020, n=14)
-    ta, tb = V((gx, .80, GZ - .10)), V((gx, .79, gz + .10)); td = tb - ta                              # vantskruv
-    m.cyl(nm, "chrome", ta, tb, .012, n=12); m.cyl(nm, "galv", ta + td * .22, ta + td * .78, .024, n=14, bevel=.008)
-    for t in (ta, tb): m.cyl(nm, "steel", t - V((.085, 0, 0)), t + V((.085, 0, 0)), .012, n=12)
-    m.cyl(nm, MR, (gx, .545, gz), (gx, .655, gz), .058, n=22, bevel=.004); m.cyl(nm, "steel", (gx, .53, gz), (gx, .685, gz), .020, n=6); m.cyl(nm, MR, (gx, .532, gz), (gx, .545, gz), .085, n=24, bevel=.002)
-    for e in S: m.side(nm, MR, [(gz + .03, .55), (gz - .08, .55), (gz - .11, .20), (gz - .05, .17), (gz - .02, .22)], gx + e * .054 - .005, gx + e * .054 + .005, .002)
-    r, c = sub("roller_" + "rl"[s > 0], nm, (gx, .20, gz - .07)), (gx, .20, gz - .07)
+        m.side(nm, MR, [(GZ - .04, .34), (GZ + .00, .56), (GZ - .02, .72), (GZ - .06, .84), (GZ - .10, .86), (GZ - .15, .83), (GZ - .165, .74), (GZ - .17, .52), (GZ - .22, .30)], gx + e * .070, gx + e * .084, .004)
+        m.cyl(nm, "black", (gx + e * .084, gy, gz), (gx + e * .092, gy, gz), .036, n=20); m.cyl(nm, "steel", (gx + e * .092, gy, gz), (gx + e * .104, gy, gz), .020, n=6)
+    m.cyl(nm, "steel", (gx - .100, gy + up, gz), (gx + .100, gy + up, gz), .013, n=14)
+    leg = sub("leg_" + k_, nm, (gx, gy, gz)); axis(leg)
+    m.box(leg, MR, (gx, gy, (gz + gt) / 2), (.050, .058, LEG_L / 2 - .01), bevel=.008); m.cyl(leg, "steel", (gx - .066, gy, gz), (gx + .066, gy, gz), .030, n=18)
+    for e in S: m.cyl(leg, "black", (gx + e * .050, gy, gz - .15), (gx + e * .055, gy, gz - .15), .018, n=14)
+    scr = sub("screw_" + k_, nm, (gx, gy + up, gz)); axis(scr); ta, tb = V((gx, gy + up, gz)), V((gx, gy + up, gt)); td = tb - ta
+    m.cyl(scr, "steel", ta, tb, .012, n=12); m.cyl(scr, "galv", ta + td * .20, ta + td * .80, .021, n=16, bevel=.008)
+    for p_ in (ta, tb): m.cyl(scr, "steel", p_ - V((.022, 0, 0)), p_ + V((.022, 0, 0)), .026, n=16)
+    for q_ in (.20, .80): m.cyl(scr, "wrap", ta + td * (q_ - .03), ta + td * (q_ + .03), .017, n=6)
+    frk = sub("fork_" + k_, leg, (gx, gy, gt)); axis(frk)
+    for e in S: m.side(frk, MR, [(gt + .075, gy - .075), (gt + .070, gy + .06), (gt + .030, gy + up + .02), (gt, gy + up + .035), (gt - .030, gy + up + .02), (gt - .070, gy + .06), (gt - .075, gy - .075)], gx + e * .054, gx + e * .064, .003)
+    m.cyl(frk, "steel", (gx - .085, gy + up, gt), (gx + .085, gy + up, gt), .013, n=14)
+    m.box(frk, MR, (gx, gy - .080, gt), (.066, .010, .078), bevel=.003); m.cyl(frk, "galv", (gx, gy - .102, gt), (gx, gy - .090, gt), .072, n=24); m.cyl(frk, MR, (gx, gy - .116, gt), (gx, gy - .102, gt), .082, n=24, bevel=.002)
+    for e in S: m.side(frk, MR, [(gt + .055, gy - .108), (gt - .075, gy - .108), (gt - .100, .36), (gt - .100, .20), (gt - .07, .165), (gt - .035, .20), (gt - .015, .32)], gx + e * .060 - .006, gx + e * .060 + .006, .002)
+    r, c = sub("roller_" + k_, frk, (gx, .20, gt - .07)), (gx, .20, gt - .07)
     m.lathe(r, "tyre", [(-.036, .125), (-.040, .17), (-.028, .198), (.028, .198), (.040, .17), (.036, .125)], c, (1, 0, 0), 40)
-    m.lathe(r, MR, [(-.030, 0), (-.030, .127), (.030, .127), (.030, 0)], c, (1, 0, 0), 28, ring=False); m.cyl(nm, "steel", (gx - .066, .20, c[2]), (gx + .066, .20, c[2]), .014, n=12)
+    m.lathe(r, MR, [(-.030, 0), (-.030, .127), (.030, .127), (.030, 0)], c, (1, 0, 0), 28, ring=False); m.cyl(frk, "steel", (gx - .078, .20, c[2]), (gx + .078, .20, c[2]), .014, n=12)
     for i in range(6): t = i * math.pi / 3; m.box(r, "steel", (gx, .20 + .085 * math.cos(t), c[2] + .085 * math.sin(t)), (.031, .022, .007), (math.degrees(t), 0, 0), .002)
     # vinge med eget 610 mm skar, logotyp bak och markeringsstolpe. Ritas rak och vrids till vilolaget.
     N = "gss_wing_" + "rl"[s > 0]; h = V((s * G_HALF, 0, GZ))
@@ -670,7 +678,7 @@ for s, nm in ((-1, "gss_r"), (1, "gss_l")):
     px, pz = s * (b - .02), GZ - .10; m.cyl(N, MR, (px, .36, pz), (px, .47, pz), .026, n=16, bevel=.003)
     for c, y0, y1, r0, r1 in (("white", .46, .55, .022, .058), ("wrap", .55, .60, .058, .058), ("red", .60, .625, .0585, .0585), ("wrap", .625, .68, .058, .058), ("white", .68, .71, .058, .044)): m.cyl(N, c, (px, y0, pz), (px, y1, pz), r0, r1, n=22)
     m.xf = None
-    wrap(nm, [(s * .34, .60, GZ - .20), (s * .55, .72, GZ - .17), (s * .80, .70, GZ - .20), (s * .98, .60, GZ - .22), (s * 1.10, .47, GZ - .22), (s * 1.12, .34, GZ - .16)], .024)
+    wrap(nm, [(s * .34, .60, GZ - .20), (s * .55, .72, GZ - .17), (s * .76, .70, GZ - .20), (s * .88, .60, GZ - .22), (s * .93, .47, GZ - .22), (s * .94, .34, GZ - .16)], .024)
     m.lathe(nm, MR, [(-.02, .030), (-.02, .046), (.02, .046), (.02, .030)], (s * .55, .72, GZ - .17), (1, 0, 0), 20); m.box(nm, MR, (s * .55, .55, GZ - .15), (.012, .14, .03))
 for s in S: wrap(G, [(s * .19, .84, -2.84), (s * .22, .78, -3.00), (s * .26, .78, -3.25), (s * .30, .72, -3.50), (s * .32, .64, -3.76)])
 for i in range(6): m.cyl(B, "blue", (-.125 + .05 * i, 1.10, -2.34), (-.125 + .05 * i, 1.10, -2.40), .015, n=10)   # 6 snabbkopplingar (Tema 5011)

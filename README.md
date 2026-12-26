@@ -11,6 +11,7 @@ Inte provat i spelet än:
 - **FG 2428:** djupgränsen på 20 cm i höjdautomatiken, bomberad väg, och om mittbladet tar i boggihjulen.
 - **EC300:** larvljudet från alfa 29 och flera djupa tag i rad. Tilt, rotor och redskapslås saknar knappar på handkontroll.
 - **FG 2428:** spridarens nya transportläge i beta 3, cirka 59 cm under skäret (34 cm tidigare). Lyften går från 6,6 till 10 grader i sekunden.
+- **FG 2428:** stödhjulen i beta 4: att rätt hjul står framför bladet, och att armarna läggs om när spridaren vinklas om.
 - **FG 2428:** körspaken kan vara omvänd på joystick (spaken framåt ger back). Prova sakta första gången.
 - **Båda:** multiplayer och riktiga joystickar, även layouten för SimTask FarmStick i beta 2.
 
@@ -37,7 +38,7 @@ Låt spaken stå i **Drive-läge** (orange lampa). I Work-läge blir vippor och 
 | Nedre raden, mitten | 23 | Räta upp tilt och rotor | | Spridarautomatik | |
 | Nedre raden, vänster | 24 | Välj redskap för mätningen | | Centrera ram | |
 
-## Veekmas FG 2428 6WD (beta 3)
+## Veekmas FG 2428 6WD (beta 4)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -121,6 +122,8 @@ Tryck **0** och sedan **9** för att slå på eller av. Midjan böjs efter framh
 ### Spridarautomatik
 
 Spridaren följer mittbladet från start. Den sänks i flytläge när mittbladet når marken och maskinen rullar framåt, vinklas åt motsatt håll och lägger sig över strängen. Den lyfts vid backning och när den passerat stället där mittbladet lyftes.
+
+Stödhjulen står på var sin sida om bladet: bakom det i den ände som går först, framför det i den andra. När spridaren vinklas om läggs armarna om över bladet på två sekunder. Det gäller bara det som syns. Stödet i fysiken sitter kvar bakom bladet på båda sidor, eftersom maskinens 32 rörelser är slut.
 
 - U/O och Z/X finjusterar vinkel och sidoläge medan automatiken är på.
 - I/K eller M tar över för hand. L slår på eller av automatiken.

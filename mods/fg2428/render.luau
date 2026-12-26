@@ -18,6 +18,24 @@ local function sound(dt, v)
     motor:load(math.clamp(effort, 0, 1))
 end
 
+-- Hjulen gar dar strangen inte ligger: bakom bladet i den ande som gar forst, framfor bladet i den andra.
+-- Armen och vantskruven laggs om uppat, over bladet, och gaffeln vrids lika mycket tillbaka sa att hjulet hanger rakt ner.
+-- Bara det som syns andras. Stodet i fysiken sitter kvar bakom bladet, for maskinens 32 rorelser ar slut.
+local legs, lead = {}, nil
+local function wheels(dt, turn)
+    if turn > 4 then lead = "r" elseif turn < -4 then lead = "l" elseif not lead then lead = "r" end
+    for _, s in ipairs({ "r", "l" }) do
+        local want, now = s == lead and 0 or 180, legs[s]
+        local new = now and now + math.clamp(want - now, -90 * dt, 90 * dt) or want
+        if new ~= now then
+            legs[s] = new
+            machine.part("leg_" .. s):turn(new)
+            machine.part("screw_" .. s):turn(new)
+            machine.part("fork_" .. s):turn(-new)
+        end
+    end
+end
+
 function render(dt)
     if dt <= 0 then return end
     local h, v = machine.joint("rear_lift"), ok(machine.forward_speed())
@@ -27,4 +45,5 @@ function render(dt)
     end
     machine.part("roller_r"):turn(spin)
     machine.part("roller_l"):turn(spin)
+    if type(h) == "number" then wheels(dt, ok(machine.joint("rear_turn"))) end
 end

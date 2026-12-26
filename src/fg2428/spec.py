@@ -20,6 +20,7 @@ GA = (0, 0.72, -2.74)                       # spridarens lyftled (bakom svangled
 GS = (0, 0.88, -2.52)                       # svangled vid krokfastet
 GZ = -3.72                                  # spridarens skar
 G_HALF, G_WING = 1.3725, 0.61               # Mahlers GSS-B: 3 x 915 mm skar + tva vingar med 610 mm
+LEG_PIN, LEG_L = (.62, -3.82), .50           # spridarens hjularmar: ledens hojd och lage, armens langd
 G_A0, G_A1 = 30, 68                         # vingvinkel som ger arbetsbredd 3 800 resp. 3 200 mm
 
 

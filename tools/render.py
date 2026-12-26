@@ -10,7 +10,7 @@ VIEWS = {  # oga, mal (spelkoordinater), brannvidd
     "fram": ((6.8, 3.0, 13.5), (0, 1.15, 3.3), 42), "bak": ((-7.2, 3.6, -7.6), (0, 1.2, 1.6), 38), "bakv": ((6.6, 3.2, -7.4), (0, 1.1, 1.0), 38),
     "sida": ((-26, 2.2, 2.4), (0, 1.55, 2.4), 78), "topp": ((0.01, 26, 2.4), (0, 0, 2.4), 78), "rakfram": ((0, 1.7, 26), (0, 1.6, 3), 110),
     "hytt": ((0, 2.62, 1.36), (0, 1.75, 3.2), 17), "hytt2": ((.30, 2.72, 1.10), (-.35, 1.7, 2.3), 17), "hytt3": ((-.05, 2.55, 2.30), (.05, 1.9, 1.1), 16),
-    "ring": ((4.6, 2.5, 6.4), (0, .75, 3.8), 45), "nos": ((3.4, 2.2, 9.9), (0, .9, 7.6), 42), "gss": ((3.6, 2.1, -6.8), (0, .55, -3.3), 38), "spel": ((0, 2.62, 1.42), (0, 2.12, 2.42), 7.7), "skarmv": ((0, 2.62, 1.42), (.45, 2.31, 1.90), 20), "skarm": ((0, 2.62, 1.42), (-.45, 2.31, 1.90), 27), "motor": ((-4.2, 2.6, -3.4), (-.3, 1.4, -.2), 34)}
+    "ring": ((4.6, 2.5, 6.4), (0, .75, 3.8), 45), "nos": ((3.4, 2.2, 9.9), (0, .9, 7.6), 42), "gss": ((3.6, 2.1, -6.8), (0, .55, -3.3), 38), "spel": ((0, 2.62, 1.42), (0, 2.12, 2.42), 7.7), "skarmv": ((0, 2.62, 1.42), (.45, 2.31, 1.90), 20), "skarm": ((0, 2.62, 1.42), (-.45, 2.31, 1.90), 27), "hjul": ((3.2, 1.5, -5.6), (1.0, .45, -3.7), 62), "hjulfram": ((3.0, 1.3, -1.6), (1.1, .4, -3.5), 50), "motor": ((-4.2, 2.6, -3.4), (-.3, 1.4, -.2), 34)}
 
 VIEWS.update(getattr(spec, "VIEWS", {})); FG = hasattr(spec, "FRONT_Z")
 
@@ -95,6 +95,10 @@ def main():
             i = names.index(n); par = parts[i][1]; base = cyl.get(names[par], T["arm"]); cyl[n] = base @ Matrix.Translation(piv[i]) @ Matrix.Rotation(math.radians(a), 4, "X") @ Matrix.Translation(-piv[i])
         for s in "lr":
             for k, (z, y, a, _) in enumerate(spec.track_shoes()[0]): i = names.index("track_%s_%02d" % (s, k)); cyl[names[i]] = Matrix.Translation(piv[i]) @ Matrix.Rotation(math.radians(a), 4, "X") @ Matrix.Translation(-piv[i])
+    if FG:                                   # spridarens hjularmar, som render.luau
+        for s in "rl":
+            a = 0 if (s == "r") == (q.get("rear_turn", 0) >= 0) else 180; a = q.get("arm_" + s, a); base = T["gss_" + s]; i = names.index("screw_" + s); cyl["screw_" + s] = base @ Matrix.Translation(piv[i]) @ Matrix.Rotation(math.radians(a), 4, "X") @ Matrix.Translation(-piv[i])
+            for n, v in (("leg_", a), ("fork_", -a), ("roller_", 0)): i = names.index(n + s); base = base @ Matrix.Translation(piv[i]) @ Matrix.Rotation(math.radians(v), 4, "X") @ Matrix.Translation(-piv[i]); cyl[n + s] = base
     for i, n in enumerate(names):            # bilden av bladet i hytten, delarna ligger i varandra
         if n in VIEW: ax = piv[names.index(n + "_axis")] - piv[i]; cyl[n] = cyl.get(names[parts[i][1]], T["rear"] if FG else None) @ Matrix.Translation(piv[i]) @ Matrix.Rotation(math.radians(VIEW[n]), 4, ax) @ Matrix.Translation(-piv[i])
     jobs = [(names, piv, d, vo, idx, r) for r in rng]
