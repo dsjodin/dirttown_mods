@@ -508,22 +508,22 @@ def test_script():
         lift = v = 0.0; out = []
         for i in range(int(seconds * 60)):
             t = i / 60; s_ = 2.0 * t; b = bumps * math.sin(2 * math.pi * s_ / 8); y = slope * s_ + hill * s_ * s_ + b
-            P["front"] = rot("y", math.degrees(.7)) @ rot("x", -math.degrees(math.atan(slope))); Y["front"] = h * s_ + (100, y, 50); Y["moldboard"] = h * (s_ + 3.95) + (100, y + .2 + lift, 50)
+            P["front"] = rot("y", math.degrees(.7)) @ rot("x", -math.degrees(math.atan(slope + 2 * hill * s_))); Y["front"] = h * s_ + (100, y, 50); Y["moldboard"] = h * (s_ + 3.95) + (100, y + .2 + lift, 50)
             J["height"] = math.degrees(lift / arm)
             if press: press(i)
             go(); v += (up.u * k - v) / 60 / lag; lift += v / 60; out.append(b + lift)
         return out
     for lag in (.05, .1, .2):
         lev.clear(); go(2); lev["height_auto"] = 1; said.clear(); out = drive(lag, 20, .03)
-        assert any("+2.0 %" in t_ for t_ in said), said; print("   egen hojdautomatik (J), hydraulik %.2f s: storsta fel %.0f mm pa 30 mm guppor" % (lag, 1000 * max(map(abs, out[240:])))); assert max(map(abs, out[240:])) < .015
+        assert any("+2.0 %" in t_ for t_ in said), said; print("   egen hojdautomatik (J), hydraulik %.2f s: storsta fel %.0f mm pa 30 mm guppor" % (lag, 1000 * max(map(abs, out[240:])))); late = out[-720:]; assert max(map(abs, out[240:])) < .045 and max(late) - min(late) < .030, (min(late), max(late))      # starten pa gupp ger ett fast fel, som inte far vaxa
     lev.clear(); go(2); lev["height_auto"] = 1; said.clear()
     out = drive(.1, 6, 0, lambda i: lev.update(blade_height=1.0 if i in range(60, 66) or i in range(90, 96) else 0.0)); assert abs(out[-1] - .02) < .006 and "+2 CM" in said[-1], (out[-1], said)
     lev["extra"] = 1; go(); lev["blade_height"] = 1; go(); assert R["mid_tilt"].u == 1 and lev["height_auto"] == 1; lev.clear(); go(2)
     get = lua.globals().cross_get; assert not get(); lev["height_auto"] = 1; go(); assert get(), "J haller aven tvarfallet"; lev["height_auto"] = 0; go(); assert not get(), "och slapper det igen"
     lev["slope_auto"] = 1; go(); lev["height_auto"] = 1; go(); lev["height_auto"] = 0; go(); assert get(), "ett tvarfall som foraren slagit pa sjalv ska vara kvar"; lev["slope_auto"] = 0; go(); assert not get()
     lev["height_auto"] = 1; go(); assert lev["height_auto"] == 1; lev["blade_float"] = 1; go(); assert "height_auto" not in lev and up.f; lev["height_auto"] = 1; go(); assert "blade_float" not in lev and not up.f
-    for hill, word in ((.001, "for djupt"), (-.001, "lamnar")):        # stigande mark: djupgransen, fallande: linjen lamnas med 35 cm
-        lev.clear(); go(2); J["height"] = 0.0; go(2); lev["height_auto"] = 1; said.clear(); drive(.1, 20, 0, None, 0.0, hill); assert "height_auto" not in lev and any(word in t_ for t_ in said), said
+    for hill in (.001, -.001):        # krokt vag: linjen foljer med. Till och med beta 16 slapptes automatiken har
+        lev.clear(); go(2); J["height"] = 0.0; go(2); lev["height_auto"] = 1; said.clear(); out = drive(.1, 20, 0, None, 0.0, hill); print("   krokt vag %+.3f: bladet hogst %.0f cm fran ytan pa 40 m" % (hill, 100 * max(map(abs, out)))); assert lev["height_auto"] == 1 and max(map(abs, out)) < .15, (said, max(map(abs, out)))
     lev.clear(); go(2); Y["moldboard"] = (0, float("nan"), 0); lev["height_auto"] = 1; said.clear(); go(); assert "height_auto" not in lev and any("HOJDAUTO" in t_ and "ingen signal" in t_ for t_ in said), said
     lev.clear(); go(2); Y["moldboard"] = (0, 1, 0); Y["front"] = (0, 1, 0); lev["blade_height"] = 1; go(); assert up.u == 1; lev.clear(); go(2)
     lev["slope"] = 1; go(); occ[0] = False; go(); assert R["bank_drive"].u == 0
@@ -609,9 +609,9 @@ def test_height():
 
 def test_rut():
     """bakhjulen gar i sparet som bladet skar, framhjulen pa orord yta. I beta 13 lastes da 0,5 % lutning pa plan vag och bladet lyftes 7 cm pa 15 m"""
-    for grade in (0.0, .02, -.03):
-        said = []; out, _ = drive_height(0, .1, None, 20, lambda z: grade * z, said, rut=.03, press=360); on = [t for _, t in said if "HOJDAUTO PA" in t][0]; drift = 100 * (out[-1] - out[0])
-        print("   3 cm spar, vagen lutar %.0f %%: %s, bladet flyttat %.1f cm pa 28 m" % (100 * grade, on, drift)); assert abs(drift) < 3 and "HOJDAUTO AV" not in " ".join(t for _, t in said), said
+    for grade, press in ((0.0, 360), (.02, 360), (-.03, 360), (0.0, 60), (0.0, 90), (.02, 60)):       # 60: J efter 2 m, som foraren gjorde i beta 16
+        said = []; out, _ = drive_height(0, .1, None, 20, lambda z: grade * z, said, rut=.04, press=press); on = [t for _, t in said if "HOJDAUTO PA" in t][0]; drift = 100 * (out[-1] - out[0])
+        print("   4 cm spar, J efter %2.0f m, vagen lutar %.0f %%: %s, bladet flyttat %.1f cm pa 28 m" % (press / 30, 100 * grade, on, drift)); assert abs(drift) < 2.5 and "HOJDAUTO AV" not in " ".join(t for _, t in said), said
 
 def test_hollow():
     """vagen gar 4 % ner och sedan 12 % upp: linjen fortsatter ner i marken. I alfa 36 gravde hyveln fast sig 30 cm under hjulens plan"""

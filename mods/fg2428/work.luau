@@ -112,9 +112,9 @@ end
 local lift = tracker("height", ARM, 0.02)
 -- Egen referens (tangent J): hojden och vagens lutning framat nar man slar pa,
 -- alltsa en tankt linje som laser eller GPS ger. Foljer korstrackan, aven i kurva.
-local GRADE_STEP, HEIGHT_STEP = 0.001, 0.01
-local GRADE_FLAT = 0.0025                   -- mindre lutning an sa raknas som plan vag
-local WHEEL, TRACK = 6, 24                  -- framaxeln 6 m framfor nollpunkten, 24 matpunkter med 0,5 m emellan
+local HEIGHT_STEP = 0.01
+local GRADE_FLAT = 0.01                     -- mindre nick an sa raknas som plan vag tills framhjulens spar ar langt nog
+local WHEEL, TRACK = 6, 21                  -- framaxeln 6 m framfor nollpunkten, 21 matpunkter med 0,5 m emellan
 local AWAY = 0.35                           -- m: sa langt far marken lamna referensen
 local auto                                  -- "height", "load" eller av
 local level = { age = 0, last = 0 }
@@ -139,18 +139,26 @@ local function travel()
     end
     path.step = path.x and (x - path.x) * hx + (z - path.z) * hz or 0
     if math.abs(path.step) > 2 then path.x, path.step = nil, 0 end   -- flyttad maskin
-    if not path.x then path.grade = g end
+    path.fresh = not path.x                      -- ny eller flyttad maskin
+    if path.fresh then path.grade = g end
     path.grade = path.grade + (g - path.grade) * math.min(1, math.abs(path.step) / 8)
     path.edge, path.x, path.y, path.z, path.pitch = e, x, y, z, g
     path.hx, path.hz = hx, hz
 end
 
--- Vagens lutning ur framhjulens spar de senaste 4 till 12 m. Nicket duger inte: nar bladet skar 3 cm gar bakhjulen i
+-- Vagens lutning ur framhjulens spar de senaste 4 till 10 m. Nicket duger inte: nar bladet skar 3 cm gar bakhjulen i
 -- sparet och framhjulen pa orord yta, sa plan vag sag ut att stiga 0,5 % och bladet lyftes (foraren, beta 13).
 local track = { s = 0 }
+local function fitTrack()
+    local n, s, y, ss, sy = #track, 0, 0, 0, 0
+    if n < 9 then return nil end
+    for _, p in ipairs(track) do s, y = s + p.s / n, y + p.y / n end
+    for _, p in ipairs(track) do ss, sy = ss + (p.s - s) ^ 2, sy + (p.s - s) * (p.y - y) end
+    return sy / ss
+end
 local function trackFront()
     local last = track[#track]
-    if not path.edge or last and track.s + path.step < last.s - 1 then      -- ingen signal eller backning
+    if not path.edge or path.fresh or last and track.s + path.step < last.s - 1 then      -- ingen signal, flyttad eller backning
         track = { s = 0 }
         return
     end
@@ -158,13 +166,10 @@ local function trackFront()
     if last and track.s - last.s < 0.5 then return end
     track[#track + 1] = { s = track.s, y = path.y + path.pitch * WHEEL }
     if #track > TRACK then table.remove(track, 1) end
+    track.fit = fitTrack()
 end
 local function roadGrade()
-    local n, s, y, ss, sy = #track, 0, 0, 0, 0
-    if n < 9 then return path.grade end
-    for _, p in ipairs(track) do s, y = s + p.s / n, y + p.y / n end
-    for _, p in ipairs(track) do ss, sy = ss + (p.s - s) ^ 2, sy + (p.s - s) * (p.y - y) end
-    return sy / ss
+    return track.fit or math.abs(path.grade) < GRADE_FLAT and 0 or path.grade
 end
 local function levelOff(text)
     if level.y then say(text) end
@@ -204,15 +209,17 @@ local function levelError(dt)
     if not level.y then
         if machine.lever("blade_float") > 0.5 then machine.release("blade_float") end
         level.y, level.moved, level.last, level.age = path.edge, 0, 0, 0
-        local grade = roadGrade()
-        level.grade = math.abs(grade) < GRADE_FLAT and 0 or math.floor(grade / GRADE_STEP + 0.5) * GRADE_STEP
+        level.grade = roadGrade()
         level.gap = path.edge - path.y
         blocked.blade_height = lever("blade_height") ~= 0 or nil
-        say(string.format("HOJDAUTO PA  LUTNING FRAMAT %+.1f %%", level.grade * 100))
+        say(string.format("HOJDAUTO PA  LUTNING FRAMAT %+.1f %%", math.abs(level.grade) < 0.0005 and 0 or level.grade * 100))
     elseif machine.lever("blade_float") > 0.5 then
         levelOff("HOJDAUTO AV: flytlage")
         return nil
     end
+    -- Linjen foljer vagen framfor bladet hela tiden. Till och med beta 16 lastes lutningen vid trycket, och ett fel pa
+    -- 0,5 % lyfte bladet 12 cm pa 24 m (foraren). Medelvardet over 10 m jamnar fortfarande ut gropar och vagor.
+    level.grade = roadGrade()
     level.y = level.y + path.step * level.grade
     if not extra and not blocked.blade_height then levelStep(lever("blade_height"), dt) end
     if math.abs(level.y - level.moved * HEIGHT_STEP - path.y - level.gap) > AWAY then
