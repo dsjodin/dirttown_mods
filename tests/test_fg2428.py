@@ -680,13 +680,15 @@ def test_gss_surface():
             g.step(dt); q["rear_lift"] += 10 * rams["gss_raise"].u * dt; q["rear_turn"] += 8 * rams["gss_swing"].u * dt; q["rear_slide"] += .17 * rams["gss_travel"].u * dt; q["crossfall"] += 3.3 * rams["bank_drive"].u * dt
             for f_ in "rl": q[{"r": "right", "l": "left"}[f_] + "_fold"] += 3 * rams["fold_" + f_].u * dt
             pts = [w(b, x, 0, spec.GZ) for b, x in (("gss_r", -1.37), ("gss_r", 0), ("gss_l", 1.37))]; assert not rams["gss_raise"].f
-            if s_ > 13: hist.append(min(p[1] - road(p[0], p[2]) for p in pts))
+            if abs(roll) == 1.15 and 0 <= s_ - 25 < 1.8 * dt: q["left_fold" if ring > 0 else "right_fold"] = 5.0; continue      # en stot: sa langt hade halvan vikts pa banan gupp i beta 21
+            if s_ > 13 and not (abs(roll) == 1.15 and 25 <= s_ < 28): hist.append(min(p[1] - road(p[0], p[2]) for p in pts))
         print("   spridaren, hjulen sjunker %2.0f cm, bladets hogra ande %2.0f cm i luften: lagsta punkten %.1f till %.1f cm over mittbladets yta" % (100 * sink, 100 * (lambda p: p[1] - road(p[0], p[2]))(w("moldboard", -1.78, 0, spec.BLADE_Z)), 100 * min(hist), 100 * max(hist)))
         assert min(hist) > -.01 and max(hist) < .045, (ring, sink)
         rows = [t_ for t_ in logged if t_.startswith("MATT ")]; assert not any("MATT" in t_ for t_ in said); assert len(rows) > 5 and all(re.fullmatch(r"MATT V\S+ H\S+ VIK\S+/\S+ BL\S+/\S+ VAG\S+ NICK\S+ ROLL\S+ VINK\S+/\S+", t_) and "999" not in t_ for t_ in rows), rows[:3]; print("      " + rows[-1])
         if roll:
             out_ = pts[2 if ring > 0 else 0]; h_ = out_[1] - road(out_[0], out_[2]); fold = q["left_fold" if ring > 0 else "right_fold"]; print("      maskinen lutar %.0f %%: yttre anden %.1f cm over ytan, halvan nervikt %.1f grader (utan: %.1f cm)" % (100 * abs(math.tan(math.radians(roll))), 100 * h_, fold, 100 * (h_ + 1.37 * math.sin(math.radians(fold)))))
             assert abs(h_ - .02) < .01 and fold > .8, (ring, h_, fold)
+            all_ = [100 * (p[1] - road(p[0], p[2])) for p in pts]; print("      hoger ande, mitten, vanster ande: %s cm over ytan" % " ".join("%.1f" % v for v in all_)); assert max(all_) < (4.8 if abs(roll) < 2 else 8), all_      # i spelet med beta 21: 1, 8 och 5 cm vid 2 %
         if crown: assert q["right_fold"] == q["left_fold"] == 3, "bombering for hand ska fa vara"
 
 def test_keep():
