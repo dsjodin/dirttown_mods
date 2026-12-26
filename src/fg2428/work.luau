@@ -281,7 +281,7 @@ local low_ = {}
 local function toolsNow()
     local front, rear = machine.joint("front_lift"), machine.joint("rear_lift")
     low_.front = finite(front) and front < (low_.front and 6 or 3)
-    low_.rear = finite(rear) and rear < (low_.rear and 8 or 3)
+    low_.rear = finite(rear) and rear < (low_.rear and 8 or 5.5)
     return (low_.front and "+FRONT" or "") .. (low_.rear and "+GSS" or "")
 end
 -- Ger sant nar uppsattningen just har andrats, efter en halv sekund i nytt lage.
@@ -627,9 +627,9 @@ end
 -- nuvarande, och lyfts forst nar den kommit fram till dar mittbladet slutade.
 local G = {
     ring = 3.85, lip = 0.10, half = 1.829, pin = 2.5, swivel = -2.52, edge = -3.72,
-    ratio = 0.59, turn = 26, slide = 0.33, over = 0.18, up = 30, gap = 7.7,
+    ratio = 0.59, turn = 26, slide = 0.33, over = 0.18, up = 30, gap = 7.7, reach = 0.98, most = 0.08,
 }
-local gss = { auto = true, road = 0, left = 0, trimX = 0, trimA = 0, side = -1, first = 1, last = 0, log = {} }
+local gss = { auto = true, gap = 0.02, road = 0, left = 0, trimX = 0, trimA = 0, side = -1, first = 1, last = 0, log = {} }
 gssAuto = function() return gss.auto end
 local function clamp(v, lim) return math.max(-lim, math.min(lim, v)) end
 local function gssClear()
@@ -692,7 +692,17 @@ local function rearFollow(dt)
         end
     end
     if not gss.auto then return false end
-    if math.abs(lever("gss_height")) > 0.08 or machine.lever("gss_float") > 0.5 then
+    -- Nere halls spridaren pa en fast hojd over hjulens plan, och lyftreglaget finjusterar den. I flytlage
+    -- tryckte den bara med sin egen vikt, cirka 4 kN, och hoppade over gruset (foraren, beta 5).
+    local nudge = lever("gss_height")
+    if gss.down and math.abs(nudge) > 0.08 and gss.gap + nudge * 0.02 * dt <= G.most then
+        local before = math.floor(gss.gap * 100 + 0.5)
+        gss.gap = math.max(-0.01, gss.gap + nudge * 0.02 * dt)
+        local now = math.floor(gss.gap * 100 + 0.5)
+        if now ~= before then say(string.format("GSS HOJD %d CM", now)) end
+        nudge = 0
+    end
+    if math.abs(nudge) > 0.08 or machine.lever("gss_float") > 0.5 then
         gssOff("GSS HAND, tryck L for auto")
         return false
     end
@@ -747,12 +757,9 @@ local function rearFollow(dt)
     local turn, slide = gssTarget(gss.log[gss.first], j)
     toward("gss_swing", 8, j.rear_turn, turn, 0.12)
     toward("gss_travel", 0.17, j.rear_slide, slide, 0.003)
-    if j.rear_lift <= 2 then gss.down = true end
-    if gss.down then
-        machine.ram("gss_raise"):float()
-    else
-        toward("gss_raise", 10, j.rear_lift, 0, 0.1)
-    end
+    local goal = math.deg(gss.gap / G.reach)
+    if j.rear_lift <= goal + 1 then gss.down = true end
+    toward("gss_raise", 10, j.rear_lift, goal, 0.05)
     return true
 end
 

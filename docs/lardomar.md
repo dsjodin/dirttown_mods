@@ -100,6 +100,7 @@ Från FG 2428, som är körd i spelet genom alla versioner. Mätvärden från ma
 - **[Spelet]** Föraren väntar sig att spridaren sköter sig själv. Den ska vara på från start och gå ner när mittbladet skär och hyveln rullar framåt.
 - **[Tolkning]** Spridaren ska följa det mittbladet gjorde när det passerade samma ställe, inte det bladet gör nu. Avståndet mellan dem är flera meter, så läget sparas längs körsträckan.
 - **[Spelet]** Flytläge på lyftcylindern (`float()`) låter spridaren följa marken utan egen höjdreglering. Lyft den vid backning.
+- **[Föraren]** I flytläge var spridaren för lätt: den hoppade och fångade inte upp det lösa gruset (beta 5). Den trycker då bara med sin egen vikt, cirka 4 kN. **[Oprövat]** Beta 6 håller den med cylindern 2 cm över hjulens plan.
 - **[Tolkning]** Foton av Mählers GSS-B visar ett stödhjul bakom bladet i den ände som går först och ett framför bladet i den andra. Strängen ligger alltså aldrig i vägen för hjulen.
 
 ### Vändning och ramstyrning
@@ -261,7 +262,7 @@ Det kan ändå finnas, så skriv in det här om någon hittar det.
 
 ## Spakar
 
-- **[Bekräftat]** `stick` i `[[control]]` är en text eller en lista med exakt två. Med tre nekas modden: `stick must be a string or an array of two strings`.
+- **[Bekräftat]** `stick` i `[[control]]` är en text eller en lista med exakt två. Med tre nekas modden: `stick must be a string or an array of two strings`. Knappnummer upp till 33 godtas.
 
 ## Ljud och slangar
 

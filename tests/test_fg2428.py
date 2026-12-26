@@ -462,23 +462,28 @@ def test_script():
         for _ in range(int(abs(metres / v) * 60)):
             go(); J["rear_lift"] = max(0, J["rear_lift"] - 1 / 6) if R["gss_raise"].f else J["rear_lift"] + R["gss_raise"].u / 6
             J["rear_turn"] += R["gss_swing"].u * 8 / 60; J["rear_slide"] += R["gss_travel"].u * .17 / 60
+    def down(gap=.02):
+        """nere och fasthallen, inte i flytlage. Eggens hojd over hjulens plan"""
+        a = math.radians(J["rear_lift"]); return not R["gss_raise"].f and abs(.72 - .72 * math.cos(a) + (-spec.GZ - 2.74) * math.sin(a) - gap) < .006
     def ends(side):
         """bladandens och spridarandens lage i sidled, raknat med hela ledkedjan i spec.py"""
         q = {n: J[n] for n in ("swing", "crossfall", "height", "turntable", "traverse", "frame_pin", "rear_turn", "rear_slide")}; T = spec_pose(q)
         a = T["moldboard"] @ (side * 1.829, 0, spec.BLADE_Z, 1); b = T["gss_rail"] @ (side * 1.6, .02, spec.GZ, 1); return a, b
     roll(5); assert J["rear_lift"] == 30 and R["gss_raise"].u == 0, "uppe under transport"
     a = math.radians(30); assert .72 - .72 * math.cos(a) + (-spec.GZ - 2.74) * math.sin(a) > .5, "minst 50 cm under skaret i transportlage"
-    J["height"] = 0.0; roll(6); assert R["gss_raise"].f and abs(J["rear_turn"] - 28 * .59) < .3, J
+    J["height"] = 0.0; roll(6); assert down() and abs(J["rear_turn"] - 28 * .59) < .3, J
     a, b = ends(-1); assert abs(a[1]) < .02 and .1 < a[0] - b[0] < .26, ("spridaren ska na utanfor strangen", a, b)
     J["turntable"] = 30.0; roll(4); assert abs(J["rear_turn"] - 16.5) < .4, "strangen fran forra vinkeln ligger kvar"
     roll(16); a, b = ends(1); assert abs(J["rear_turn"] + 17.7) < .4 and .1 < b[0] - a[0] < .26, (J, a, b)
     J["frame_pin"] = 12.0; roll(10); a, b = ends(1); assert b[0] - a[0] > -.1 or abs(J["rear_slide"]) > .32, (a, b); J["frame_pin"] = 0.0
     J["turntable"] = 0.0; roll(18); assert abs(J["rear_turn"]) < .3 and abs(J["rear_slide"]) < .02
-    J["height"] = 10.0; roll(5); assert R["gss_raise"].f, "strangen fram till slutet ska jamnas"; roll(10); assert J["rear_lift"] > 29.5
-    J["height"] = 0.0; roll(7); assert R["gss_raise"].f, "nere innan strangen nar spridaren, 7,7 m bakom"; roll(4, -1.0); assert J["rear_lift"] > 29.5, "lyfts vid backning"
+    J["height"] = 10.0; roll(5); assert down(), "strangen fram till slutet ska jamnas"; roll(10); assert J["rear_lift"] > 29.5
+    J["height"] = 0.0; roll(7); assert down(), "nere innan strangen nar spridaren, 7,7 m bakom"; roll(4, -1.0); assert J["rear_lift"] > 29.5, "lyfts vid backning"
     roll(7); lev["gss_shift"] = 1; roll(4); lev.clear(); assert J["rear_slide"] > .1; said.clear()
-    lev["gss_height"] = 1; go(); assert "HAND" in said[-1] and not R["gss_raise"].f; lev.clear(); roll(5); assert not R["gss_raise"].f
-    pr.add("gss_auto"); go(); pr.clear(); roll(7); assert R["gss_raise"].f and "AUTO" in said[-1]
+    lev["gss_height"] = 1; roll(4); lev.clear(); roll(2); assert down(.06), ("lyftreglaget hojer medan automatiken ar pa", J["rear_lift"]); assert any("GSS HOJD 6 CM" in t_ for t_ in said) and lua.globals().gss_auto()
+    lev["gss_height"] = -1; roll(6); lev.clear(); roll(2); assert down(.0) or down(.01) or down(-.01), J["rear_lift"]
+    lev["gss_height"] = 1; roll(11); assert "HAND" in said[-1] and not lua.globals().gss_auto(), "over 8 cm tar foraren over"; lev.clear()
+    pr.add("gss_auto"); go(); pr.clear(); roll(9); assert down(.08) and "AUTO" in said[-1]
     lev["gss_float"] = 1; go(); assert "HAND" in said[-1] and R["gss_raise"].f; pr.add("gss_auto"); go(); pr.clear(); assert "gss_float" not in lev
     J["rear_turn"] = float("nan"); go(); assert "ingen signal" in said[-1]; J["rear_turn"] = 0.0; speed[0] = 0.0
     lev["slope_auto"] = lev["height_auto"] = 1; Y.update(front=(0, 0, 0), moldboard=(0, 0, 0)); place(0); go(); occ[0] = False; go(); assert not lev and up.u == 0 and bank.u == 0; occ[0] = True; go(2)

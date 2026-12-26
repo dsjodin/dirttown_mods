@@ -40,7 +40,7 @@ function render(dt)
     if dt <= 0 then return end
     local h, v = machine.joint("rear_lift"), ok(machine.forward_speed())
     sound(dt, v)
-    if type(h) == "number" and h <= 3.5 then
+    if type(h) == "number" and h <= 5.5 then
         spin = (spin + math.deg(v * dt / 0.198)) % 360
     end
     machine.part("roller_r"):turn(spin)
