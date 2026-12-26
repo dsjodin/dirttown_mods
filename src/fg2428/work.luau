@@ -669,7 +669,7 @@ local G = {
     ring = 3.85, lip = 0.10, half = 1.829, pin = 2.5, swivel = -2.52, edge = -3.72,
     ratio = 0.85, turn = 26, slide = 0.33, over = 0.66, up = 30, gap = 7.7, reach = 0.98, most = 0.08,
 }
-local gss = { auto = true, gap = 0.02, road = 0, left = 0, trimX = 0, trimA = 0, trimS = 0, side = -1, first = 1, last = 0, log = {} }
+local gss = { auto = true, gap = 0.00, road = 0, left = 0, trimX = 0, trimA = 0, trimS = 0, side = -1, first = 1, last = 0, log = {} }
 gssAuto = function() return gss.auto, gss.auto and gss.down end
 local function clamp(v, lim) return math.max(-lim, math.min(lim, v)) end
 local function gssClear()
@@ -841,7 +841,8 @@ local function rearFollow(dt)
     -- Nere halls spridaren pa en fast hojd over ytan mittbladet lamnat, och lyftreglaget finjusterar den. I flytlage
     -- tryckte den bara med sin egen vikt, cirka 4 kN, och hoppade over gruset (foraren, beta 5).
     local nudge = lever("gss_height")
-    if gss.down and math.abs(nudge) > 0.08 and gss.gap + nudge * 0.02 * dt <= G.most then
+    -- Galler aven innan den gatt ner: i beta 25 slog ett tryck i forvag tyst av automatiken (foraren).
+    if math.abs(nudge) > 0.08 and gss.gap + nudge * 0.02 * dt <= G.most then
         local before = math.floor(gss.gap * 100 + 0.5)
         gss.gap = math.max(-0.01, gss.gap + nudge * 0.02 * dt)
         local now = math.floor(gss.gap * 100 + 0.5)

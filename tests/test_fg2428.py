@@ -10,10 +10,11 @@ magic, ver, np_, nr, nv, ni = struct.unpack_from("<4s5I", d)
 parts = [struct.unpack_from("<32si7f", d, 24 + 64 * i) for i in range(np_)]
 names = [p[0].split(b"\0")[0].decode() for p in parts]
 
+GAP = "0.02"
 def work(measure=False):
     """work.luau. Matraden till loggen ar avstangd i testerna av meddelanden"""
     src = open(os.path.join(D, "work.luau")).read(); assert src.count("local MEASURE = true\n") == 1
-    assert src.count("gap = 0.02, road") == 1      # testerna ar skrivna for 2 cm
+    assert src.count("gap = 0.00, road") == 1; src = src.replace("gap = 0.00, road", "gap = %s, road" % GAP)      # testerna ar skrivna for 2 cm, spelet har 0
     return src if measure else src.replace("local MEASURE = true\n", "local MEASURE = false\n")
 
 
@@ -483,6 +484,8 @@ def test_script():
         q = {n: J[n] for n in ("swing", "crossfall", "height", "turntable", "traverse", "frame_pin", "rear_turn", "rear_slide")}; T = spec_pose(q)
         a = T["moldboard"] @ (side * 1.829, 0, spec.BLADE_Z, 1); b = T["gss_rail"] @ (*spec.wing(side, spec.G_WING, .02, 0), 1); return a, b
     roll(5); assert J["rear_lift"] == 30 and R["gss_raise"].u == 0, "uppe under transport"
+    # hojden gar att stalla in innan den gatt ner, utan att automatiken slas av (foraren, beta 25)
+    lev["gss_height"] = -1; roll(1); lev.clear(); assert lua.globals().gss_auto() and J["rear_lift"] == 30, "K i forvag"; lev["gss_height"] = 1; roll(1); lev.clear(); assert lua.globals().gss_auto()
     a = math.radians(30); assert .72 - .72 * math.cos(a) + (-spec.GZ - 2.74) * math.sin(a) > .5, "minst 50 cm under skaret i transportlage"
     J["height"] = 0.0; roll(6); assert .08 < math.radians(J["rear_lift"]) * .98 < .12, "vantar 10 cm upp tills den nar strangen"; roll(3); assert down() and abs(J["rear_turn"] - 28 * .85) < .3, J
     a, b = ends(-1); assert abs(a[1]) < .02 and .55 < a[0] - b[0] < 1.05 and -b[0] > 2.35 and J["rear_slide"] < -.3, ("spridaren ska na utanfor strangen", a, b)
