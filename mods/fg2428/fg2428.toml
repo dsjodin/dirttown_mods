@@ -473,7 +473,7 @@ parent = "gss_r"
 child = "gss_wing_r"
 at = [-1.3725, 0.2, -3.72]
 axis = [0, 1, 0]
-min_deg = 0
+min_deg = -30
 max_deg = 38
 start_deg = 0
 
@@ -484,7 +484,7 @@ parent = "gss_l"
 child = "gss_wing_l"
 at = [1.3725, 0.2, -3.72]
 axis = [0, -1, 0]
-min_deg = 0
+min_deg = -30
 max_deg = 38
 start_deg = 0
 
@@ -898,7 +898,7 @@ name = "gss_raise"
 joint = "rear_lift"
 pump = "implement"
 ask = "gss_height.value"
-relief = 70000
+relief = 45000
 damping = 1.1
 rate_deg = 10
 float_relief = 1150

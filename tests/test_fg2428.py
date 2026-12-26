@@ -13,7 +13,7 @@ names = [p[0].split(b"\0")[0].decode() for p in parts]
 def work(measure=False):
     """work.luau. Matraden till loggen ar avstangd i testerna av meddelanden"""
     src = open(os.path.join(D, "work.luau")).read(); assert src.count("local MEASURE = true\n") == 1
-    assert src.count("gap = 0.01, road") == 1; src = src.replace("gap = 0.01, road", "gap = 0.02, road")      # testerna ar skrivna for 2 cm
+    assert src.count("gap = 0.02, road") == 1      # testerna ar skrivna for 2 cm
     return src if measure else src.replace("local MEASURE = true\n", "local MEASURE = false\n")
 
 
@@ -605,7 +605,7 @@ def test_height():
     """hojdautomatiken ska halla eggen pa linjen nar hyveln nickar, skar snett eller andrar bladet. Till och med alfa 35 matte den en punkt 4 m bakom bladet"""
     ramp = lambda n, to: lambda t: {n: to * min(1, max(0, (t - 5) / 2))}
     for name, bumps, during in (("vagig vag", .03, None), ("tvarfall till 5 %", 0, ramp("crossfall", 2.86)), ("skarvinkel 5 grader", 0, ramp("pitch", 5.0))):
-        out, most = drive_height(bumps, .2, during, 9); worst = 100 * max(map(abs, out)); print("   %s: eggen hogst %.1f cm fran linjen, %d anrop och returer per steg" % (name, worst, most)); assert worst < 1.5 and most < 2000
+        out, most = drive_height(bumps, .2, during, 9); worst = 100 * max(map(abs, out)); print("   %s: eggen hogst %.1f cm fran linjen, %d anrop och returer per steg" % (name, worst, most)); assert worst < 1.5 and most < 2500      # spelet stoppar step vid 10 000 avbrott, loopvarv inraknade
 
 def test_rut():
     """bakhjulen gar i sparet som bladet skar, framhjulen pa orord yta. I beta 13 lastes da 0,5 % lutning pa plan vag och bladet lyftes 7 cm pa 15 m"""
@@ -678,17 +678,20 @@ def test_gss_surface():
             for _ in range(3):                    # mittbladets lagsta ande halls pa vagytan
                 T = spec_pose(q); M.clear(); M.update({k: F @ v for k, v in T.items()}); e = min((w("moldboard", x_, 0, spec.BLADE_Z) for x_ in (1.78, -1.78)), key=lambda p: p[1] - road(p[0], p[2])); q["height"] += math.degrees((road(e[0], e[2]) - e[1]) / 2.05)
             g.step(dt); q["rear_lift"] += 10 * rams["gss_raise"].u * dt; q["rear_turn"] += 8 * rams["gss_swing"].u * dt; q["rear_slide"] += .17 * rams["gss_travel"].u * dt; q["crossfall"] += 3.3 * rams["bank_drive"].u * dt
-            for f_ in "rl": q[{"r": "right", "l": "left"}[f_] + "_fold"] += 3 * rams["fold_" + f_].u * dt
+            for f_ in "rl":
+                q[{"r": "right", "l": "left"}[f_] + "_fold"] += 3 * rams["fold_" + f_].u * dt
+                if "wing_" + f_ in rams: q["wing_" + {"r": "right", "l": "left"}[f_]] += 12 * rams["wing_" + f_].u * dt
             pts = [w(b, x, 0, spec.GZ) for b, x in (("gss_r", -1.37), ("gss_r", 0), ("gss_l", 1.37))]; assert not rams["gss_raise"].f
             if abs(roll) == 1.15 and 0 <= s_ - 25 < 1.8 * dt: q["left_fold" if ring > 0 else "right_fold"] = 5.0; continue      # en stot: sa langt hade halvan vikts pa banan gupp i beta 21
             if s_ > 13 and not (abs(roll) == 1.15 and 25 <= s_ < 28): hist.append(min(p[1] - road(p[0], p[2]) for p in pts))
         print("   spridaren, hjulen sjunker %2.0f cm, bladets hogra ande %2.0f cm i luften: lagsta punkten %.1f till %.1f cm over mittbladets yta" % (100 * sink, 100 * (lambda p: p[1] - road(p[0], p[2]))(w("moldboard", -1.78, 0, spec.BLADE_Z)), 100 * min(hist), 100 * max(hist)))
         assert min(hist) > -.01 and max(hist) < .045, (ring, sink)
-        rows = [t_ for t_ in logged if t_.startswith("MATT ")]; assert not any("MATT" in t_ for t_ in said); assert len(rows) > 5 and all(re.fullmatch(r"MATT V\S+ H\S+ VIK\S+/\S+ BL\S+/\S+ VAG\S+ NICK\S+ ROLL\S+ VINK\S+/\S+", t_) and "999" not in t_ for t_ in rows), rows[:3]; print("      " + rows[-1])
+        rows = [t_ for t_ in logged if t_.startswith("MATT ")]; assert not any("MATT" in t_ for t_ in said); assert len(rows) > 5 and all(re.fullmatch(r"MATT V\S+ H\S+ VIK\S+/\S+ BL\S+/\S+ VAG\S+ NICK\S+ ROLL\S+ VINK\S+/\S+ VING\S+/\S+", t_) and "999" not in t_ for t_ in rows), rows[:3]; print("      " + rows[-1])
         if roll:
             out_ = pts[2 if ring > 0 else 0]; h_ = out_[1] - road(out_[0], out_[2]); fold = q["left_fold" if ring > 0 else "right_fold"]; print("      maskinen lutar %.0f %%: yttre anden %.1f cm over ytan, halvan nervikt %.1f grader (utan: %.1f cm)" % (100 * abs(math.tan(math.radians(roll))), 100 * h_, fold, 100 * (h_ + 1.37 * math.sin(math.radians(fold)))))
             assert abs(h_ - .02) < .01 and fold > .8, (ring, h_, fold)
             all_ = [100 * (p[1] - road(p[0], p[2])) for p in pts]; print("      hoger ande, mitten, vanster ande: %s cm over ytan" % " ".join("%.1f" % v for v in all_)); assert max(all_) < (4.8 if abs(roll) < 2 else 8), all_      # i spelet med beta 21: 1, 8 och 5 cm vid 2 %
+        assert abs(q["wing_left"] - (-30 if ring < 0 else 0)) < .5 and abs(q["wing_right"] - (-30 if ring > 0 else 0)) < .5, ("vingen dar gruset ska ut star rak", ring, q["wing_left"], q["wing_right"])
         if crown: assert q["right_fold"] == q["left_fold"] == 3, "bombering for hand ska fa vara"
 
 def test_keep():

@@ -68,7 +68,7 @@ P2 = """<h1>Flera drag och vanliga jobb</h1>
 <h2>Justera under körning</h2>
 <table><tr><th>Man vill</th><th>Tryck</th><th>Bra att veta</th></tr>
 <tr><td>Skära djupare eller grundare</td><td>{blade_height.1} eller {blade_height.0}</td><td>1 cm per tryck när höjdautomatiken är på</td></tr>
-<tr><td>Sprida tunnare eller tjockare</td><td>{gss_height.1} eller {gss_height.0}</td><td>Håll in, höjden visas som GSS HOJD. Normalt 1 cm</td></tr>
+<tr><td>Sprida tunnare eller tjockare</td><td>{gss_height.1} eller {gss_height.0}</td><td>Håll in, höjden visas som GSS HOJD. Normalt 2 cm</td></tr>
 <tr><td>Flytta strängen i sidled</td><td>{sideshift}</td><td>Flyttar mittbladet åt vänster eller höger, spridaren följer med</td></tr>
 <tr><td>Flytta spridaren i sidled</td><td>{gss_shift}</td><td>Behövs sällan, den lägger sig själv över strängen</td></tr>
 <tr><td>Ändra bladets vinkel</td><td>{blade_angle}</td><td>Större vinkel flyttar gruset mer i sidled</td></tr></table>"""

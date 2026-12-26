@@ -39,7 +39,7 @@ Låt spaken stå i **Drive-läge** (orange lampa). I Work-läge blir vippor och 
 | Nedre raden, mitten | 23 | Räta upp tilt och rotor | | Spridarautomatik | |
 | Nedre raden, vänster | 24 | Välj redskap för mätningen | | Centrera ram | |
 
-## Veekmas FG 2428 6WD (beta 22)
+## Veekmas FG 2428 6WD (beta 23)
 
 Väghyvel med frontblad, mittblad och grussträngspridare Mählers GSS-B med pivothjul. Gjord för spelets eget modformat (format 2), utan Mod Loader.
 
@@ -128,7 +128,7 @@ Tryck **0** och sedan **9** för att slå på eller av. Midjan böjs efter framh
 
 ### Spridarautomatik
 
-Spridaren följer mittbladet från start. Den sänks när mittbladet når marken och maskinen rullar framåt, vinklas åt motsatt håll (cirka 85 % av mittbladets vinkel, högst 26 grader) och lägger sig över strängen, cirka 65 cm utanför mittbladets bakre ände, eller så långt skenan räcker. Cylindern håller skäret 1 cm över ytan som mittbladet lämnade på samma ställe, även när bakhjulen sjunker eller hyveln lutar, så att gruset lämnas som ett jämnt lager. Den lyfts vid backning och när den passerat stället där mittbladet lyftes.
+Spridaren följer mittbladet från start. Den sänks när mittbladet når marken och maskinen rullar framåt, vinklas åt motsatt håll (cirka 85 % av mittbladets vinkel, högst 26 grader) och lägger sig över strängen, cirka 65 cm utanför mittbladets bakre ände, eller så långt skenan räcker. Cylindern håller skäret 2 cm över ytan som mittbladet lämnade på samma ställe, även när bakhjulen sjunker eller hyveln lutar, så att gruset lämnas som ett jämnt lager. Den lyfts vid backning och när den passerat stället där mittbladet lyftes.
 
 Stödhjulen står på var sin sida om bladet: bakom det i den ände som går först, framför det i den andra. När spridaren vinklas om läggs armarna om över bladet på två sekunder. Det gäller bara det som syns. Stödet i fysiken sitter kvar bakom bladet på båda sidor, eftersom maskinens 32 rörelser är slut.
 
@@ -137,7 +137,7 @@ Stödhjulen står på var sin sida om bladet: bakom det i den ände som går fö
 - U/O och Z/X finjusterar vinkel och sidoläge medan automatiken är på. Sidoläget räknas utåt från mitten och följer med till andra sidan när mittbladet vinklas om.
 - I/K eller M tar över för hand. L slår på eller av automatiken.
 - Halvan på strängens sida viks ner upp till 7 grader när maskinen lutar, så att båda ändarna går på rätt höjd. Bomberar man för hand rör automatiken inte halvorna förrän de är tillbaka på noll.
-- Vingarna körs för hand.
+- Vingen på strängens sida står framåt och samlar in gruset. Den andra ställs rak, så att gruset släpps ut där. De byter roll när mittbladet vinklas om. Kör man dem för hand i extraläget rör automatiken dem inte förrän L slås av och på.
 
 ### Betyg
 

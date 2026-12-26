@@ -669,7 +669,7 @@ local G = {
     ring = 3.85, lip = 0.10, half = 1.829, pin = 2.5, swivel = -2.52, edge = -3.72,
     ratio = 0.85, turn = 26, slide = 0.33, over = 0.66, up = 30, gap = 7.7, reach = 0.98, most = 0.08,
 }
-local gss = { auto = true, gap = 0.01, road = 0, left = 0, trimX = 0, trimA = 0, trimS = 0, side = -1, first = 1, last = 0, log = {} }
+local gss = { auto = true, gap = 0.02, road = 0, left = 0, trimX = 0, trimA = 0, trimS = 0, side = -1, first = 1, last = 0, log = {} }
 gssAuto = function() return gss.auto, gss.auto and gss.down end
 local function clamp(v, lim) return math.max(-lim, math.min(lim, v)) end
 local function gssClear()
@@ -708,7 +708,7 @@ local function gssTarget(ref, j)
     local turn = clamp(-ref.angle * G.ratio + gss.trimA, G.turn)
     local b, a = math.rad(j.frame_pin), math.rad(turn + j.frame_pin)
     local wing = ref.side > 0 and j.wing_left or j.wing_right
-    local bent = math.rad(30 + wing)                     -- leden 0 = utfalld (30 grader framat), 38 = infalld
+    local bent = math.rad(30 + wing)                     -- leden -30 = rak, 0 = 30 grader framat, 38 = infalld
     local half, ahead = 1.3725 + 0.61 * math.cos(bent), 0.61 * math.sin(bent)
     local base = math.sin(b) * (G.swivel - G.pin) + math.sin(a) * (G.edge - G.swivel)
     local w = math.min(1, math.abs(ref.angle) / 10)      -- rakt blad: mitt over mitt
@@ -795,7 +795,19 @@ end
 -- Star maskinen snett gick den yttre anden 6 cm over ytan med malet 3, och strangen blev liggande dar som en as
 -- (foraren, beta 12). Halvan pa strangens sida viks darfor ner med bomberingsleden tills aven den gar pa ratt hojd.
 -- Har foraren bomberat for hand ror automatiken inte lederna forran de ar tillbaka pa noll.
+-- Vingen pa strangens sida star framat och samlar in gruset. Den andra stalls rak, annars blir den en ficka som haller
+-- kvar det som ska ut (foraren, beta 22). Kor foraren vingarna sjalv ror automatiken dem inte forran L slas av och pa.
+function gss.wings(ref)
+    if extra and lever("crown") ~= 0 then gss.winged = true end
+    if gss.winged or not (ref and gss.down) then return end
+    local open = -30 * math.min(1, math.abs(ref.angle) / 10)      -- rakt blad: bada samlar in
+    for id, name in pairs({ wing_r = "wing_right", wing_l = "wing_left" }) do
+        local now = machine.joint(name)
+        if finite(now) then toward(id, 12, now, (id == "wing_l") == (ref.side > 0) and 0 or open, 0.3) end
+    end
+end
 local function gssFold()
+    gss.wings(gss.log[gss.first])
     local r, l = machine.joint("right_fold"), machine.joint("left_fold")
     if not (finite(r) and finite(l)) then return end
     if gss.crowned == nil then gss.crowned = r > 0.5 and l > 0.5 end       -- lederna hanger nagot av sin egen vikt
@@ -823,7 +835,7 @@ local function rearFollow(dt)
         if gss.auto then
             gssOff("GSS HAND")
         else
-            gss.auto, gss.trimA, gss.trimX, gss.trimS, gss.crowned = true, 0, 0, 0, false
+            gss.auto, gss.trimA, gss.trimX, gss.trimS, gss.crowned, gss.winged = true, 0, 0, 0, false, false
             if machine.lever("gss_float") > 0.5 then machine.release("gss_float") end
             say("GSS AUTO: foljer mittbladet")
         end
@@ -955,10 +967,10 @@ local function measureLog(dt)
     local ok, text = pcall(function()
         local up = machine.body("front"):up()
         local function cm(n) return finite(n) and 100 * n or 999 end
-        return string.format("MATT V%.1f H%.1f VIK%.1f/%.1f BL%.0f/%.0f VAG%.1f NICK%.1f ROLL%.1f VINK%.0f/%.0f",
+        return string.format("MATT V%.1f H%.1f VIK%.1f/%.1f BL%.0f/%.0f VAG%.1f NICK%.1f ROLL%.1f VINK%.0f/%.0f VING%.0f/%.0f",
             cm(gss.port), cm(gss.right), machine.joint("left_fold"), machine.joint("right_fold"),
             cm(endGround("left")), cm(endGround("right")), 100 * roadGrade(), 100 * path.pitch,
-            100 * (up.x * path.hz - up.z * path.hx), machine.joint("rear_turn"), gss.want or 99)
+            100 * (up.x * path.hz - up.z * path.hx), machine.joint("rear_turn"), gss.want or 99, machine.joint("wing_left"), machine.joint("wing_right"))
     end)
     if not ok then text = "MATT FEL" end
     if print then print(text) end

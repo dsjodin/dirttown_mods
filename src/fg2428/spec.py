@@ -85,8 +85,8 @@ JOINTS = [
     ("rear_slide", "slider", "gss_arm", "gss_rail", (0, .42, GZ - .1), (1, 0, 0), -.33, .33, 0),
     ("right_fold", "hinge", "gss_rail", "gss_r", (0, .02, GZ), (0, 0, 1), 0, 7, 0),
     ("left_fold", "hinge", "gss_rail", "gss_l", (0, .02, GZ), (0, 0, -1), 0, 7, 0),
-    ("wing_right", "hinge", "gss_r", "gss_wing_r", (-G_HALF, .20, GZ), (0, 1, 0), 0, G_A1 - G_A0, 0),
-    ("wing_left", "hinge", "gss_l", "gss_wing_l", (G_HALF, .20, GZ), (0, -1, 0), 0, G_A1 - G_A0, 0),
+    ("wing_right", "hinge", "gss_r", "gss_wing_r", (-G_HALF, .20, GZ), (0, 1, 0), -G_A0, G_A1 - G_A0, 0),
+    ("wing_left", "hinge", "gss_l", "gss_wing_l", (G_HALF, .20, GZ), (0, -1, 0), -G_A0, G_A1 - G_A0, 0),
 ] + [("show_" + n, "hinge", "rear", "sig_" + n, (x, 1.12, 1.90), (0, 0, 1), -100, 100, 0) for n, x in SIGNALS] + [(n + "_pin", "hinge", "moldboard", n, at, (0, 1, 0), a - .5, a + .5, a) for n, at, a in SENSE]
 
 # namn, kropp fast, punkt, kropp rorlig, punkt, cylinderror, kolvstang, bakat forbi fastet, ror-radie, stang-radie, stiftaxel
